@@ -5,16 +5,16 @@ import {
 	Route,
 	useNavigate,
 	useLocation,
-	useParams,
 } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { Fingerprint, Lock } from "lucide-react";
 import Topbar from "./components/Topbar";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
+import BiometricLockOverlay from "./components/BiometricLockOverlay";
+import EditCalcRoute from "./components/EditCalcRoute";
 import HomeView from "./views/HomeView";
 import CalcFormView from "./views/CalcFormView";
 import CustomersView from "./views/CustomersView";
@@ -41,6 +41,12 @@ import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 
+const ROUTE_TITLES = {
+	"/create": "New Calculation",
+	"/customers": "Customers",
+	"/settings": "Settings",
+};
+
 function isHapticSettingEnabled() {
 	try {
 		const raw = localStorage.getItem(HAPTIC_STORAGE_KEY);
@@ -50,25 +56,9 @@ function isHapticSettingEnabled() {
 	}
 }
 
-function EditCalcRoute({
-	customers,
-	entries,
-	defaultDate,
-	onConfirmSave,
-	onToast,
-}) {
-	const { id } = useParams();
-	const editingEntry = entries.find((item) => item.id === id) || null;
-
-	return (
-		<CalcFormView
-			customers={customers}
-			editingEntry={editingEntry}
-			defaultDate={defaultDate}
-			onConfirmSave={onConfirmSave}
-			onToast={onToast}
-		/>
-	);
+function getPageTitle(path) {
+	if (path.startsWith("/edit/")) return "Edit Calculation";
+	return ROUTE_TITLES[path] || "Calculations";
 }
 
 function LedgerShell() {
@@ -77,6 +67,8 @@ function LedgerShell() {
 	const path = location.pathname || "/";
 
 	const initialPrefs = loadPrefs();
+	const appRootRef = useRef(null);
+	const scrollTopRef = useRef({ winScrollY: 0, rootScrollY: 0 });
 
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
@@ -96,9 +88,51 @@ function LedgerShell() {
 	const wasBackgroundRef = useRef(false);
 	const justUnlockedAtRef = useRef(0);
 
+	const isAnyModalOpen = Boolean(modal) || isLocked;
+
 	const showToast = useCallback((msg) => {
 		setToastMsg(msg);
 	}, []);
+
+	// Modal ပွင့်နေချိန် နောက်ခံ body နဲ့ #appRoot scroll ကို ခေတ္တပိတ်ပြီး ပိတ်မှ မူလနေရာ ပြန်ထားခြင်း
+	useEffect(() => {
+		if (!isAnyModalOpen) return;
+
+		const rootEl = appRootRef.current;
+		const prevBodyOverflow = document.body.style.overflow;
+		const prevBodyPosition = document.body.style.position;
+		const prevBodyTop = document.body.style.top;
+		const prevBodyWidth = document.body.style.width;
+		const prevRootOverflow = rootEl ? rootEl.style.overflow : "";
+
+		const winScrollY = window.scrollY || 0;
+		const rootScrollY = rootEl ? rootEl.scrollTop || 0 : 0;
+		scrollTopRef.current = { winScrollY, rootScrollY };
+
+		document.body.style.overflow = "hidden";
+		if (winScrollY > 0) {
+			document.body.style.position = "fixed";
+			document.body.style.top = `-${winScrollY}px`;
+			document.body.style.width = "100%";
+		}
+		if (rootEl) {
+			rootEl.style.overflow = "hidden";
+		}
+
+		return () => {
+			document.body.style.overflow = prevBodyOverflow;
+			document.body.style.position = prevBodyPosition;
+			document.body.style.top = prevBodyTop;
+			document.body.style.width = prevBodyWidth;
+			if (rootEl) {
+				rootEl.style.overflow = prevRootOverflow;
+				rootEl.scrollTop = scrollTopRef.current.rootScrollY;
+			}
+			if (winScrollY > 0) {
+				window.scrollTo(0, scrollTopRef.current.winScrollY);
+			}
+		};
+	}, [isAnyModalOpen]);
 
 	useEffect(() => {
 		const root = document.documentElement;
@@ -225,7 +259,6 @@ function LedgerShell() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Lock when genuinely sent to background; prompt unlock only on resume from background
 	useEffect(() => {
 		if (!Capacitor.isNativePlatform()) return;
 
@@ -266,10 +299,23 @@ function LedgerShell() {
 	}, [triggerUnlock]);
 
 	useEffect(() => {
-		const onScroll = () => setIsScrolled(window.scrollY > 28);
-		window.addEventListener("scroll", onScroll, { passive: true });
-		return () => window.removeEventListener("scroll", onScroll);
-	}, []);
+		const rootEl = appRootRef.current;
+		const syncScroll = () => {
+			if (isAnyModalOpen) return;
+			const winY = window.scrollY || 0;
+			const rootY = rootEl ? rootEl.scrollTop || 0 : 0;
+			setIsScrolled(Math.max(winY, rootY) > 28);
+		};
+
+		syncScroll();
+		window.addEventListener("scroll", syncScroll, { passive: true });
+		rootEl?.addEventListener("scroll", syncScroll, { passive: true });
+
+		return () => {
+			window.removeEventListener("scroll", syncScroll);
+			rootEl?.removeEventListener("scroll", syncScroll);
+		};
+	}, [path, isAnyModalOpen]);
 
 	const navigateTo = useCallback(
 		(targetRoute) => {
@@ -279,7 +325,6 @@ function LedgerShell() {
 		[haptic, navigate],
 	);
 
-	// 1. Hardware Back Button Handler
 	useEffect(() => {
 		if (!Capacitor.isNativePlatform()) return;
 
@@ -316,17 +361,7 @@ function LedgerShell() {
 		};
 	}, [path, modal, isLocked, haptic, navigate, showToast]);
 
-	const isEditRoute = path.startsWith("/edit/");
-	const titleText =
-		path === "/create"
-			? "New Calculation"
-			: isEditRoute
-			? "Edit Calculation"
-			: path === "/customers"
-			? "Customers"
-			: path === "/settings"
-			? "Settings"
-			: "Calculations";
+	const titleText = getPageTitle(path);
 
 	const handleConfirmCalcSave = ({
 		editingEntry: prev,
@@ -404,12 +439,30 @@ function LedgerShell() {
 		showToast(isEdit ? "Customer updated" : "Customer added");
 	};
 
-	const handleDeleteCustomer = async (id) => {
+	const handleDeleteCustomer = (id) => {
+		const target = customers.find((c) => c.id === id);
+		if (!target) return;
+
 		haptic("selection");
-		await deleteCustomerById(id);
-		setCustomers((list) => list.filter((c) => c.id !== id));
-		if (editingCustomerId === id) setEditingCustomerId(null);
-		showToast("Customer deleted");
+		setModal({
+			title: "Delete Customer?",
+			subtitle: `${target.name}${
+				target.telegram || target.phoneNo
+					? ` · ${target.telegram || target.phoneNo}`
+					: ""
+			}`,
+			message:
+				"Are you sure you want to delete this customer? Existing calculation entries will remain, but this customer will be removed from the list.",
+			confirmLabel: "Delete",
+			danger: true,
+			onConfirm: async () => {
+				haptic("medium");
+				await deleteCustomerById(id);
+				setCustomers((list) => list.filter((c) => c.id !== id));
+				if (editingCustomerId === id) setEditingCustomerId(null);
+				showToast("Customer deleted");
+			},
+		});
 	};
 
 	const handleDeleteAllCalculations = async () => {
@@ -434,6 +487,35 @@ function LedgerShell() {
 		setEditingCustomerId(null);
 	}, []);
 
+	const renderHomeView = () => (
+		<HomeView
+			customers={customers}
+			entries={entries}
+			selectedDate={selectedDate}
+			showAllDates={showAllDates}
+			onDateChange={(val) => {
+				haptic("light");
+				setSelectedDate(val);
+			}}
+			onTodayClick={() => {
+				haptic("light");
+				setShowAllDates(false);
+				setSelectedDate(getTodayISO());
+			}}
+			onToggleAllDates={() => {
+				haptic("light");
+				setShowAllDates((prev) => !prev);
+			}}
+			onCopySuccess={(msg) => {
+				haptic("selection");
+				showToast(msg);
+			}}
+			onEditEntry={(id) => navigateTo(`/edit/${id}`)}
+			onDeleteEntry={handleDeleteEntry}
+			onCreateClick={() => navigateTo("/create")}
+		/>
+	);
+
 	return (
 		<>
 			<Topbar
@@ -443,38 +525,9 @@ function LedgerShell() {
 				onNavigate={navigateTo}
 			/>
 
-			<main className="ios-container" id="appRoot">
+			<main className="ios-container" id="appRoot" ref={appRootRef}>
 				<Routes>
-					<Route
-						path="/"
-						element={
-							<HomeView
-								entries={entries}
-								selectedDate={selectedDate}
-								showAllDates={showAllDates}
-								onDateChange={(val) => {
-									haptic("light");
-									setSelectedDate(val);
-								}}
-								onTodayClick={() => {
-									haptic("light");
-									setShowAllDates(false);
-									setSelectedDate(getTodayISO());
-								}}
-								onToggleAllDates={() => {
-									haptic("light");
-									setShowAllDates((prev) => !prev);
-								}}
-								onCopySuccess={(msg) => {
-									haptic("selection");
-									showToast(msg);
-								}}
-								onEditEntry={(id) => navigateTo(`/edit/${id}`)}
-								onDeleteEntry={handleDeleteEntry}
-								onCreateClick={() => navigateTo("/create")}
-							/>
-						}
-					/>
+					<Route path="/" element={renderHomeView()} />
 
 					<Route
 						path="/create"
@@ -543,79 +596,15 @@ function LedgerShell() {
 						}
 					/>
 
-					<Route
-						path="*"
-						element={
-							<HomeView
-								entries={entries}
-								selectedDate={selectedDate}
-								showAllDates={showAllDates}
-								onDateChange={(val) => {
-									haptic("light");
-									setSelectedDate(val);
-								}}
-								onTodayClick={() => {
-									haptic("light");
-									setShowAllDates(false);
-									setSelectedDate(getTodayISO());
-								}}
-								onToggleAllDates={() => {
-									haptic("light");
-									setShowAllDates((prev) => !prev);
-								}}
-								onCopySuccess={(msg) => {
-									haptic("selection");
-									showToast(msg);
-								}}
-								onEditEntry={(id) => navigateTo(`/edit/${id}`)}
-								onDeleteEntry={handleDeleteEntry}
-								onCreateClick={() => navigateTo("/create")}
-							/>
-						}
-					/>
+					<Route path="*" element={renderHomeView()} />
 				</Routes>
 			</main>
 
-			{isLocked && (
-				<div className="ios-modal-backdrop is-open" style={{ zIndex: 999 }}>
-					<div
-						className="ios-modal"
-						style={{ textAlign: "center", padding: "1.5rem" }}
-					>
-						<div
-							style={{
-								width: 48,
-								height: 48,
-								borderRadius: "999px",
-								margin: "0 auto 0.75rem",
-								display: "grid",
-								placeItems: "center",
-								background: "var(--ios-accent-soft)",
-								color: "var(--ios-accent)",
-							}}
-						>
-							<Lock size={22} />
-						</div>
-						<h3 className="ios-modal__title">Ledger Locked</h3>
-						<p
-							className="ios-modal__sub"
-							style={{ marginTop: "0.35rem" }}
-						>
-							Authenticate with biometrics to continue
-						</p>
-						<button
-							type="button"
-							className="ios-chip is-active"
-							style={{ marginTop: "1rem", justifyContent: "center" }}
-							disabled={unlocking}
-							onClick={triggerUnlock}
-						>
-							<Fingerprint size={16} />
-							<span>{unlocking ? "Verifying..." : "Unlock Now"}</span>
-						</button>
-					</div>
-				</div>
-			)}
+			<BiometricLockOverlay
+				isLocked={isLocked}
+				unlocking={unlocking}
+				onUnlock={triggerUnlock}
+			/>
 
 			<Modal modal={modal} onClose={() => setModal(null)} />
 			<Toast message={toastMsg} />
