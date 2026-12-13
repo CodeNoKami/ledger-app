@@ -2,6 +2,15 @@ import { Capacitor } from "@capacitor/core";
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 
 const BIOMETRIC_STORAGE_KEY = "ledger_biometric_enabled";
+const BIOMETRIC_GRACE_STORAGE_KEY = "ledger_biometric_grace_ms";
+const DEFAULT_BIOMETRIC_GRACE_MS = 10000;
+
+export const BIOMETRIC_GRACE_OPTIONS = [
+	{ value: 0, label: "Immediate" },
+	{ value: 10000, label: "10s" },
+	{ value: 30000, label: "30s" },
+	{ value: 60000, label: "1m" },
+];
 
 export function getBiometricSetting() {
 	try {
@@ -14,6 +23,35 @@ export function getBiometricSetting() {
 export function saveBiometricSetting(enabled) {
 	try {
 		localStorage.setItem(BIOMETRIC_STORAGE_KEY, String(Boolean(enabled)));
+	} catch {
+		// ignore storage error
+	}
+}
+
+export function getBiometricGraceMs() {
+	try {
+		const raw = localStorage.getItem(BIOMETRIC_GRACE_STORAGE_KEY);
+		if (raw === null) return DEFAULT_BIOMETRIC_GRACE_MS;
+		const parsed = Number(raw);
+		const isValid = BIOMETRIC_GRACE_OPTIONS.some(
+			(opt) => opt.value === parsed,
+		);
+		return isValid ? parsed : DEFAULT_BIOMETRIC_GRACE_MS;
+	} catch {
+		return DEFAULT_BIOMETRIC_GRACE_MS;
+	}
+}
+
+export function saveBiometricGraceMs(ms) {
+	try {
+		const numeric = Number(ms);
+		const isValid = BIOMETRIC_GRACE_OPTIONS.some(
+			(opt) => opt.value === numeric,
+		);
+		localStorage.setItem(
+			BIOMETRIC_GRACE_STORAGE_KEY,
+			String(isValid ? numeric : DEFAULT_BIOMETRIC_GRACE_MS),
+		);
 	} catch {
 		// ignore storage error
 	}

@@ -1,9 +1,13 @@
 import { useRef, useState } from "react";
-import { Fingerprint, FileJson, Download, Upload } from "lucide-react";
+import { Fingerprint, FileJson, Download, Upload, Clock } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { haptic } from "../../utils/haptics";
 import {
+	BIOMETRIC_GRACE_OPTIONS,
 	getBiometricSetting,
 	saveBiometricSetting,
+	getBiometricGraceMs,
+	saveBiometricGraceMs,
 	promptBiometricUnlock,
 } from "../../utils/biometricLock";
 import {
@@ -22,6 +26,7 @@ export default function BackupSecuritySection({
 	const [biometricEnabled, setBiometricEnabled] = useState(() =>
 		getBiometricSetting(),
 	);
+	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
 	const [busyBackup, setBusyBackup] = useState(false);
 
 	const handleBiometricToggle = async (e) => {
@@ -44,6 +49,17 @@ export default function BackupSecuritySection({
 		setBiometricEnabled(next);
 		saveBiometricSetting(next);
 		onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
+	};
+
+	const handleSelectGrace = async (nextMs) => {
+		if (nextMs === graceMs) return;
+		setGraceMs(nextMs);
+		saveBiometricGraceMs(nextMs);
+		await haptic("light");
+		const matched = BIOMETRIC_GRACE_OPTIONS.find(
+			(opt) => opt.value === nextMs,
+		);
+		onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
 	};
 
 	const handleExportBackup = async () => {
@@ -112,39 +128,94 @@ export default function BackupSecuritySection({
 		<>
 			<div className="ios-section-label">Security &amp; Backup</div>
 			<div className="ios-group">
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.65rem",
-							flex: 1,
-						}}
-					>
-						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-purple)" }}
+				{Capacitor.isNativePlatform() && (
+					<div className="ios-group-row">
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "0.65rem",
+								flex: 1,
+							}}
 						>
-							<Fingerprint size={16} />
-						</span>
-						<div>
-							<div className="ios-setting-title">Biometric App Lock</div>
-							<div className="ios-setting-desc">
-								Require fingerprint or face authentication on launch
+							<span
+								className="ios-icon"
+								style={{ backgroundColor: "var(--ios-purple)" }}
+							>
+								<Fingerprint size={16} />
+							</span>
+							<div>
+								<div className="ios-setting-title">
+									Biometric App Lock
+								</div>
+								<div className="ios-setting-desc">
+									Require fingerprint or PIN authentication on launch
+								</div>
 							</div>
 						</div>
-					</div>
 
-					<label className="ios-switch" aria-label="Biometric App Lock">
-						<input
-							type="checkbox"
-							className="ios-switch__input"
-							checked={biometricEnabled}
-							onChange={handleBiometricToggle}
-						/>
-						<span className="ios-switch__track" />
-					</label>
-				</div>
+						<label className="ios-switch" aria-label="Biometric App Lock">
+							<input
+								type="checkbox"
+								className="ios-switch__input"
+								checked={biometricEnabled}
+								onChange={handleBiometricToggle}
+							/>
+							<span className="ios-switch__track" />
+						</label>
+					</div>
+				)}
+
+				{Capacitor.isNativePlatform() && biometricEnabled && (
+					<div className="ios-group-row ios-group-row--col">
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "0.65rem",
+							}}
+						>
+							<span
+								className="ios-icon"
+								style={{ backgroundColor: "var(--ios-green)" }}
+							>
+								<Clock size={16} />
+							</span>
+							<div>
+								<div className="ios-setting-title">
+									Lock After Background
+								</div>
+								<div className="ios-setting-desc">
+									Grace period before requiring unlock when returning
+								</div>
+							</div>
+						</div>
+
+						<div
+							className="ios-accent-list"
+							role="radiogroup"
+							aria-label="Biometric Lock Grace Period"
+						>
+							{BIOMETRIC_GRACE_OPTIONS.map((opt) => {
+								const active = graceMs === opt.value;
+								return (
+									<button
+										key={opt.value}
+										type="button"
+										role="radio"
+										aria-checked={active}
+										className={`ios-chip ${
+											active ? "is-active" : ""
+										}`}
+										onClick={() => handleSelectGrace(opt.value)}
+									>
+										{opt.label}
+									</button>
+								);
+							})}
+						</div>
+					</div>
+				)}
 
 				<div className="ios-group-row">
 					<div

@@ -34,6 +34,7 @@ import {
 } from "./db/ledgerDb";
 import {
 	getBiometricSetting,
+	getBiometricGraceMs,
 	promptBiometricUnlock,
 } from "./utils/biometricLock";
 import { syncStatusBar } from "./utils/statusBar";
@@ -85,7 +86,7 @@ function LedgerShell() {
 
 	const lastBackPressRef = useRef(0);
 	const unlockingRef = useRef(false);
-	const wasBackgroundRef = useRef(false);
+	const backgroundAtRef = useRef(null);
 	const justUnlockedAtRef = useRef(0);
 
 	const isAnyModalOpen = Boolean(modal) || isLocked;
@@ -218,7 +219,7 @@ function LedgerShell() {
 			});
 			if (res.unlocked) {
 				justUnlockedAtRef.current = Date.now();
-				wasBackgroundRef.current = false;
+				backgroundAtRef.current = null;
 				setIsLocked(false);
 				haptic("light");
 			} else {
@@ -268,26 +269,34 @@ function LedgerShell() {
 				"appStateChange",
 				async ({ isActive }) => {
 					if (!getBiometricSetting()) {
-						wasBackgroundRef.current = false;
+						backgroundAtRef.current = null;
 						setIsLocked(false);
 						return;
 					}
 
 					if (!isActive) {
-						if (!unlockingRef.current) {
-							wasBackgroundRef.current = true;
-							setIsLocked(true);
+						if (
+							!unlockingRef.current &&
+							backgroundAtRef.current === null
+						) {
+							backgroundAtRef.current = Date.now();
 						}
 						return;
 					}
 
-					if (
-						isActive &&
-						wasBackgroundRef.current &&
-						!unlockingRef.current
-					) {
-						wasBackgroundRef.current = false;
-						await triggerUnlock();
+					if (isActive) {
+						const leftAt = backgroundAtRef.current;
+						backgroundAtRef.current = null;
+						const graceMs = getBiometricGraceMs();
+
+						if (
+							leftAt !== null &&
+							!unlockingRef.current &&
+							Date.now() - leftAt >= graceMs
+						) {
+							setIsLocked(true);
+							await triggerUnlock();
+						}
 					}
 				},
 			);

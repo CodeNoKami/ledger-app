@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
-import { Calendar, Users, Sigma } from "lucide-react";
+import { Calendar, Users, Sigma, Copy, Share2 } from "lucide-react";
+import { Share } from "@capacitor/share";
 import {
+	calculateEntry,
 	calcEntryResult,
 	formatNumber,
 	formatSlashDate,
 	getUSign,
 } from "../utils/ledgerCalc";
+import { haptic } from "../utils/haptics";
+import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
 
 function getDefaultWeekRange() {
@@ -27,6 +31,46 @@ function getDefaultWeekRange() {
 	};
 }
 
+// Copy / Share စာသားအတွက်သာ Advance ကို ထည့်မတွက်ဘဲ net amount တွက်သည့် helper
+function calcNetWithoutAdvance(item) {
+	const calculated = calculateEntry({
+		morning: item.morning,
+		evening: item.evening,
+		morningWin: item.morningWin,
+		eveningWin: item.eveningWin,
+		gameX: item.gameX,
+		commission: item.commission,
+		advance: 0,
+	});
+	return Number(calculated?.result) || 0;
+}
+
+// 5/12/2026 to 10/12/2026 format
+function formatShortSlashDate(isoDate) {
+	if (!isoDate) return "—";
+	const parts = String(isoDate).slice(0, 10).split("-");
+	if (parts.length !== 3) return formatSlashDate(isoDate);
+	const [year, month, day] = parts;
+	return `${Number(day)}/${Number(month)}/${year}`;
+}
+
+async function copyTextToClipboard(text) {
+	if (navigator.clipboard?.writeText) {
+		await navigator.clipboard.writeText(text);
+		return;
+	}
+
+	const textarea = document.createElement("textarea");
+	textarea.value = text;
+	textarea.setAttribute("readonly", "");
+	textarea.style.position = "fixed";
+	textarea.style.opacity = "0";
+	document.body.appendChild(textarea);
+	textarea.select();
+	document.execCommand("copy");
+	document.body.removeChild(textarea);
+}
+
 export default function Compound({
 	customers = [],
 	entries = [],
@@ -41,10 +85,12 @@ export default function Compound({
 		customers[0]?.id ? String(customers[0].id) : "",
 	);
 
+	const sortedCustomers = sortCustomers(customers);
+
 	// Customer list ထဲမှာ ID မရှိရင် customerName ကနေ fallback options ထုတ်ပေးမယ်
 	const customerOptions = useMemo(() => {
 		if (Array.isArray(customers) && customers.length > 0) {
-			return customers.map((c) => ({
+			return sortedCustomers.map((c) => ({
 				id: String(c.id),
 				name: c.name || "Unnamed",
 			}));
@@ -118,6 +164,7 @@ export default function Compound({
 			);
 	}, [entries, effectiveCustomerId, selectedCustomer, startDate, endDate]);
 
+	// Card ပေါ်က တွက်ချက်မှု (Advance ထည့်တွက်သည်)
 	const weeklySummary = useMemo(() => {
 		const stats = filteredEntries.reduce(
 			(acc, item) => {
@@ -128,6 +175,7 @@ export default function Compound({
 				acc.eveningWin += Number(item.eveningWin) || 0;
 				acc.advance += Number(item.advance) || 0;
 				acc.netTotal += calcEntryResult(item);
+				acc.netNoAdvance += calcNetWithoutAdvance(item);
 				return acc;
 			},
 			{
@@ -138,6 +186,7 @@ export default function Compound({
 				eveningWin: 0,
 				advance: 0,
 				netTotal: 0,
+				netNoAdvance: 0,
 			},
 		);
 
@@ -146,6 +195,81 @@ export default function Compound({
 			sign: getUSign(stats.netTotal),
 		};
 	}, [filteredEntries]);
+
+	// Copy / Share အတွက်သာ Advance မပါဘဲ စာသားတည်ဆောက်ခြင်း
+	const shareSummaryText = useMemo(() => {
+		const rangeText = `${formatShortSlashDate(
+			startDate,
+		)} to ${formatShortSlashDate(endDate)}`;
+		const morningLine = `${Number(weeklySummary.morning) || 0} ( ${
+			Number(weeklySummary.morningWin) || 0
+		} )`;
+		const eveningLine = `${Number(weeklySummary.evening) || 0} ( ${
+			Number(weeklySummary.eveningWin) || 0
+		} )`;
+
+		const totalVal = Number(weeklySummary.netTotal) || 0;
+		const prefix = totalVal < 0 ? "u+" : "u-";
+		const absAmount = Math.abs(totalVal);
+		const advanceVal = Number(weeklySummary.advance) || 0;
+
+		const advanceLine = advanceVal > 0 ? `Advance ${advanceVal}` : null;
+
+		return [
+			rangeText,
+			morningLine,
+			eveningLine,
+			advanceLine,
+			`Total ${prefix} ${absAmount}`,
+		].join("\n");
+	}, [
+		startDate,
+		endDate,
+		weeklySummary.morning,
+		weeklySummary.morningWin,
+		weeklySummary.evening,
+		weeklySummary.eveningWin,
+		weeklySummary.netTotal,
+		weeklySummary.advance,
+	]);
+
+	const handleCopySummary = async () => {
+		try {
+			await copyTextToClipboard(shareSummaryText);
+			await haptic("selection");
+			onCopySuccess?.("Compound summary copied");
+		} catch (error) {
+			console.error("Failed to copy compound summary:", error);
+			onCopySuccess?.("Copy failed");
+		}
+	};
+
+	const handleShareSummary = async () => {
+		try {
+			await haptic("selection");
+			await Share.share({
+				title: selectedCustomer
+					? `${selectedCustomer.name} Compound Summary`
+					: "Compound Summary",
+				text: shareSummaryText,
+				dialogTitle: "Share Compound Summary",
+			});
+		} catch (error) {
+			if (
+				String(error?.message || "")
+					.toLowerCase()
+					.includes("cancel")
+			) {
+				return;
+			}
+			try {
+				await copyTextToClipboard(shareSummaryText);
+				onCopySuccess?.("Shared text copied to clipboard");
+			} catch {
+				onCopySuccess?.("Share failed");
+			}
+		}
+	};
 
 	const isPos = weeklySummary.netTotal > 0;
 	const isNeg = weeklySummary.netTotal < 0;
@@ -296,7 +420,7 @@ export default function Compound({
 			{/* Weekly Summary Box */}
 			<article
 				className="ios-group"
-				style={{ border: "0.5px solid var(--ios-border)" }}
+				style={{ border: "1px solid var(--ios-border)" }}
 			>
 				<div className="ios-calc-head">
 					<div>
@@ -393,6 +517,27 @@ export default function Compound({
 							{isPos ? "+" : ""}
 							{formatNumber(weeklySummary.netTotal)}
 						</div>
+					</div>
+
+					<div className="ios-calc-actions">
+						<button
+							type="button"
+							className="ios-pill-btn ios-pill-btn--tint"
+							onClick={handleCopySummary}
+							aria-label="Copy compound summary"
+						>
+							<Copy size={14} />
+							<span>Copy</span>
+						</button>
+						<button
+							type="button"
+							className="ios-pill-btn"
+							onClick={handleShareSummary}
+							aria-label="Share compound summary"
+						>
+							<Share2 size={14} />
+							<span>Share</span>
+						</button>
 					</div>
 				</div>
 			</article>

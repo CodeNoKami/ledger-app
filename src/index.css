@@ -379,7 +379,7 @@ body {
 	flex-wrap: wrap;
 	gap: 0.65rem;
 	padding: 0.8rem 1rem;
-	border-bottom: 0.5px solid var(--ios-separator);
+	border-bottom: 1px solid var(--ios-separator);
 }
 
 .ios-group-row:last-child {
@@ -389,6 +389,16 @@ body {
 .ios-group-row--col {
 	flex-direction: column;
 	align-items: stretch;
+}
+
+.ios-calc-meta-separator {
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--ios-separator);
+	vertical-align: middle;
+	margin-inline: 0.45rem;
 }
 
 /* Filter chips & date */

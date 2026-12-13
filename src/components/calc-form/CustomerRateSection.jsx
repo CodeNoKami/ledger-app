@@ -1,3 +1,5 @@
+import sortCustomers from "../../utils/sortCustomers";
+
 export default function CustomerRateSection({
 	customers = [],
 	customerId,
@@ -8,6 +10,8 @@ export default function CustomerRateSection({
 	onDateChange,
 	isEditing,
 }) {
+	const sortedCustomers = sortCustomers(customers);
+
 	return (
 		<>
 			<div className="ios-section-label">Customer &amp; Rate</div>
@@ -25,7 +29,7 @@ export default function CustomerRateSection({
 						{customers.length === 0 ? (
 							<option value="">No customers</option>
 						) : (
-							customers.map((c) => (
+							sortedCustomers.map((c) => (
 								<option key={c.id} value={c.id}>
 									{c.name} ({c.telegram || c.phoneNo || "No contact"})
 								</option>

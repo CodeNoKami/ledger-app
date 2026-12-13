@@ -1,24 +1,28 @@
 import CustomerRow from "./CustomerRow";
+import sortCustomers from "../../utils/sortCustomers";
 
 export default function CustomerListSection({
 	customers = [],
 	onEditCustomer,
 	onDeleteCustomer,
 }) {
+	const sortedCustomers = sortCustomers(customers);
+
 	return (
 		<>
 			<div className="ios-section-label">
-				Customer List {customers.length > 0 ? `(${customers.length})` : ""}
+				Customer List{" "}
+				{sortedCustomers.length > 0 ? `(${sortedCustomers.length})` : ""}
 			</div>
 			<div className="ios-group">
-				{customers.length === 0 ? (
+				{sortedCustomers.length === 0 ? (
 					<div className="ios-group-row">
 						<span className="ios-calc-sub" style={{ marginTop: 0 }}>
 							No customers yet.
 						</span>
 					</div>
 				) : (
-					customers.map((c) => (
+					sortedCustomers.map((c) => (
 						<CustomerRow
 							key={c.id}
 							customer={c}

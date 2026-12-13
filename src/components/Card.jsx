@@ -30,6 +30,8 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 		formatSlashDate(entry.originalDate),
 	].filter(Boolean);
 
+	console.log(subMetaParts);
+
 	const handleCopy = async () => {
 		const text = buildEntryCopyText(entry);
 		try {
@@ -67,7 +69,27 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 				<div>
 					<h2 className="ios-calc-name">{entry.customerName}</h2>
 					<div className="ios-calc-sub tabular">
-						{subMetaParts.join(" · ")}
+						{subMetaParts[0].startsWith("@") ? (
+							<a
+								href={`https://t.me/${subMetaParts[0].slice(1)}`}
+								className="ios-link"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{subMetaParts[0]}
+							</a>
+						) : (
+							<a
+								href={`tel:${subMetaParts[0]}`}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="ios-link"
+							>
+								{subMetaParts[0]}
+							</a>
+						)}
+						<span className="ios-calc-meta-separator"> </span>
+						<span className="ios-calc-meta">{subMetaParts[1]}</span>
 					</div>
 				</div>
 

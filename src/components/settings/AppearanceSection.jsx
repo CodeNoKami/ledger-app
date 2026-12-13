@@ -6,7 +6,13 @@ import {
 	haptic,
 } from "../../utils/haptics";
 
-const ACCENTS = ["blue", "green", "orange", "purple", "pink"];
+const ACCENTS = [
+	{ key: "blue", label: "Blue", color: "var(--ios-blue)" },
+	{ key: "green", label: "Green", color: "var(--ios-green)" },
+	{ key: "orange", label: "Orange", color: "var(--ios-orange)" },
+	{ key: "purple", label: "Purple", color: "var(--ios-purple)" },
+	{ key: "pink", label: "Pink", color: "var(--ios-pink)" },
+];
 
 export default function AppearanceSection({
 	theme,
@@ -16,6 +22,12 @@ export default function AppearanceSection({
 	onToast,
 }) {
 	const [hapticEnabled, setHapticEnabled] = useState(() => getHapticSetting());
+	const isDark = theme === "dark";
+
+	const handleThemeSwitch = async () => {
+		await haptic("light");
+		onToggleTheme?.();
+	};
 
 	const handleHapticToggle = async (e) => {
 		const next = e.target.checked;
@@ -47,24 +59,27 @@ export default function AppearanceSection({
 							<SunMoon size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Color Scheme</div>
+							<div className="ios-setting-title">Dark Mode</div>
 							<div className="ios-setting-desc">
-								Switch between Dark and Light surfaces
+								{isDark
+									? "Dark surface is active"
+									: "Light surface is active"}
 							</div>
 						</div>
 					</div>
-					<button
-						type="button"
-						className="ios-chip is-active"
-						style={{ marginBottom: 0 }}
-						onClick={async () => {
-							await haptic("light");
-							onToggleTheme?.();
-						}}
+
+					<label
+						className="ios-switch"
+						aria-label="Toggle Dark and Light Mode"
 					>
-						<SunMoon size={16} />
-						<span>{theme === "dark" ? "Dark" : "Light"}</span>
-					</button>
+						<input
+							type="checkbox"
+							className="ios-switch__input"
+							checked={isDark}
+							onChange={handleThemeSwitch}
+						/>
+						<span className="ios-switch__track" />
+					</label>
 				</div>
 
 				<div className="ios-group-row ios-group-row--col">
@@ -88,22 +103,53 @@ export default function AppearanceSection({
 							</div>
 						</div>
 					</div>
-					<div className="ios-accent-list">
-						{ACCENTS.map((c) => (
-							<button
-								key={c}
-								type="button"
-								className={`ios-chip ${
-									accent === c ? "is-active" : ""
-								}`}
-								onClick={async () => {
-									await haptic("light");
-									onSelectAccent?.(c);
-								}}
-							>
-								{c[0].toUpperCase() + c.slice(1)}
-							</button>
-						))}
+
+					<div
+						className="ios-accent-list"
+						role="radiogroup"
+						aria-label="Accent Color"
+						style={{
+							alignItems: "center",
+							gap: "0.75rem",
+							paddingLeft: "0.2rem",
+						}}
+					>
+						{ACCENTS.map((item) => {
+							const active = accent === item.key;
+							return (
+								<button
+									key={item.key}
+									type="button"
+									role="radio"
+									aria-checked={active}
+									aria-label={item.label}
+									title={item.label}
+									onClick={async () => {
+										await haptic("light");
+										onSelectAccent?.(item.key);
+									}}
+									style={{
+										width: "1.3rem",
+										height: "1.3rem",
+										borderRadius: "999px",
+										border: "none",
+										padding: 0,
+										backgroundColor: item.color,
+										cursor: "pointer",
+										touchAction: "manipulation",
+										transform: active
+											? "scale(1.07) translateZ(0)"
+											: "scale(1) translateZ(0)",
+										outline: active
+											? `2.5px solid ${item.color}`
+											: "none",
+										outlineOffset: active ? "3px" : "0px",
+										transition:
+											"transform 0.16s var(--ios-ease-spring), outline-offset 0.16s var(--ios-ease)",
+									}}
+								/>
+							);
+						})}
 					</div>
 				</div>
 
