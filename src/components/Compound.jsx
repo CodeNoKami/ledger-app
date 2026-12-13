@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Calendar, Users, Sigma, Copy, Share2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Calendar, Users, Sigma, Copy, Check, Share2 } from "lucide-react";
 import { Share } from "@capacitor/share";
 import {
 	calculateEntry,
@@ -11,6 +11,8 @@ import {
 import { haptic } from "../utils/haptics";
 import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
+
+const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
 
 function getDefaultWeekRange() {
 	const now = new Date();
@@ -84,6 +86,27 @@ export default function Compound({
 	const [selectedCustomerId, setSelectedCustomerId] = useState(() =>
 		customers[0]?.id ? String(customers[0].id) : "",
 	);
+	const [copied, setCopied] = useState(false);
+	const copyTimerRef = useRef(null);
+
+	useEffect(() => {
+		return () => {
+			if (copyTimerRef.current) {
+				clearTimeout(copyTimerRef.current);
+			}
+		};
+	}, []);
+
+	const triggerCopyAnimation = () => {
+		setCopied(true);
+		if (copyTimerRef.current) {
+			clearTimeout(copyTimerRef.current);
+		}
+		copyTimerRef.current = setTimeout(() => {
+			setCopied(false);
+			copyTimerRef.current = null;
+		}, COPY_FEEDBACK_MS);
+	};
 
 	const sortedCustomers = sortCustomers(customers);
 
@@ -107,7 +130,7 @@ export default function Compound({
 			}
 		});
 		return Array.from(seen.values());
-	}, [customers, entries]);
+	}, [customers, entries, sortedCustomers]);
 
 	const effectiveCustomerId = useMemo(() => {
 		if (!customerOptions.length) return "";
@@ -221,7 +244,9 @@ export default function Compound({
 			eveningLine,
 			advanceLine,
 			`Total ${prefix} ${absAmount}`,
-		].join("\n");
+		]
+			.filter(Boolean)
+			.join("\n");
 	}, [
 		startDate,
 		endDate,
@@ -236,6 +261,7 @@ export default function Compound({
 	const handleCopySummary = async () => {
 		try {
 			await copyTextToClipboard(shareSummaryText);
+			triggerCopyAnimation();
 			await haptic("selection");
 			onCopySuccess?.("Compound summary copied");
 		} catch (error) {
@@ -264,6 +290,7 @@ export default function Compound({
 			}
 			try {
 				await copyTextToClipboard(shareSummaryText);
+				triggerCopyAnimation();
 				onCopySuccess?.("Shared text copied to clipboard");
 			} catch {
 				onCopySuccess?.("Share failed");
@@ -522,12 +549,27 @@ export default function Compound({
 					<div className="ios-calc-actions">
 						<button
 							type="button"
-							className="ios-pill-btn ios-pill-btn--tint"
+							className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
+								copied ? "is-copied" : ""
+							}`}
 							onClick={handleCopySummary}
-							aria-label="Copy compound summary"
+							aria-label={
+								copied
+									? "Copied compound summary"
+									: "Copy compound summary"
+							}
 						>
-							<Copy size={14} />
-							<span>Copy</span>
+							<span
+								className="ios-copy-icon-wrap"
+								key={copied ? "check" : "copy"}
+							>
+								{copied ? (
+									<Check size={14} strokeWidth={2.5} />
+								) : (
+									<Copy size={14} />
+								)}
+							</span>
+							<span>{copied ? "Copied" : "Copy"}</span>
 						</button>
 						<button
 							type="button"

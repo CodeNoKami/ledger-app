@@ -1,5 +1,5 @@
-import { memo } from "react";
-import { Copy, Pencil, Share2, Trash2 } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
+import { Check, Copy, Pencil, Share2, Trash2 } from "lucide-react";
 import {
 	calcEntryResult,
 	formatNumber,
@@ -10,7 +10,20 @@ import {
 } from "../utils/ledgerCalc";
 import { shareLedgerText } from "../utils/shareLedger";
 
+const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
+
 function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
+	const [copied, setCopied] = useState(false);
+	const copyTimerRef = useRef(null);
+
+	useEffect(() => {
+		return () => {
+			if (copyTimerRef.current) {
+				clearTimeout(copyTimerRef.current);
+			}
+		};
+	}, []);
+
 	if (!entry) return null;
 
 	const result = calcEntryResult(entry);
@@ -24,18 +37,28 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 			: `@${rawHandle}`
 		: "";
 	const phoneText = entry.phoneNo || entry.customerPhone || "";
-	const subMetaParts = [
-		handleText,
-		phoneText,
-		formatSlashDate(entry.originalDate),
-	].filter(Boolean);
+	const dateText = formatSlashDate(entry.originalDate);
+	const primaryContact = handleText || phoneText || "";
+	const secondaryMeta = [handleText ? phoneText : "", dateText]
+		.filter(Boolean)
+		.join(" · ");
 
-	console.log(subMetaParts);
+	const triggerCopyAnimation = () => {
+		setCopied(true);
+		if (copyTimerRef.current) {
+			clearTimeout(copyTimerRef.current);
+		}
+		copyTimerRef.current = setTimeout(() => {
+			setCopied(false);
+			copyTimerRef.current = null;
+		}, COPY_FEEDBACK_MS);
+	};
 
 	const handleCopy = async () => {
 		const text = buildEntryCopyText(entry);
 		try {
 			await copyPlainText(text);
+			triggerCopyAnimation();
 			onCopySuccess?.("Copied calculation");
 		} catch {
 			onCopySuccess?.("Copy failed");
@@ -46,12 +69,11 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 		const text = buildEntryCopyText(entry);
 		try {
 			const res = await shareLedgerText({
-				title: `${entry.customerName} (${formatSlashDate(
-					entry.originalDate,
-				)})`,
+				title: `${entry.customerName} (${dateText})`,
 				text,
 			});
 			if (res.method === "clipboard") {
+				triggerCopyAnimation();
 				onCopySuccess?.("Copied calculation");
 			} else if (res.shared) {
 				onCopySuccess?.("Shared calculation");
@@ -69,27 +91,28 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 				<div>
 					<h2 className="ios-calc-name">{entry.customerName}</h2>
 					<div className="ios-calc-sub tabular">
-						{subMetaParts[0].startsWith("@") ? (
-							<a
-								href={`https://t.me/${subMetaParts[0].slice(1)}`}
-								className="ios-link"
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								{subMetaParts[0]}
-							</a>
-						) : (
-							<a
-								href={`tel:${subMetaParts[0]}`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="ios-link"
-							>
-								{subMetaParts[0]}
-							</a>
-						)}
-						<span className="ios-calc-meta-separator"> </span>
-						<span className="ios-calc-meta">{subMetaParts[1]}</span>
+						{primaryContact ? (
+							primaryContact.startsWith("@") ? (
+								<a
+									href={`https://t.me/${primaryContact.slice(1)}`}
+									className="ios-link"
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									{primaryContact}
+								</a>
+							) : (
+								<a href={`tel:${primaryContact}`} className="ios-link">
+									{primaryContact}
+								</a>
+							)
+						) : null}
+						{primaryContact && secondaryMeta ? (
+							<span className="ios-calc-meta-separator"> · </span>
+						) : null}
+						{secondaryMeta ? (
+							<span className="ios-calc-meta">{secondaryMeta}</span>
+						) : null}
 					</div>
 				</div>
 
@@ -97,11 +120,24 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 					<div className="ios-calc-actions">
 						<button
 							type="button"
-							className="ios-pill-btn ios-pill-btn--tint"
-							aria-label="Copy calculation"
+							className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
+								copied ? "is-copied" : ""
+							}`}
+							aria-label={
+								copied ? "Copied calculation" : "Copy calculation"
+							}
 							onClick={handleCopy}
 						>
-							<Copy size={14} />
+							<span
+								className="ios-copy-icon-wrap"
+								key={copied ? "check" : "copy"}
+							>
+								{copied ? (
+									<Check size={14} strokeWidth={2.5} />
+								) : (
+									<Copy size={14} />
+								)}
+							</span>
 						</button>
 						<button
 							type="button"

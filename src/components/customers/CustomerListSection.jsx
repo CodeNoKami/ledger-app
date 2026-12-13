@@ -22,14 +22,30 @@ export default function CustomerListSection({
 						</span>
 					</div>
 				) : (
-					sortedCustomers.map((c) => (
-						<CustomerRow
-							key={c.id}
-							customer={c}
-							onEdit={onEditCustomer}
-							onDelete={onDeleteCustomer}
-						/>
-					))
+					<div className="ios-customer-table-wrap">
+						<table className="ios-customer-table">
+							<thead>
+								<tr>
+									<th>Name</th>
+									<th className="is-num">Game X</th>
+									<th className="is-num">Comm</th>
+									<th>Telegram</th>
+									<th>Phone No</th>
+									<th className="is-actions">Actions</th>
+								</tr>
+							</thead>
+							<tbody>
+								{sortedCustomers.map((c) => (
+									<CustomerRow
+										key={c.id}
+										customer={c}
+										onEdit={onEditCustomer}
+										onDelete={onDeleteCustomer}
+									/>
+								))}
+							</tbody>
+						</table>
+					</div>
 				)}
 			</div>
 		</>
