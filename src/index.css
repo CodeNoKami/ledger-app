@@ -1494,7 +1494,7 @@ body {
 	background: var(--ios-card);
 	color: var(--ios-label);
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
-	z-index: 9999;
+	z-index: 998;
 }
 
 :root[data-ios-theme="light"] .ios-datepicker__popover {

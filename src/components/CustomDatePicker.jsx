@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { haptic } from "../utils/haptics";
 import { formatSlashDate } from "../utils/ledgerCalc";
 import { getHolidayDates, parseHolidayDateToIso } from "../utils/holidayDates";
@@ -171,7 +171,7 @@ export default function CustomDatePicker({
 		}
 		left = Math.max(12, Math.min(left, vw - width - 12));
 
-		const estimatedHeight = 328;
+		const estimatedHeight = 356;
 		const spaceBelow = vh - rect.bottom - 14;
 		const spaceAbove = rect.top - 14;
 		const openUpward =
@@ -394,6 +394,30 @@ export default function CustomDatePicker({
 									</button>
 								);
 							})}
+						</div>
+
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "center",
+								marginTop: "0.5rem",
+								paddingTop: "0.45rem",
+								borderTop: "0.5px solid var(--ios-separator)",
+							}}
+						>
+							<span
+								style={{
+									display: "inline-flex",
+									alignItems: "center",
+									gap: "0.3rem",
+									fontSize: "0.74rem",
+									color: "var(--ios-label-3)",
+								}}
+							>
+								<X size={14} style={{ color: "var(--ios-red)" }} />
+								<span>= Holiday ( Day Off )</span>
+							</span>
 						</div>
 
 						<div className="ios-datepicker__foot">
