@@ -8,7 +8,7 @@ export default function BiometricLockOverlay({
 	if (!isLocked) return null;
 
 	return (
-		<div className="ios-modal-backdrop is-open" style={{ zIndex: 999 }}>
+		<div className="ios-modal-backdrop is-open" style={{ zIndex: 9999 }}>
 			<div
 				className="ios-modal"
 				style={{ textAlign: "center", padding: "1.5rem" }}

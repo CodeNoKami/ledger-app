@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarOff, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { haptic } from "../../utils/haptics";
 import {
@@ -24,6 +25,7 @@ export default function HolidaySection({
 	const [bulkText, setBulkText] = useState("");
 	const [yearFilter, setYearFilter] = useState("all");
 	const [isExpanded, setIsExpanded] = useState(false);
+	const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
 
 	if (Array.isArray(holidayDates) && holidayDates !== prevPropHolidays) {
 		setPrevPropHolidays(holidayDates);
@@ -98,11 +100,26 @@ export default function HolidaySection({
 		onToast?.(`Removed ${formatHolidayDisplayDate(isoDate)}`);
 	};
 
-	const handleClearAll = async () => {
+	const handleRequestClearAll = async () => {
 		if (activeHolidays.length === 0) return;
+		await haptic("light");
+		setIsClearConfirmOpen(true);
+	};
+
+	const handleCancelClearAll = async () => {
+		await haptic("light");
+		setIsClearConfirmOpen(false);
+	};
+
+	const handleConfirmClearAll = async () => {
+		if (activeHolidays.length === 0) {
+			setIsClearConfirmOpen(false);
+			return;
+		}
 		const updated = saveHolidayDates([]);
 		syncHolidays(updated);
 		setYearFilter("all");
+		setIsClearConfirmOpen(false);
 		await haptic("light");
 		onToast?.("All holiday dates cleared");
 	};
@@ -214,7 +231,7 @@ export default function HolidaySection({
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--danger"
-								onClick={handleClearAll}
+								onClick={handleRequestClearAll}
 							>
 								<Trash2 size={13} />
 								<span>Clear All</span>
@@ -354,6 +371,58 @@ export default function HolidaySection({
 					)}
 				</div>
 			</div>
+
+			{isClearConfirmOpen &&
+				createPortal(
+					<div
+						className="ios-modal-backdrop"
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="clearHolidaysTitle"
+						onClick={handleCancelClearAll}
+					>
+						<div
+							className="ios-modal"
+							onClick={(e) => e.stopPropagation()}
+						>
+							<div className="ios-modal__head">
+								<h3
+									id="clearHolidaysTitle"
+									className="ios-modal__title"
+								>
+									Clear All Holidays?
+								</h3>
+								<p className="ios-modal__sub tabular">
+									{activeHolidays.length} saved holiday date(s) will be
+									removed.
+								</p>
+							</div>
+							<div className="ios-modal__body">
+								<p className="ios-modal__confirm-text">
+									This will remove all holiday ✕ markers from the Date
+									Picker.
+								</p>
+							</div>
+							<div className="ios-modal__foot">
+								<button
+									type="button"
+									className="ios-modal__btn"
+									onClick={handleCancelClearAll}
+								>
+									Cancel
+								</button>
+								<button
+									type="button"
+									className="ios-modal__btn ios-modal__btn--danger"
+									onClick={handleConfirmClearAll}
+								>
+									Clear All
+								</button>
+							</div>
+						</div>
+					</div>,
+					document.body,
+				)}
 		</>
 	);
 }
