@@ -12,6 +12,8 @@ const ACCENTS = [
 	{ key: "orange", label: "Orange", color: "var(--ios-orange)" },
 	{ key: "purple", label: "Purple", color: "var(--ios-purple)" },
 	{ key: "pink", label: "Pink", color: "var(--ios-pink)" },
+	{ key: "indigo", label: "Indigo", color: "var(--ios-indigo)" },
+	{ key: "fuchsia", label: "Fuchsia", color: "var(--ios-fuchsia)" },
 ];
 
 export default function AppearanceSection({

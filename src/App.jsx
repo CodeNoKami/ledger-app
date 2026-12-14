@@ -609,11 +609,13 @@ function LedgerShell() {
 				</Routes>
 			</main>
 
-			<BiometricLockOverlay
-				isLocked={isLocked}
-				unlocking={unlocking}
-				onUnlock={triggerUnlock}
-			/>
+			{Capacitor.isNativePlatform() && (
+				<BiometricLockOverlay
+					isLocked={isLocked}
+					unlocking={unlocking}
+					onUnlock={triggerUnlock}
+				/>
+			)}
 
 			<Modal modal={modal} onClose={() => setModal(null)} />
 			<Toast message={toastMsg} />

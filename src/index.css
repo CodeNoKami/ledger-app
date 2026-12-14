@@ -54,11 +54,14 @@
 	--ios-purple: #bf5af2;
 	--ios-pink: #ff375f;
 	--ios-teal: #64d2ff;
+	--ios-indigo: #615fff;
+	--ios-fuchsia: #e12afb;
 
 	--ios-accent: #0a84ff;
 	--ios-accent-soft: rgba(10, 132, 255, 0.18);
 	--ios-red-soft: rgba(255, 69, 58, 0.16);
 	--ios-orange-soft: rgba(255, 159, 10, 0.18);
+
 	--ios-on-accent: #ffffff;
 
 	--ios-radius-card: 25px;
@@ -125,6 +128,8 @@
 	--ios-purple: #af52de;
 	--ios-pink: #ff2d55;
 	--ios-teal: #32ade6;
+	--ios-indigo: #432dd7;
+	--ios-fuchsia: #c800de;
 
 	--ios-red-soft: rgba(255, 59, 48, 0.14);
 	--ios-orange-soft: rgba(255, 149, 0, 0.16);
@@ -158,6 +163,15 @@
 	--ios-accent-soft: rgba(255, 55, 95, 0.18);
 }
 
+:root[data-ios-accent="indigo"] {
+	--ios-accent: var(--ios-indigo);
+	--ios-accent-soft: rgba(97, 95, 255, 0.18);
+}
+:root[data-ios-accent="fuchsia"] {
+	--ios-accent: var(--ios-fuchsia);
+	--ios-accent-soft: rgba(225, 42, 251, 0.18);
+}
+
 :root[data-ios-theme="light"][data-ios-accent="blue"] {
 	--ios-accent-soft: rgba(0, 122, 255, 0.14);
 }
@@ -172,6 +186,12 @@
 }
 :root[data-ios-theme="light"][data-ios-accent="pink"] {
 	--ios-accent-soft: rgba(255, 45, 85, 0.14);
+}
+:root[data-ios-theme="light"][data-ios-accent="indigo"] {
+	--ios-accent-soft: rgba(67, 45, 215, 0.14);
+}
+:root[data-ios-theme="light"][data-ios-accent="fuchsia"] {
+	--ios-accent-soft: rgba(200, 0, 222, 0.14);
 }
 
 /* ================================
