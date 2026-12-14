@@ -323,7 +323,8 @@ body {
 .ios-topbar__title {
 	position: absolute;
 	left: 50%;
-	transform: translateX(-50%) translateY(6px);
+	transform: translate3d(calc(-50% - 10px), 8px, 0);
+	transform-origin: left bottom;
 	font-size: clamp(0.95rem, 2.6vw, 1.05rem);
 	font-weight: 600;
 	letter-spacing: -0.015em;
@@ -333,12 +334,14 @@ body {
 	max-width: 52vw;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	transition: opacity 0.18s var(--ios-ease), transform 0.2s var(--ios-ease);
+	will-change: transform, opacity;
+	transition: opacity 0.22s var(--ios-ease),
+		transform 0.28s var(--ios-ease-spring);
 }
 
 .ios-topbar.is-scrolled .ios-topbar__title {
 	opacity: 1;
-	transform: translateX(-50%) translateY(0);
+	transform: translate3d(-50%, 0, 0);
 }
 
 .ios-topbar__right {
@@ -406,12 +409,16 @@ body {
 	letter-spacing: -0.025em;
 	line-height: 1.12;
 	color: var(--ios-label);
-	transition: opacity 0.18s var(--ios-ease), transform 0.2s var(--ios-ease);
+	transform-origin: right top;
+	will-change: transform, opacity;
+	transition: opacity 0.2s var(--ios-ease),
+		transform 0.26s var(--ios-ease-spring);
 }
 
 .ios-large-title.is-scrolled {
 	opacity: 0;
-	transform: translateY(-6px);
+	transform: translate3d(14px, -10px, 0) scale(0.96);
+	pointer-events: none;
 }
 
 .ios-section-label {
