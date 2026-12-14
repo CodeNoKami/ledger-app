@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Calendar, ListFilter, Search, X } from "lucide-react";
+import { Plus, ListFilter, Search, X } from "lucide-react";
 import {
 	calcEntryResult,
 	formatNumber,
@@ -7,6 +7,7 @@ import {
 	getUSign,
 } from "../utils/ledgerCalc";
 import Card from "./Card";
+import CustomDatePicker from "./CustomDatePicker";
 
 export default function Daily({
 	entries = [],
@@ -79,24 +80,13 @@ export default function Daily({
 							flex: 1,
 						}}
 					>
-						<label
-							htmlFor="filterDateInput"
-							style={{
-								display: "inline-flex",
-								alignItems: "center",
-								gap: "0.3rem",
-								fontSize: "0.82rem",
-								color: "var(--ios-label-3)",
-							}}
-						>
-							<Calendar size={14} />
-						</label>
-						<input
+						<CustomDatePicker
 							id="filterDateInput"
-							type="date"
-							className="ios-date-control tabular"
+							ariaLabel="Filter Date"
 							value={selectedDate}
 							disabled={showAllDates}
+							showIcon
+							compact
 							onChange={(e) => onDateChange?.(e.target.value)}
 						/>
 					</div>

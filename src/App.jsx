@@ -37,6 +37,7 @@ import {
 	getBiometricGraceMs,
 	promptBiometricUnlock,
 } from "./utils/biometricLock";
+import { getStartWeekMarker } from "./utils/startWeekMarker";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 
@@ -74,6 +75,9 @@ function LedgerShell() {
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
 	const [accent, setAccent] = useState(initialPrefs.accent || "blue");
+	const [startWeekMarker, setStartWeekMarker] = useState(() =>
+		getStartWeekMarker(),
+	);
 	const [customers, setCustomers] = useState([]);
 	const [entries, setEntries] = useState([]);
 	const [selectedDate, setSelectedDate] = useState(getTodayISO);
@@ -587,6 +591,8 @@ function LedgerShell() {
 							<SettingsView
 								theme={theme}
 								accent={accent}
+								startWeekMarker={startWeekMarker}
+								onChangeStartWeekMarker={setStartWeekMarker}
 								customersCount={customers.length}
 								entriesCount={entries.length}
 								onToggleTheme={() => {

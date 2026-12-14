@@ -108,7 +108,7 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 							)
 						) : null}
 						{primaryContact && secondaryMeta ? (
-							<span className="ios-calc-meta-separator"> · </span>
+							<span className="ios-calc-meta-separator"> </span>
 						) : null}
 						{secondaryMeta ? (
 							<span className="ios-calc-meta">{secondaryMeta}</span>

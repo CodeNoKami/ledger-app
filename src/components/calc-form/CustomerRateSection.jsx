@@ -1,4 +1,7 @@
+import { useMemo } from "react";
 import sortCustomers from "../../utils/sortCustomers";
+import CustomSelect from "../CustomSelect";
+import CustomDatePicker from "../CustomDatePicker";
 
 export default function CustomerRateSection({
 	customers = [],
@@ -12,6 +15,16 @@ export default function CustomerRateSection({
 }) {
 	const sortedCustomers = sortCustomers(customers);
 
+	const customerSelectOptions = useMemo(
+		() =>
+			sortedCustomers.map((c) => ({
+				value: String(c.id),
+				label: c.name || "Unnamed",
+				sublabel: c.telegram || c.phoneNo || "No contact",
+			})),
+		[sortedCustomers],
+	);
+
 	return (
 		<>
 			<div className="ios-section-label">Customer &amp; Rate</div>
@@ -20,22 +33,16 @@ export default function CustomerRateSection({
 					<label className="ios-field-label" htmlFor="formCustomerSelect">
 						Customer
 					</label>
-					<select
+					<CustomSelect
 						id="formCustomerSelect"
-						className="ios-inline-select"
-						value={customerId}
-						onChange={(e) => onCustomerChange?.(e.target.value)}
-					>
-						{customers.length === 0 ? (
-							<option value="">No customers</option>
-						) : (
-							sortedCustomers.map((c) => (
-								<option key={c.id} value={c.id}>
-									{c.name} ({c.telegram || c.phoneNo || "No contact"})
-								</option>
-							))
-						)}
-					</select>
+						ariaLabel="Select Customer"
+						variant="inline"
+						value={customerId ?? ""}
+						options={customerSelectOptions}
+						placeholder="Select customer"
+						emptyText="No customers"
+						onChange={(nextId) => onCustomerChange?.(nextId)}
+					/>
 				</div>
 
 				<div className="ios-field-row">
@@ -74,12 +81,12 @@ export default function CustomerRateSection({
 							<span className="ios-field-hint">Original date kept</span>
 						)}
 					</label>
-					<input
-						type="date"
+					<CustomDatePicker
 						id="formDateInput"
-						className="ios-date-control tabular"
+						ariaLabel="Calculation Date"
 						value={dateVal}
 						disabled={Boolean(isEditing)}
+						compact
 						onChange={(e) => onDateChange?.(e.target.value)}
 					/>
 				</div>

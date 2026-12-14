@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AppearanceSection from "../components/settings/AppearanceSection";
+import CompoundScheduleSection from "../components/settings/CompoundScheduleSection";
 import BackupSecuritySection from "../components/settings/BackupSecuritySection";
 import AboutPrivacySection from "../components/settings/AboutPrivacySection";
 import DangerZoneSection from "../components/settings/DangerZoneSection";
@@ -28,6 +29,8 @@ const DANGER_CONFIGS = {
 export default function SettingsView({
 	theme,
 	accent,
+	startWeekMarker,
+	onChangeStartWeekMarker,
 	customersCount,
 	entriesCount,
 	onToggleTheme,
@@ -53,6 +56,11 @@ export default function SettingsView({
 				accent={accent}
 				onToggleTheme={onToggleTheme}
 				onSelectAccent={onSelectAccent}
+				onToast={onToast}
+			/>
+			<CompoundScheduleSection
+				startWeekMarker={startWeekMarker}
+				onChangeStartWeekMarker={onChangeStartWeekMarker}
 				onToast={onToast}
 			/>
 			<BackupSecuritySection

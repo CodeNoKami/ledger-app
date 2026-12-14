@@ -8,28 +8,31 @@ import {
 	formatSlashDate,
 	getUSign,
 } from "../utils/ledgerCalc";
+import {
+	getStartWeekMarker,
+	getFallbackWeekStartDate,
+	resolveDefaultCompoundStartDate,
+} from "../utils/startWeekMarker";
 import { haptic } from "../utils/haptics";
 import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
+import CustomSelect from "./CustomSelect";
+import CustomDatePicker from "./CustomDatePicker";
 
 const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
 
-function getDefaultWeekRange() {
+function getDefaultWeekRange(markerDate) {
 	const now = new Date();
 	const end = new Date(now);
-	const start = new Date(now);
-	start.setDate(now.getDate() - 6);
+	const year = end.getFullYear();
+	const month = String(end.getMonth() + 1).padStart(2, "0");
+	const day = String(end.getDate()).padStart(2, "0");
+	const endIso = `${year}-${month}-${day}`;
 
-	const toIsoDate = (d) => {
-		const year = d.getFullYear();
-		const month = String(d.getMonth() + 1).padStart(2, "0");
-		const day = String(d.getDate()).padStart(2, "0");
-		return `${year}-${month}-${day}`;
-	};
-
+	const fallbackStart = getFallbackWeekStartDate(6);
 	return {
-		startDate: toIsoDate(start),
-		endDate: toIsoDate(end),
+		startDate: resolveDefaultCompoundStartDate(markerDate, fallbackStart),
+		endDate: endIso,
 	};
 }
 
@@ -76,13 +79,28 @@ async function copyTextToClipboard(text) {
 export default function Compound({
 	customers = [],
 	entries = [],
+	startWeekMarker,
 	onCopySuccess,
 	onEditEntry,
 	onDeleteEntry,
 }) {
-	const defaultRange = useMemo(() => getDefaultWeekRange(), []);
+	const effectiveMarker =
+		startWeekMarker !== undefined ? startWeekMarker : getStartWeekMarker();
+	const defaultRange = useMemo(
+		() => getDefaultWeekRange(effectiveMarker),
+		[effectiveMarker],
+	);
 	const [startDate, setStartDate] = useState(defaultRange.startDate);
+	const [prevDefaultStartDate, setPrevDefaultStartDate] = useState(
+		defaultRange.startDate,
+	);
 	const [endDate, setEndDate] = useState(defaultRange.endDate);
+
+	if (defaultRange.startDate !== prevDefaultStartDate) {
+		setPrevDefaultStartDate(defaultRange.startDate);
+		setStartDate(defaultRange.startDate);
+	}
+
 	const [selectedCustomerId, setSelectedCustomerId] = useState(() =>
 		customers[0]?.id ? String(customers[0].id) : "",
 	);
@@ -148,6 +166,15 @@ export default function Compound({
 				(c) => String(c.id) === String(effectiveCustomerId),
 			) || null,
 		[customerOptions, effectiveCustomerId],
+	);
+
+	const customSelectOptions = useMemo(
+		() =>
+			customerOptions.map((c) => ({
+				value: c.id,
+				label: c.name,
+			})),
+		[customerOptions],
 	);
 
 	const filteredEntries = useMemo(() => {
@@ -322,12 +349,11 @@ export default function Compound({
 							<Calendar size={13} />
 							<span>Start Date</span>
 						</label>
-						<input
+						<CustomDatePicker
 							id="compoundStartDate"
-							type="date"
-							className="ios-date-control tabular"
-							style={{ width: "100%" }}
+							ariaLabel="Start Date"
 							value={startDate}
+							fullWidth
 							onChange={(e) => setStartDate(e.target.value)}
 						/>
 					</div>
@@ -346,12 +372,11 @@ export default function Compound({
 							<Calendar size={13} />
 							<span>End Date</span>
 						</label>
-						<input
+						<CustomDatePicker
 							id="compoundEndDate"
-							type="date"
-							className="ios-date-control tabular"
-							style={{ width: "100%" }}
+							ariaLabel="End Date"
 							value={endDate}
+							fullWidth
 							onChange={(e) => setEndDate(e.target.value)}
 						/>
 					</div>
@@ -394,30 +419,24 @@ export default function Compound({
 						</div>
 					) : (
 						<>
-							<select
-								aria-label="Select Customer"
-								className="ios-inline-input"
-								style={{
-									width: "100%",
-									maxWidth: "100%",
-									textAlign: "left",
-								}}
+							<CustomSelect
+								id="compoundCustomerSelect"
+								ariaLabel="Select Customer"
 								value={effectiveCustomerId}
-								onChange={(e) => setSelectedCustomerId(e.target.value)}
-							>
-								{customerOptions.map((c) => (
-									<option key={c.id} value={c.id}>
-										{c.name}
-									</option>
-								))}
-							</select>
+								options={customSelectOptions}
+								placeholder="Select customer"
+								emptyText="No customers available yet."
+								onChange={(nextId) => setSelectedCustomerId(nextId)}
+							/>
 
 							<div
 								style={{
+									width: "100%",
 									display: "flex",
-									flexWrap: "wrap",
+									flexWrap: "nowrap",
 									gap: "0.4rem",
 									marginTop: "0.55rem",
+									overflowX: "auto",
 								}}
 							>
 								{customerOptions.map((c) => {
@@ -491,7 +510,8 @@ export default function Compound({
 						</div>
 						<div className="ios-calc-sub tabular">
 							{startDate ? formatSlashDate(startDate) : "—"} –{" "}
-							{endDate ? formatSlashDate(endDate) : "—"} ·{" "}
+							{endDate ? formatSlashDate(endDate) : "—"}
+							<span className="ios-calc-meta-separator"> </span>
 							{weeklySummary.count}{" "}
 							{weeklySummary.count === 1 ? "card" : "cards"}
 						</div>

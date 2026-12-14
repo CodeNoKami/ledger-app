@@ -10,6 +10,7 @@ export const BIOMETRIC_GRACE_OPTIONS = [
 	{ value: 10000, label: "10s" },
 	{ value: 30000, label: "30s" },
 	{ value: 60000, label: "1m" },
+	{ value: 300000, label: "5m" },
 ];
 
 export function getBiometricSetting() {
