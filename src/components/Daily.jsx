@@ -17,6 +17,7 @@ export default function Daily({
 	entries = [],
 	selectedDate,
 	showAllDates,
+	isScrolled,
 	onDateChange,
 	onTodayClick,
 	onToggleAllDates,
@@ -100,7 +101,9 @@ export default function Daily({
 
 	return (
 		<>
-			<h1 className="ios-large-title">Calculations</h1>
+			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+				Calculations
+			</h1>
 
 			<div className="ios-group">
 				<div className="ios-group-row">

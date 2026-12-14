@@ -15,6 +15,7 @@ import {
 	parseAndValidateBackupJson,
 } from "../../utils/backupLedger";
 import { getCustomers, getEntries, restoreLedgerData } from "../../db/ledgerDb";
+import ExportOptionsModal from "./ExportOptionsModal";
 
 export default function BackupSecuritySection({
 	customersCount,
@@ -28,6 +29,9 @@ export default function BackupSecuritySection({
 	);
 	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
 	const [busyBackup, setBusyBackup] = useState(false);
+	const [exportModalOpen, setExportModalOpen] = useState(false);
+	const [exportModalKey, setExportModalKey] = useState(0);
+	const [latestEntriesForModal, setLatestEntriesForModal] = useState([]);
 
 	const handleBiometricToggle = async (e) => {
 		const next = e.target.checked;
@@ -62,11 +66,25 @@ export default function BackupSecuritySection({
 		onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
 	};
 
-	const handleExportBackup = async () => {
+	const handleOpenExportModal = async () => {
+		if (busyBackup) return;
+		await haptic("light");
+		try {
+			const currentEntries = await getEntries();
+			setLatestEntriesForModal(
+				Array.isArray(currentEntries) ? currentEntries : [],
+			);
+		} catch {
+			setLatestEntriesForModal([]);
+		}
+		setExportModalKey((k) => k + 1);
+		setExportModalOpen(true);
+	};
+
+	const handleConfirmExport = async (exportConfig) => {
 		if (busyBackup) return;
 		setBusyBackup(true);
 		try {
-			await haptic("light");
 			const [latestCustomers, latestEntries] = await Promise.all([
 				getCustomers(),
 				getEntries(),
@@ -74,11 +92,14 @@ export default function BackupSecuritySection({
 			const { fileName } = await exportBackupJsonFile({
 				customers: latestCustomers,
 				entries: latestEntries,
+				...exportConfig,
 			});
+			setExportModalOpen(false);
 			onToast?.(`Exported ${fileName}`);
 		} catch (error) {
 			const msg = String(error?.message || "").toLowerCase();
 			if (msg.includes("cancel") || msg.includes("dismiss")) {
+				setExportModalOpen(false);
 				onToast?.("Export cancelled");
 			} else {
 				console.error("Backup export error:", error);
@@ -108,13 +129,21 @@ export default function BackupSecuritySection({
 			const restored = await restoreLedgerData({
 				customers: parsed.customers,
 				entries: parsed.entries,
+				hasCustomers: parsed.hasCustomers,
+				hasEntries: parsed.hasEntries,
 				mode: "replace",
 			});
 			onRestoreComplete?.(restored);
 			await haptic("success");
-			onToast?.(
-				`Restored ${parsed.customers.length} customers & ${parsed.entries.length} entries`,
-			);
+
+			const parts = [];
+			if (parsed.hasCustomers) {
+				parts.push(`${parsed.customers.length} customers`);
+			}
+			if (parsed.hasEntries) {
+				parts.push(`${parsed.entries.length} entries`);
+			}
+			onToast?.(`Restored ${parts.join(" & ")}`);
 		} catch (error) {
 			console.error("Backup import error:", error);
 			await haptic("error");
@@ -244,7 +273,7 @@ export default function BackupSecuritySection({
 						type="button"
 						className="ios-pill-btn ios-pill-btn--tint"
 						disabled={busyBackup}
-						onClick={handleExportBackup}
+						onClick={handleOpenExportModal}
 					>
 						<Download size={14} />
 						<span>Export</span>
@@ -291,6 +320,16 @@ export default function BackupSecuritySection({
 					/>
 				</div>
 			</div>
+
+			<ExportOptionsModal
+				open={exportModalOpen}
+				modalKey={exportModalKey}
+				customersCount={customersCount}
+				entries={latestEntriesForModal}
+				submitting={busyBackup}
+				onClose={() => setExportModalOpen(false)}
+				onDone={handleConfirmExport}
+			/>
 		</>
 	);
 }

@@ -353,26 +353,36 @@ export async function deleteAllEntries() {
 export async function restoreLedgerData({
 	customers = [],
 	entries = [],
+	hasCustomers = true,
+	hasEntries = true,
 	mode = "replace",
 }) {
 	const safeCustomers = Array.isArray(customers) ? customers : [];
 	const safeEntries = Array.isArray(entries) ? entries : [];
+	const shouldApplyCustomers = Boolean(hasCustomers);
+	const shouldApplyEntries = Boolean(hasEntries);
 
 	if (!isNativeSQLiteAvailable()) {
-		if (mode === "replace") {
-			writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
-			writeWeb(WEB_KEYS.ENTRIES, safeEntries);
-		} else {
-			const existingCust = readWeb(WEB_KEYS.CUSTOMERS, []);
-			const custMap = new Map(existingCust.map((c) => [c.id, c]));
-			for (const c of safeCustomers) custMap.set(c.id, c);
+		if (shouldApplyCustomers) {
+			if (mode === "replace") {
+				writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
+			} else {
+				const existingCust = readWeb(WEB_KEYS.CUSTOMERS, []);
+				const custMap = new Map(existingCust.map((c) => [c.id, c]));
+				for (const c of safeCustomers) custMap.set(c.id, c);
+				writeWeb(WEB_KEYS.CUSTOMERS, Array.from(custMap.values()));
+			}
+		}
 
-			const existingEntries = readWeb(WEB_KEYS.ENTRIES, []);
-			const entryMap = new Map(existingEntries.map((e) => [e.id, e]));
-			for (const e of safeEntries) entryMap.set(e.id, e);
-
-			writeWeb(WEB_KEYS.CUSTOMERS, Array.from(custMap.values()));
-			writeWeb(WEB_KEYS.ENTRIES, Array.from(entryMap.values()));
+		if (shouldApplyEntries) {
+			if (mode === "replace") {
+				writeWeb(WEB_KEYS.ENTRIES, safeEntries);
+			} else {
+				const existingEntries = readWeb(WEB_KEYS.ENTRIES, []);
+				const entryMap = new Map(existingEntries.map((e) => [e.id, e]));
+				for (const e of safeEntries) entryMap.set(e.id, e);
+				writeWeb(WEB_KEYS.ENTRIES, Array.from(entryMap.values()));
+			}
 		}
 
 		return {
@@ -384,15 +394,24 @@ export async function restoreLedgerData({
 	const db = await initLedgerDB();
 
 	if (mode === "replace") {
-		await db.execute("DELETE FROM entries; DELETE FROM customers;");
+		if (shouldApplyEntries) {
+			await db.execute("DELETE FROM entries;");
+		}
+		if (shouldApplyCustomers) {
+			await db.execute("DELETE FROM customers;");
+		}
 	}
 
-	for (const c of safeCustomers) {
-		await upsertCustomer(c);
+	if (shouldApplyCustomers) {
+		for (const c of safeCustomers) {
+			await upsertCustomer(c);
+		}
 	}
 
-	for (const e of safeEntries) {
-		await upsertEntry(e);
+	if (shouldApplyEntries) {
+		for (const e of safeEntries) {
+			await upsertEntry(e);
+		}
 	}
 
 	return {

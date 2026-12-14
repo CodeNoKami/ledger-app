@@ -29,6 +29,7 @@ function CalcFormInner({
 	defaultDate,
 	onConfirmSave,
 	onToast,
+	isScrolled,
 }) {
 	const initialCustomerId = editingEntry?.customerId || customers[0]?.id || "";
 
@@ -138,7 +139,7 @@ function CalcFormInner({
 
 	return (
 		<>
-			<h1 className="ios-large-title">
+			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry ? "Edit Calculation" : "New Calculation"}
 			</h1>
 
@@ -184,6 +185,7 @@ export default function CalcFormView({
 	defaultDate,
 	onConfirmSave,
 	onToast,
+	isScrolled,
 }) {
 	const formKey = editingEntry ? `edit-${editingEntry.id}` : "create-new";
 
@@ -195,6 +197,7 @@ export default function CalcFormView({
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}
 			onToast={onToast}
+			isScrolled={isScrolled}
 		/>
 	);
 }

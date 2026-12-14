@@ -8,6 +8,7 @@ export default function CustomersView({
 	onSaveCustomer,
 	onDeleteCustomer,
 	onToast,
+	isScrolled,
 }) {
 	const editingCust = editingCustomerId
 		? customers.find((c) => c.id === editingCustomerId) || null
@@ -15,7 +16,9 @@ export default function CustomersView({
 
 	return (
 		<>
-			<h1 className="ios-large-title">Customers</h1>
+			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+				Customers
+			</h1>
 
 			<CustomerFormSection
 				key={editingCust ? editingCust.id : "new-customer"}

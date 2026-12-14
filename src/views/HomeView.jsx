@@ -9,6 +9,7 @@ export default function HomeView({
 	entries = [],
 	selectedDate,
 	showAllDates,
+	isScrolled,
 	onDateChange,
 	onTodayClick,
 	onToggleAllDates,
@@ -40,6 +41,7 @@ export default function HomeView({
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
 					onCreateClick={onCreateClick}
+					isScrolled={isScrolled}
 				/>
 			) : (
 				<Compound
@@ -48,6 +50,7 @@ export default function HomeView({
 					onCopySuccess={onCopySuccess}
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
+					isScrolled={isScrolled}
 				/>
 			)}
 

@@ -7,6 +7,7 @@ export default function EditCalcRoute({
 	defaultDate,
 	onConfirmSave,
 	onToast,
+	isScrolled,
 }) {
 	const { id } = useParams();
 	const editingEntry = entries.find((item) => item.id === id) || null;
@@ -18,6 +19,7 @@ export default function EditCalcRoute({
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}
 			onToast={onToast}
+			isScrolled={isScrolled}
 		/>
 	);
 }

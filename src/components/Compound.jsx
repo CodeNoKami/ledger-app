@@ -82,6 +82,7 @@ export default function Compound({
 	customers = [],
 	entries = [],
 	startWeekMarker,
+	isScrolled,
 	onCopySuccess,
 	onEditEntry,
 	onDeleteEntry,
@@ -364,7 +365,9 @@ export default function Compound({
 
 	return (
 		<>
-			<h1 className="ios-large-title">Compound</h1>
+			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+				Compound
+			</h1>
 
 			{/* Date Range & Customer Filter */}
 			<div className="ios-group">

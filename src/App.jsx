@@ -506,6 +506,7 @@ function LedgerShell() {
 			entries={entries}
 			selectedDate={selectedDate}
 			showAllDates={showAllDates}
+			isScrolled={isScrolled}
 			onDateChange={(val) => {
 				haptic("light");
 				setSelectedDate(val);
@@ -551,6 +552,7 @@ function LedgerShell() {
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirmCalcSave}
 								onToast={showToast}
+								isScrolled={isScrolled}
 							/>
 						}
 					/>
@@ -564,6 +566,7 @@ function LedgerShell() {
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirmCalcSave}
 								onToast={showToast}
+								isScrolled={isScrolled}
 							/>
 						}
 					/>
@@ -581,6 +584,7 @@ function LedgerShell() {
 								onSaveCustomer={handleSaveCustomer}
 								onDeleteCustomer={handleDeleteCustomer}
 								onToast={showToast}
+								isScrolled={isScrolled}
 							/>
 						}
 					/>
@@ -607,6 +611,7 @@ function LedgerShell() {
 								onDeleteAllCustomers={handleDeleteAllCustomers}
 								onRestoreComplete={handleRestoreComplete}
 								onToast={showToast}
+								isScrolled={isScrolled}
 							/>
 						}
 					/>

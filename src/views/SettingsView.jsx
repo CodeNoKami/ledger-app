@@ -7,6 +7,7 @@ import AboutPrivacySection from "../components/settings/AboutPrivacySection";
 import DangerZoneSection from "../components/settings/DangerZoneSection";
 import HardConfirmModal from "../components/settings/HardConfirmModal";
 import AppVersionSection from "../components/settings/AppVersionSection";
+import Disclaimer from "../components/settings/Disclaimer";
 
 const DANGER_CONFIGS = {
 	entries: {
@@ -42,6 +43,7 @@ export default function SettingsView({
 	onDeleteAllCustomers,
 	onRestoreComplete,
 	onToast,
+	isScrolled,
 }) {
 	const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
 
@@ -53,7 +55,9 @@ export default function SettingsView({
 
 	return (
 		<>
-			<h1 className="ios-large-title">Settings</h1>
+			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+				Settings
+			</h1>
 			<AppearanceSection
 				theme={theme}
 				accent={accent}
@@ -84,6 +88,8 @@ export default function SettingsView({
 			<DangerZoneSection onSelectDangerAction={setDangerModal} />
 
 			<AppVersionSection appName="Ledger" />
+
+			<Disclaimer />
 
 			<HardConfirmModal
 				open={Boolean(activeDangerConfig)}
