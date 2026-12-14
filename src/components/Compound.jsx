@@ -18,8 +18,10 @@ import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
 import CustomSelect from "./CustomSelect";
 import CustomDatePicker from "./CustomDatePicker";
+import PaginationBar from "./PaginationBar";
 
 const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
+const PAGE_SIZE = 10;
 
 function getDefaultWeekRange(markerDate) {
 	const now = new Date();
@@ -177,6 +179,19 @@ export default function Compound({
 		[customerOptions],
 	);
 
+	const [currentPage, setCurrentPage] = useState(1);
+	const [filterSignature, setFilterSignature] = useState(
+		`${effectiveCustomerId}|${startDate || ""}|${endDate || ""}`,
+	);
+
+	const nextFilterSignature = `${effectiveCustomerId}|${startDate || ""}|${
+		endDate || ""
+	}`;
+	if (nextFilterSignature !== filterSignature) {
+		setFilterSignature(nextFilterSignature);
+		setCurrentPage(1);
+	}
+
 	const filteredEntries = useMemo(() => {
 		if (!effectiveCustomerId) return [];
 
@@ -213,6 +228,25 @@ export default function Compound({
 					(b.createdAt || "").localeCompare(a.createdAt || ""),
 			);
 	}, [entries, effectiveCustomerId, selectedCustomer, startDate, endDate]);
+
+	const totalPages = Math.max(
+		1,
+		Math.ceil(filteredEntries.length / PAGE_SIZE),
+	);
+	const safePage = Math.min(Math.max(1, currentPage), totalPages);
+
+	const paginatedEntries = useMemo(() => {
+		const startIdx = (safePage - 1) * PAGE_SIZE;
+		return filteredEntries.slice(startIdx, startIdx + PAGE_SIZE);
+	}, [filteredEntries, safePage]);
+
+	const goToPage = async (nextPage) => {
+		const clamped = Math.min(Math.max(1, nextPage), totalPages);
+		if (clamped === safePage) return;
+		await haptic("selection");
+		setCurrentPage(clamped);
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
 
 	// Card ပေါ်က တွက်ချက်မှု (Advance ထည့်တွက်သည်)
 	const weeklySummary = useMemo(() => {
@@ -605,7 +639,7 @@ export default function Compound({
 			</article>
 
 			{/* Filtered Customer Cards */}
-			{filteredEntries.length === 0 ? (
+			{paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						No calculations found for{" "}
@@ -614,15 +648,26 @@ export default function Compound({
 					</div>
 				</div>
 			) : (
-				filteredEntries.map((item) => (
-					<Card
-						key={item.id}
-						entry={item}
-						onCopySuccess={onCopySuccess}
-						onEdit={onEditEntry}
-						onDelete={onDeleteEntry}
+				<>
+					{paginatedEntries.map((item) => (
+						<Card
+							key={item.id}
+							entry={item}
+							onCopySuccess={onCopySuccess}
+							onEdit={onEditEntry}
+							onDelete={onDeleteEntry}
+						/>
+					))}
+
+					<PaginationBar
+						ariaLabel="Compound Cards Pagination"
+						currentPage={safePage}
+						totalPages={totalPages}
+						totalItems={filteredEntries.length}
+						pageSize={PAGE_SIZE}
+						onPageChange={goToPage}
 					/>
-				))
+				</>
 			)}
 		</>
 	);

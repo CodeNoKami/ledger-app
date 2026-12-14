@@ -6,8 +6,12 @@ import {
 	formatSlashDate,
 	getUSign,
 } from "../utils/ledgerCalc";
+import { haptic } from "../utils/haptics";
 import Card from "./Card";
 import CustomDatePicker from "./CustomDatePicker";
+import PaginationBar from "./PaginationBar";
+
+const PAGE_SIZE = 10;
 
 export default function Daily({
 	entries = [],
@@ -22,6 +26,19 @@ export default function Daily({
 	onCreateClick,
 }) {
 	const [searchQuery, setSearchQuery] = useState("");
+	const [currentPage, setCurrentPage] = useState(1);
+	const [filterSignature, setFilterSignature] = useState(
+		`${selectedDate || ""}|${Boolean(showAllDates)}|`,
+	);
+
+	const nextSignature = `${selectedDate || ""}|${Boolean(
+		showAllDates,
+	)}|${searchQuery.trim().toLowerCase()}`;
+
+	if (nextSignature !== filterSignature) {
+		setFilterSignature(nextSignature);
+		setCurrentPage(1);
+	}
 
 	const visibleEntries = useMemo(() => {
 		const q = searchQuery.trim().toLowerCase();
@@ -52,6 +69,14 @@ export default function Daily({
 		);
 	}, [entries, selectedDate, showAllDates, searchQuery]);
 
+	const totalPages = Math.max(1, Math.ceil(visibleEntries.length / PAGE_SIZE));
+	const safePage = Math.min(Math.max(1, currentPage), totalPages);
+
+	const paginatedEntries = useMemo(() => {
+		const startIdx = (safePage - 1) * PAGE_SIZE;
+		return visibleEntries.slice(startIdx, startIdx + PAGE_SIZE);
+	}, [visibleEntries, safePage]);
+
 	const summaryStats = useMemo(() => {
 		const count = visibleEntries.length;
 		const netTotal = visibleEntries.reduce(
@@ -64,6 +89,14 @@ export default function Daily({
 			sign: getUSign(netTotal),
 		};
 	}, [visibleEntries]);
+
+	const goToPage = async (nextPage) => {
+		const clamped = Math.min(Math.max(1, nextPage), totalPages);
+		if (clamped === safePage) return;
+		await haptic("selection");
+		setCurrentPage(clamped);
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
 
 	return (
 		<>
@@ -177,7 +210,7 @@ export default function Daily({
 				</div>
 			</div>
 
-			{visibleEntries.length === 0 ? (
+			{paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						{searchQuery.trim()
@@ -188,15 +221,26 @@ export default function Daily({
 					</div>
 				</div>
 			) : (
-				visibleEntries.map((item) => (
-					<Card
-						key={item.id}
-						entry={item}
-						onCopySuccess={onCopySuccess}
-						onEdit={onEditEntry}
-						onDelete={onDeleteEntry}
+				<>
+					{paginatedEntries.map((item) => (
+						<Card
+							key={item.id}
+							entry={item}
+							onCopySuccess={onCopySuccess}
+							onEdit={onEditEntry}
+							onDelete={onDeleteEntry}
+						/>
+					))}
+
+					<PaginationBar
+						ariaLabel="Calculations Pagination"
+						currentPage={safePage}
+						totalPages={totalPages}
+						totalItems={visibleEntries.length}
+						pageSize={PAGE_SIZE}
+						onPageChange={goToPage}
 					/>
-				))
+				</>
 			)}
 
 			<button

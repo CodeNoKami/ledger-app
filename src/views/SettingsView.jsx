@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AppearanceSection from "../components/settings/AppearanceSection";
 import CompoundScheduleSection from "../components/settings/CompoundScheduleSection";
+import HolidaySection from "../components/settings/HolidaySection";
 import BackupSecuritySection from "../components/settings/BackupSecuritySection";
 import AboutPrivacySection from "../components/settings/AboutPrivacySection";
 import DangerZoneSection from "../components/settings/DangerZoneSection";
@@ -31,6 +32,8 @@ export default function SettingsView({
 	accent,
 	startWeekMarker,
 	onChangeStartWeekMarker,
+	holidayDates,
+	onChangeHolidayDates,
 	customersCount,
 	entriesCount,
 	onToggleTheme,
@@ -61,6 +64,11 @@ export default function SettingsView({
 			<CompoundScheduleSection
 				startWeekMarker={startWeekMarker}
 				onChangeStartWeekMarker={onChangeStartWeekMarker}
+				onToast={onToast}
+			/>
+			<HolidaySection
+				holidayDates={holidayDates}
+				onChangeHolidayDates={onChangeHolidayDates}
 				onToast={onToast}
 			/>
 			<BackupSecuritySection

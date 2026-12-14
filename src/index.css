@@ -1537,6 +1537,7 @@ body {
 }
 
 .ios-datepicker__day {
+	position: relative;
 	height: 2.15rem;
 	border-radius: var(--ios-radius-pill);
 	border: none;
@@ -1576,6 +1577,29 @@ body {
 	color: var(--ios-on-accent);
 	border-color: var(--ios-accent);
 	font-weight: 600;
+}
+
+.ios-datepicker__day-num {
+	position: relative;
+	z-index: 1;
+}
+
+.ios-datepicker__holiday-x {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--ios-red);
+	pointer-events: none;
+}
+
+.ios-datepicker__day.is-selected .ios-datepicker__holiday-x {
+	color: #ffffff;
 }
 
 .ios-datepicker__foot {

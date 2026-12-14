@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { haptic } from "../utils/haptics";
 import { formatSlashDate } from "../utils/ledgerCalc";
+import { getHolidayDates, parseHolidayDateToIso } from "../utils/holidayDates";
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -108,6 +109,7 @@ export default function CustomDatePicker({
 	ariaLabel = "Select Date",
 	value = "",
 	placeholder = "Select date",
+	holidayDates,
 	disabled = false,
 	allowClear = false,
 	showIcon = false,
@@ -127,6 +129,18 @@ export default function CustomDatePicker({
 		[value],
 	);
 	const todayIso = useMemo(() => getTodayIsoLocal(), []);
+
+	const holidaySet = useMemo(() => {
+		const list = Array.isArray(holidayDates)
+			? holidayDates
+			: getHolidayDates();
+		const set = new Set();
+		for (const item of list) {
+			const iso = parseHolidayDateToIso(item);
+			if (iso) set.add(iso);
+		}
+		return set;
+	}, [holidayDates]);
 
 	const initialView = useMemo(
 		() => parseIsoParts(validValue) || parseIsoParts(todayIso),
@@ -151,7 +165,7 @@ export default function CustomDatePicker({
 		const vh = window.innerHeight;
 
 		const width = Math.min(312, vw - 24);
-		let left = fullWidth ? rect.left : rect.left;
+		let left = rect.left;
 		if (!fullWidth && rect.left + width > vw - 12) {
 			left = rect.right - width;
 		}
@@ -349,18 +363,34 @@ export default function CustomDatePicker({
 							{cells.map((cell) => {
 								const isSelected = cell.iso === validValue;
 								const isToday = cell.iso === todayIso;
+								const isHoliday = holidaySet.has(cell.iso);
 								return (
 									<button
 										key={cell.iso}
 										type="button"
+										aria-label={
+											isHoliday
+												? `${formatSlashDate(cell.iso)} (Holiday)`
+												: formatSlashDate(cell.iso)
+										}
 										className={`ios-datepicker__day ${
 											!cell.inMonth ? "is-outside" : ""
 										} ${isToday ? "is-today" : ""} ${
 											isSelected ? "is-selected" : ""
-										}`}
+										} ${isHoliday ? "is-holiday" : ""}`}
 										onClick={() => emitChange(cell.iso)}
 									>
-										{cell.day}
+										<span className="ios-datepicker__day-num">
+											{cell.day}
+										</span>
+										{isHoliday && (
+											<span
+												aria-hidden="true"
+												className="ios-datepicker__holiday-x"
+											>
+												✕
+											</span>
+										)}
 									</button>
 								);
 							})}
