@@ -109,10 +109,9 @@ jobs:
 
          - name: Setup Android SDK
            uses: android-actions/setup-android@v4
-           with:
-              packages: |
-                 build-tools;35.0.0
-                 platforms;android-35
+
+         - name: Install Android SDK packages
+           run: sdkmanager "build-tools;35.0.0" "platforms;android-35"
 
          - name: Sync Capacitor Android
            run: npx cap sync android
