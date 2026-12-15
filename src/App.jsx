@@ -14,6 +14,7 @@ import Topbar from "./components/Topbar";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
 import BiometricLockOverlay from "./components/BiometricLockOverlay";
+import UpdatePromptModal from "./components/common/UpdatePromptModal";
 import EditCalcRoute from "./components/EditCalcRoute";
 import HomeView from "./views/HomeView";
 import CalcFormView from "./views/CalcFormView";
@@ -87,13 +88,14 @@ function LedgerShell() {
 	const [toastMsg, setToastMsg] = useState("");
 	const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
 	const [unlocking, setUnlocking] = useState(false);
+	const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
 	const lastBackPressRef = useRef(0);
 	const unlockingRef = useRef(false);
 	const backgroundAtRef = useRef(null);
 	const justUnlockedAtRef = useRef(0);
 
-	const isAnyModalOpen = Boolean(modal) || isLocked;
+	const isAnyModalOpen = Boolean(modal) || isLocked || updateModalOpen;
 
 	const showToast = useCallback((msg) => {
 		setToastMsg(msg);
@@ -628,6 +630,10 @@ function LedgerShell() {
 				/>
 			)}
 
+			<UpdatePromptModal
+				enabled={!isLocked}
+				onVisibilityChange={setUpdateModalOpen}
+			/>
 			<Modal modal={modal} onClose={() => setModal(null)} />
 			<Toast message={toastMsg} />
 		</>

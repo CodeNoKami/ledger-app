@@ -22,10 +22,28 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def injectedStoreFile = project.findProperty("android.injected.signing.store.file")
+            def injectedStorePassword = project.findProperty("android.injected.signing.store.password")
+            def injectedKeyAlias = project.findProperty("android.injected.signing.key.alias")
+            def injectedKeyPassword = project.findProperty("android.injected.signing.key.password")
+
+            if (injectedStoreFile) {
+                storeFile file(injectedStoreFile)
+                storePassword injectedStorePassword
+                keyAlias injectedKeyAlias
+                keyPassword injectedKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (project.findProperty("android.injected.signing.store.file")) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
