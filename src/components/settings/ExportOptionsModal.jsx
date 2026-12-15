@@ -3,6 +3,7 @@ import { haptic } from "../../utils/haptics";
 import { getTodayISO, formatSlashDate } from "../../utils/ledgerCalc";
 import { filterEntriesForExport } from "../../utils/backupLedger";
 import CustomDatePicker from "../CustomDatePicker";
+import IosSwitch from "../IosSwitch";
 
 const EXPORT_RADIO_OPTIONS = [
 	{
@@ -151,16 +152,12 @@ function ExportOptionsModalBody({
 							</div>
 						</div>
 
-						<label className="ios-switch" aria-label="No Customer">
-							<input
-								type="checkbox"
-								className="ios-switch__input"
-								checked={noCustomer}
-								disabled={submitting}
-								onChange={handleToggleNoCustomer}
-							/>
-							<span className="ios-switch__track" />
-						</label>
+						<IosSwitch
+							checked={noCustomer}
+							onChange={handleToggleNoCustomer}
+							disabled={submitting}
+							ariaLabel={"No Customer"}
+						/>
 					</div>
 
 					{/* 2. Radio Options (4 Options, 1 Selection) */}

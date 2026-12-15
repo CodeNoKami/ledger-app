@@ -825,6 +825,7 @@ body {
 }
 
 .floating-bottom-bar__pill {
+	position: relative;
 	pointer-events: auto;
 	display: inline-flex;
 	align-items: center;
@@ -836,9 +837,38 @@ body {
 	transform: translate3d(0, 0, 0);
 	backface-visibility: hidden;
 	backdrop-filter: blur(14px) saturate(1.8);
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.floating-bottom-bar__pill.is-dragging {
+	cursor: grabbing;
+}
+
+.floating-bottom-bar__thumb {
+	position: absolute;
+	top: 0.35rem;
+	bottom: 0.35rem;
+	left: 0;
+	z-index: 0;
+	width: 0;
+	border-radius: var(--ios-radius-pill);
+	background: var(--ios-accent);
+	pointer-events: none;
+	will-change: transform, width;
+	transition: transform 0.28s var(--ios-ease-spring),
+		width 0.24s var(--ios-ease-spring), opacity 0.16s var(--ios-ease),
+		background-color 0.18s var(--ios-ease);
+}
+
+.floating-bottom-bar__pill.is-dragging .floating-bottom-bar__thumb {
+	transition: none;
 }
 
 .floating-bottom-bar__item {
+	position: relative;
+	z-index: 1;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.45rem;
@@ -856,8 +886,8 @@ body {
 	cursor: pointer;
 	touch-action: manipulation;
 	transform: translate3d(0, 0, 0);
-	transition: background-color 0.16s var(--ios-ease),
-		color 0.16s var(--ios-ease), transform 0.16s var(--ios-ease-spring);
+	transition: color 0.18s var(--ios-ease),
+		transform 0.15s var(--ios-ease-spring);
 }
 
 .floating-bottom-bar__item:active {
@@ -865,7 +895,7 @@ body {
 }
 
 .floating-bottom-bar__item.is-active {
-	background: var(--ios-accent);
+	background: transparent;
 	color: var(--ios-on-accent);
 }
 
@@ -1088,6 +1118,8 @@ body {
 	height: var(--ios-switch-height);
 	flex-shrink: 0;
 	touch-action: manipulation;
+	user-select: none;
+	-webkit-user-select: none;
 }
 
 .ios-switch__input {
@@ -1106,7 +1138,12 @@ body {
 	border-radius: 9999px;
 	background: var(--lg-switch-off-bg);
 	cursor: pointer;
+	touch-action: pan-y;
 	transition: background-color 0.18s var(--ios-ease);
+}
+
+.ios-switch__track.is-checked {
+	background: var(--ios-green);
 }
 
 .ios-switch__track::after {
@@ -1118,25 +1155,34 @@ body {
 	height: var(--ios-switch-thumb-size);
 	border-radius: 9999px;
 	background: var(--lg-thumb-bg);
-	transform: translateX(0) translateZ(0);
+	transform: translate3d(0px, 0, 0);
+	will-change: transform, width;
 	transition: transform 0.2s var(--ios-ease-spring),
 		width 0.15s var(--ios-ease-spring);
 }
 
-.ios-switch:active .ios-switch__track::after {
+.ios-switch__track.is-checked::after {
+	transform: translate3d(18px, 0, 0);
+}
+
+.ios-switch__track:not(.is-dragging):active::after {
 	width: 26px;
 }
 
-.ios-switch__input:checked + .ios-switch__track {
-	background: var(--ios-green);
+.ios-switch__track.is-checked:not(.is-dragging):active::after {
+	transform: translate3d(14px, 0, 0);
 }
 
-.ios-switch__input:checked + .ios-switch__track::after {
-	transform: translateX(18px) translateZ(0);
+/* Drag ဆွဲနေတုန်း CSS transition ကို ပိတ်ပြီး JS ကနေ 1:1 smooth လိုက်ရွေ့မယ် */
+.ios-switch__track.is-dragging {
+	cursor: grabbing;
+	transition: background-color 0.1s var(--ios-ease);
 }
 
-.ios-switch:active .ios-switch__input:checked + .ios-switch__track::after {
-	transform: translateX(14px) translateZ(0);
+.ios-switch__track.is-dragging::after {
+	transition: none;
+	transform: translate3d(var(--thumb-x, 0px), 0, 0)
+		scaleX(var(--thumb-stretch, 1));
 }
 
 .ios-switch__input:focus-visible + .ios-switch__track {

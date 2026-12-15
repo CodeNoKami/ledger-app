@@ -16,6 +16,8 @@ import {
 } from "../../utils/backupLedger";
 import { getCustomers, getEntries, restoreLedgerData } from "../../db/ledgerDb";
 import ExportOptionsModal from "./ExportOptionsModal";
+import IosSegmentedSlider from "../IosSegmentedSlider";
+import IosSwitch from "../IosSwitch";
 
 export default function BackupSecuritySection({
 	customersCount,
@@ -183,15 +185,11 @@ export default function BackupSecuritySection({
 							</div>
 						</div>
 
-						<label className="ios-switch" aria-label="Biometric App Lock">
-							<input
-								type="checkbox"
-								className="ios-switch__input"
-								checked={biometricEnabled}
-								onChange={handleBiometricToggle}
-							/>
-							<span className="ios-switch__track" />
-						</label>
+						<IosSwitch
+							checked={biometricEnabled}
+							onChange={handleBiometricToggle}
+							ariaLabel={"Biometric App Lock"}
+						/>
 					</div>
 				)}
 
@@ -220,29 +218,12 @@ export default function BackupSecuritySection({
 							</div>
 						</div>
 
-						<div
-							className="ios-accent-list"
-							role="radiogroup"
-							aria-label="Biometric Lock Grace Period"
-						>
-							{BIOMETRIC_GRACE_OPTIONS.map((opt) => {
-								const active = graceMs === opt.value;
-								return (
-									<button
-										key={opt.value}
-										type="button"
-										role="radio"
-										aria-checked={active}
-										className={`ios-chip ${
-											active ? "is-active" : ""
-										}`}
-										onClick={() => handleSelectGrace(opt.value)}
-									>
-										{opt.label}
-									</button>
-								);
-							})}
-						</div>
+						<IosSegmentedSlider
+							ariaLabel="Biometric Lock Grace Period"
+							options={BIOMETRIC_GRACE_OPTIONS}
+							value={graceMs}
+							onChange={handleSelectGrace}
+						/>
 					</div>
 				)}
 

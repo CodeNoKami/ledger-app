@@ -1,8 +1,23 @@
-import { useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { CalendarDays, CalendarRange } from "lucide-react";
 import { haptic } from "../utils/haptics";
 import Daily from "../components/Daily";
 import Compound from "../components/Compound";
+
+function lerp(start, end, factor) {
+	return start + (end - start) * factor;
+}
+
+const TAB_ITEMS = [
+	{ key: "daily", label: "Daily", Icon: CalendarDays },
+	{ key: "compound", label: "Compound", Icon: CalendarRange },
+];
 
 export default function HomeView({
 	customers = [],
@@ -18,14 +33,289 @@ export default function HomeView({
 	onDeleteEntry,
 	onCreateClick,
 }) {
-	// Default tab က "daily" ဖြစ်ပြီး "compound" သို့ ပြောင်းနှိပ်နိုင်ပါတယ်
+	// Default tab က "daily" ဖြစ်ပြီး "compound" သို့ ပြောင်းနှိပ်/ဆွဲရွေးနိုင်ပါတယ်
 	const [activeTab, setActiveTab] = useState("daily");
+	const [isDragging, setIsDragging] = useState(false);
+	const [previewTab, setPreviewTab] = useState("daily");
 
-	const handleTabChange = async (tab) => {
+	const pillRef = useRef(null);
+	const thumbRef = useRef(null);
+	const itemRefs = useRef([]);
+
+	const dragRef = useRef({
+		isPointerDown: false,
+		isDragging: false,
+		startX: 0,
+		thumbStartLeft: 0,
+		targetLeft: 0,
+		targetWidth: 0,
+		renderedLeft: 0,
+		renderedWidth: 0,
+		rafId: null,
+		suppressNextClick: false,
+		latestPreviewTab: "daily",
+	});
+
+	const getBoundsForIndex = useCallback((idx) => {
+		const el = itemRefs.current[idx];
+		if (!el) return null;
+		return {
+			left: el.offsetLeft,
+			width: el.offsetWidth,
+		};
+	}, []);
+
+	const applyThumbStyles = useCallback(
+		(left, width, scale = 1, animate = true) => {
+			const thumb = thumbRef.current;
+			if (!thumb) return;
+
+			if (!animate) {
+				thumb.style.transition = "none";
+			}
+
+			thumb.style.width = `${width}px`;
+			thumb.style.transform = `translate3d(${left}px, 0, 0) scale(${scale})`;
+			thumb.style.opacity = width > 0 ? "1" : "0";
+
+			if (!animate) {
+				thumb.getBoundingClientRect();
+				thumb.style.transition = "";
+			}
+		},
+		[],
+	);
+
+	const syncThumbToTab = useCallback(
+		(targetTab, animate = true) => {
+			if (dragRef.current.isDragging) return;
+			const activeIdx = Math.max(
+				0,
+				TAB_ITEMS.findIndex((item) => item.key === targetTab),
+			);
+			const bounds = getBoundsForIndex(activeIdx);
+			if (!bounds) return;
+
+			const d = dragRef.current;
+			d.targetLeft = bounds.left;
+			d.targetWidth = bounds.width;
+			d.renderedLeft = bounds.left;
+			d.renderedWidth = bounds.width;
+			d.latestPreviewTab = targetTab;
+
+			applyThumbStyles(bounds.left, bounds.width, 1, animate);
+		},
+		[applyThumbStyles, getBoundsForIndex],
+	);
+
+	useLayoutEffect(() => {
+		syncThumbToTab(activeTab, true);
+	}, [activeTab, syncThumbToTab]);
+
+	useEffect(() => {
+		const pill = pillRef.current;
+		if (!pill) return;
+
+		const ro = new ResizeObserver(() => {
+			if (!dragRef.current.isDragging) {
+				syncThumbToTab(activeTab, false);
+			}
+		});
+		ro.observe(pill);
+
+		return () => ro.disconnect();
+	}, [activeTab, syncThumbToTab]);
+
+	const findClosestIndexByX = useCallback((centerX) => {
+		let bestIdx = 0;
+		let minDist = Infinity;
+
+		TAB_ITEMS.forEach((item, idx) => {
+			const el = itemRefs.current[idx];
+			if (!el) return;
+			const center = el.offsetLeft + el.offsetWidth / 2;
+			const dist = Math.abs(centerX - center);
+			if (dist < minDist) {
+				minDist = dist;
+				bestIdx = idx;
+			}
+		});
+
+		return bestIdx;
+	}, []);
+
+	const stopDragLoop = useCallback(() => {
+		if (dragRef.current.rafId) {
+			cancelAnimationFrame(dragRef.current.rafId);
+			dragRef.current.rafId = null;
+		}
+	}, []);
+
+	const startDragLoop = useCallback(() => {
+		stopDragLoop();
+
+		const tick = () => {
+			const d = dragRef.current;
+			if (!d.isDragging) {
+				d.rafId = null;
+				return;
+			}
+
+			d.renderedWidth = lerp(d.renderedWidth, d.targetWidth, 0.24);
+			d.renderedLeft = lerp(d.renderedLeft, d.targetLeft, 0.45);
+
+			if (Math.abs(d.targetWidth - d.renderedWidth) < 0.2) {
+				d.renderedWidth = d.targetWidth;
+			}
+			if (Math.abs(d.targetLeft - d.renderedLeft) < 0.2) {
+				d.renderedLeft = d.targetLeft;
+			}
+
+			applyThumbStyles(d.renderedLeft, d.renderedWidth, 1.03, false);
+			d.rafId = requestAnimationFrame(tick);
+		};
+
+		dragRef.current.rafId = requestAnimationFrame(tick);
+	}, [applyThumbStyles, stopDragLoop]);
+
+	useEffect(() => {
+		const handlePointerMove = (e) => {
+			const d = dragRef.current;
+			if (!d.isPointerDown) return;
+
+			const deltaX = e.clientX - d.startX;
+			if (!d.isDragging && Math.abs(deltaX) > 6) {
+				d.isDragging = true;
+				setIsDragging(true);
+				startDragLoop();
+			}
+
+			if (!d.isDragging) return;
+
+			const approxCenter = d.thumbStartLeft + deltaX + d.renderedWidth / 2;
+			const closestIdx = findClosestIndexByX(approxCenter);
+			const closestItem = TAB_ITEMS[closestIdx];
+			const targetBounds = getBoundsForIndex(closestIdx);
+			const firstBounds = getBoundsForIndex(0);
+			const lastBounds = getBoundsForIndex(TAB_ITEMS.length - 1);
+
+			if (!closestItem || !targetBounds || !firstBounds || !lastBounds)
+				return;
+
+			const minLeft = firstBounds.left;
+			const maxLeft =
+				lastBounds.left + lastBounds.width - targetBounds.width;
+
+			d.targetWidth = targetBounds.width;
+			d.targetLeft = Math.max(
+				minLeft,
+				Math.min(d.thumbStartLeft + deltaX, maxLeft),
+			);
+
+			if (d.latestPreviewTab !== closestItem.key) {
+				d.latestPreviewTab = closestItem.key;
+				setPreviewTab(closestItem.key);
+				haptic("light");
+			}
+		};
+
+		const handlePointerUp = async () => {
+			const d = dragRef.current;
+			if (!d.isPointerDown) return;
+			d.isPointerDown = false;
+
+			if (!d.isDragging) return;
+			d.isDragging = false;
+			setIsDragging(false);
+			stopDragLoop();
+			d.suppressNextClick = true;
+
+			const thumbCenter = d.targetLeft + d.targetWidth / 2;
+			const snappedIdx = findClosestIndexByX(thumbCenter);
+			const snappedItem = TAB_ITEMS[snappedIdx] || TAB_ITEMS[0];
+			const snappedBounds = getBoundsForIndex(snappedIdx);
+
+			if (snappedBounds) {
+				d.renderedLeft = snappedBounds.left;
+				d.renderedWidth = snappedBounds.width;
+				d.targetLeft = snappedBounds.left;
+				d.targetWidth = snappedBounds.width;
+				applyThumbStyles(snappedBounds.left, snappedBounds.width, 1, true);
+			}
+
+			setPreviewTab(snappedItem.key);
+
+			if (snappedItem.key !== activeTab) {
+				await haptic("light");
+				setActiveTab(snappedItem.key);
+			}
+
+			setTimeout(() => {
+				dragRef.current.suppressNextClick = false;
+			}, 0);
+		};
+
+		window.addEventListener("pointermove", handlePointerMove);
+		window.addEventListener("pointerup", handlePointerUp);
+		window.addEventListener("pointercancel", handlePointerUp);
+
+		return () => {
+			stopDragLoop();
+			window.removeEventListener("pointermove", handlePointerMove);
+			window.removeEventListener("pointerup", handlePointerUp);
+			window.removeEventListener("pointercancel", handlePointerUp);
+		};
+	}, [
+		activeTab,
+		applyThumbStyles,
+		findClosestIndexByX,
+		getBoundsForIndex,
+		startDragLoop,
+		stopDragLoop,
+	]);
+
+	const handlePointerDown = (e) => {
+		if (
+			e.button !== undefined &&
+			e.button !== 0 &&
+			e.pointerType === "mouse"
+		) {
+			return;
+		}
+		const activeIdx = Math.max(
+			0,
+			TAB_ITEMS.findIndex((item) => item.key === activeTab),
+		);
+		const bounds = getBoundsForIndex(activeIdx);
+		if (!bounds) return;
+
+		const d = dragRef.current;
+		d.isPointerDown = true;
+		d.isDragging = false;
+		d.startX = e.clientX;
+		d.thumbStartLeft = bounds.left;
+		d.targetLeft = bounds.left;
+		d.targetWidth = bounds.width;
+		d.renderedLeft = bounds.left;
+		d.renderedWidth = bounds.width;
+		d.latestPreviewTab = activeTab;
+		setPreviewTab(activeTab);
+	};
+
+	const handleTabChange = async (e, tab) => {
+		if (dragRef.current.suppressNextClick) {
+			e.preventDefault();
+			e.stopPropagation();
+			dragRef.current.suppressNextClick = false;
+			return;
+		}
+		setPreviewTab(tab);
 		if (tab === activeTab) return;
 		await haptic("light");
 		setActiveTab(tab);
 	};
+
+	const highlightedTab = isDragging ? previewTab : activeTab;
 
 	return (
 		<div className="home-wrapper">
@@ -55,34 +345,43 @@ export default function HomeView({
 			)}
 
 			<nav className="floating-bottom-bar" aria-label="Settlement Mode">
-				<div className="floating-bottom-bar__pill">
-					<button
-						type="button"
-						aria-pressed={activeTab === "daily"}
-						className={`floating-bottom-bar__item ${
-							activeTab === "daily" ? "is-active" : ""
-						}`}
-						onClick={() => handleTabChange("daily")}
-					>
-						<span className="floating-bottom-bar__icon">
-							<CalendarDays size={18} />
-						</span>
-						<span className="floating-bottom-bar__label">Daily</span>
-					</button>
+				<div
+					ref={pillRef}
+					className={`floating-bottom-bar__pill ${
+						isDragging ? "is-dragging" : ""
+					}`}
+					onPointerDown={handlePointerDown}
+				>
+					<span
+						ref={thumbRef}
+						aria-hidden="true"
+						className="floating-bottom-bar__thumb"
+					/>
 
-					<button
-						type="button"
-						aria-pressed={activeTab === "compound"}
-						className={`floating-bottom-bar__item ${
-							activeTab === "compound" ? "is-active" : ""
-						}`}
-						onClick={() => handleTabChange("compound")}
-					>
-						<span className="floating-bottom-bar__icon">
-							<CalendarRange size={18} />
-						</span>
-						<span className="floating-bottom-bar__label">Compound</span>
-					</button>
+					{TAB_ITEMS.map(({ key, label, Icon }, idx) => {
+						const isActive = key === highlightedTab;
+						return (
+							<button
+								key={key}
+								ref={(node) => {
+									itemRefs.current[idx] = node;
+								}}
+								type="button"
+								aria-pressed={activeTab === key}
+								className={`floating-bottom-bar__item ${
+									isActive ? "is-active" : ""
+								}`}
+								onClick={(e) => handleTabChange(e, key)}
+							>
+								<span className="floating-bottom-bar__icon">
+									<Icon size={18} />
+								</span>
+								<span className="floating-bottom-bar__label">
+									{label}
+								</span>
+							</button>
+						);
+					})}
 				</div>
 			</nav>
 		</div>

@@ -5,6 +5,7 @@ import {
 	saveHapticSetting,
 	haptic,
 } from "../../utils/haptics";
+import IosSwitch from "../IosSwitch";
 
 const ACCENTS = [
 	{ key: "blue", label: "Blue", color: "var(--ios-blue)" },
@@ -70,18 +71,11 @@ export default function AppearanceSection({
 						</div>
 					</div>
 
-					<label
-						className="ios-switch"
-						aria-label="Toggle Dark and Light Mode"
-					>
-						<input
-							type="checkbox"
-							className="ios-switch__input"
-							checked={isDark}
-							onChange={handleThemeSwitch}
-						/>
-						<span className="ios-switch__track" />
-					</label>
+					<IosSwitch
+						checked={isDark}
+						onChange={handleThemeSwitch}
+						ariaLabel={"Toggle Dark and Light Mode"}
+					/>
 				</div>
 
 				<div className="ios-group-row ios-group-row--col">
@@ -179,15 +173,11 @@ export default function AppearanceSection({
 						</div>
 					</div>
 
-					<label className="ios-switch" aria-label="Haptic Feedback">
-						<input
-							type="checkbox"
-							className="ios-switch__input"
-							checked={hapticEnabled}
-							onChange={handleHapticToggle}
-						/>
-						<span className="ios-switch__track" />
-					</label>
+					<IosSwitch
+						checked={hapticEnabled}
+						onChange={handleHapticToggle}
+						ariaLabel={"Haptic Feedback"}
+					/>
 				</div>
 			</div>
 		</>
