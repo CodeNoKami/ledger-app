@@ -26,5 +26,10 @@
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn org.checkerframework.**
 
+# Suppress missing optional classes referenced by Tink KeysDownloader in R8
+-dontwarn com.google.api.client.http.**
+-dontwarn com.google.api.client.http.javanet.**
+-dontwarn org.joda.time.**
+
 # Keep Tink classes referenced during release build
 -keep class com.google.crypto.tink.** { *; }
