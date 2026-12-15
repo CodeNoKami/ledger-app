@@ -117,10 +117,11 @@ jobs:
                 exit 1
               fi
 
-              mkdir -p android/app/keystore
-              printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/keystore/release.keystore
+              KEYSTORE_ABS="${{ github.workspace }}/android/app/keystore/release.keystore"
+              mkdir -p "$(dirname "$KEYSTORE_ABS")"
+              printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_ABS"
 
-              if [ ! -s android/app/keystore/release.keystore ]; then
+              if [ ! -s "$KEYSTORE_ABS" ]; then
                 echo "Decoded keystore file is empty. Check ANDROID_KEYSTORE_BASE64."
                 exit 1
               fi
@@ -128,7 +129,7 @@ jobs:
          - name: Build signed release APK (with retry for transient 429)
            working-directory: android
            env:
-              KEYSTORE_PATH: keystore/release.keystore
+              KEYSTORE_PATH: ${{ github.workspace }}/android/app/keystore/release.keystore
               KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
               KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
               KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -153,7 +154,7 @@ jobs:
 
          - name: Remove temporary keystore file
            if: always()
-           run: rm -rf android/app/keystore
+           run: rm -rf "${{ github.workspace }}/android/app/keystore"
 
          - name: Prepare signed APK artifact
            run: |

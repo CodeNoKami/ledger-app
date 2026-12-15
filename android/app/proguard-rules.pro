@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Suppress missing compile-time annotation warnings in R8 (e.g. from Tink / Guava / JSR-305)
+-dontwarn javax.annotation.**
+-dontwarn javax.annotation.concurrent.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn org.checkerframework.**
+
+# Keep Tink classes referenced during release build
+-keep class com.google.crypto.tink.** { *; }
