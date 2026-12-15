@@ -1268,6 +1268,250 @@ body {
 	gap: 0.35rem;
 }
 
+/* About & What's New Rows */
+.ios-group-row--btn {
+	width: 100%;
+	border: none;
+	background: transparent;
+	text-align: left;
+	font-family: inherit;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: background-color 0.15s var(--ios-ease);
+	border-bottom: 1px solid var(--ios-separator);
+}
+
+.ios-group-row--btn:active {
+	background: var(--ios-fill-3);
+}
+
+.about-row__left {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex: 1;
+	min-width: 0;
+}
+
+.about-row__right {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex-shrink: 0;
+}
+
+.about-version-badge {
+	padding: 0.18rem 0.52rem;
+	border-radius: var(--ios-radius-pill);
+	background: var(--ios-fill-3);
+	color: var(--ios-label-2);
+	font-size: 0.76rem;
+	font-weight: 600;
+}
+
+.about-row__chevron {
+	color: var(--ios-label-3);
+}
+
+/* About & What's New Bottom Sheet Modal */
+.about-modal-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	padding: 0.75rem;
+	padding-bottom: calc(0.75rem + var(--safe-bottom));
+	background: rgba(0, 0, 0, 0.42);
+	backdrop-filter: blur(14px);
+	animation: aboutBackdropIn 0.2s var(--ios-ease) forwards;
+}
+
+.about-modal-sheet {
+	width: 100%;
+	max-width: 28rem;
+	max-height: 82vh;
+	overflow-y: auto;
+	padding: 0.65rem 1.15rem 1.15rem;
+	border-radius: 1.35rem;
+	background: var(--ios-bg-elevated);
+	border: 0.5px solid var(--ios-separator);
+	box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+	animation: aboutSheetIn 0.28s var(--ios-ease-spring) forwards;
+}
+
+.about-modal-grabber {
+	width: 2.25rem;
+	height: 0.26rem;
+	margin: 0 auto 0.75rem;
+	border-radius: 9999px;
+	background: var(--ios-fill-2);
+}
+
+.about-modal-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.about-modal-title {
+	margin: 0;
+	font-size: 1.12rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	color: var(--ios-label-1);
+}
+
+.about-modal-subtitle {
+	margin: 0.18rem 0 0;
+	font-size: 0.8rem;
+	color: var(--ios-label-2);
+}
+
+.about-modal-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.85rem;
+	height: 1.85rem;
+	border: none;
+	border-radius: 9999px;
+	background: var(--ios-fill-3);
+	color: var(--ios-label-2);
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: transform 0.15s var(--ios-ease-spring);
+}
+
+.about-modal-close:active {
+	transform: scale(0.92);
+}
+
+.about-modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.85rem;
+}
+
+.about-feature-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.8rem;
+}
+
+.about-feature-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.7rem;
+}
+
+.about-feature-item__icon {
+	margin-top: 0.1rem;
+	flex-shrink: 0;
+}
+
+.about-feature-item__text {
+	flex: 1;
+	min-width: 0;
+}
+
+.about-hero-card {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.85rem;
+	border-radius: 0.95rem;
+	background: var(--ios-fill-3);
+}
+
+.about-hero-card__badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.75rem;
+	background: var(--ios-accent);
+	color: var(--ios-on-accent);
+	flex-shrink: 0;
+}
+
+.about-hero-card__name {
+	font-size: 0.98rem;
+	font-weight: 700;
+	color: var(--ios-label-1);
+}
+
+.about-info-card {
+	padding: 0.85rem;
+	border-radius: 0.95rem;
+	background: var(--ios-fill-3);
+}
+
+.about-info-card__desc {
+	margin: 0.3rem 0 0;
+	font-size: 0.82rem;
+	line-height: 1.45;
+	color: var(--ios-label-2);
+}
+
+.about-meta-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.6rem;
+}
+
+.about-meta-cell {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	padding: 0.7rem 0.8rem;
+	border-radius: 0.85rem;
+	background: var(--ios-fill-3);
+}
+
+.about-meta-cell__label {
+	font-size: 0.74rem;
+	color: var(--ios-label-2);
+}
+
+.about-meta-cell__val {
+	font-size: 0.86rem;
+	font-weight: 600;
+	color: var(--ios-label-1);
+}
+
+.about-modal-done {
+	width: 100%;
+	justify-content: center;
+	margin-top: 1.05rem;
+	min-height: 2.5rem;
+	font-weight: 600;
+}
+
+@keyframes aboutBackdropIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes aboutSheetIn {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 22px, 0) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
 /* ================================
    Responsive Breakpoints
    ================================ */
