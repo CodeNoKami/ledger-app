@@ -1,126 +1,83 @@
-# Ledger
 
-A fast, offline-first personal ledger and calculation management application built with **React**, **Vite**, and **Capacitor**, designed following **iOS Human Interface Guidelines (HIG)**.
+<div align="center">
 
----
+# 📒 Ledger
 
-## Key Features
+**Fast, Offline-First Personal Ledger & Calculation Manager**
 
--  **Calculation & Ledger Management**
+*Clean, private, and effortless daily calculation tracking designed with iOS Human Interface Guidelines in mind.*
 
-   -  Create, edit, and delete daily calculation entries per customer.
-   -  Preserves original creation dates on edits while tracking modification history (`Edited` badge & timestamp).
-   -  Filter entries by specific date, jump to **Today**, or view **All Dates**.
-   -  One-tap copy and native share formatting for individual calculation cards.
+[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![Offline First](https://img.shields.io/badge/Storage-100%25%20Offline%20%26%20Local-0A84FF?style=flat-square)](#)
+[![Biometric Lock](https://img.shields.io/badge/Security-Biometric%20%26%20PIN%20Lock-30D158?style=flat-square)](#)
 
--  **Compound Summary & Reporting**
-
-   -  Aggregate customer calculations across custom date ranges (`Start Date` to `End Date`).
-   -  Displays combined totals for Morning/Evening sales, Morning/Evening wins, Advances, and Net totals (`u+` / `u-`).
-   -  Generates clean, advance-excluded text summaries ready for quick copying or sharing via native share sheet.
-
--  **Customer Directory**
-
-   -  Manage customer profiles with contact details (Phone / Telegram).
-   -  Quick filtering across calculation forms and compound reports.
-
--  **Security & Local Data Privacy**
-
-   -  **100% Local Storage:** All customer profiles, calculation entries, and preferences are stored locally on the device—no external server uploads.
-   -  **Biometric App Lock:** Fingerprint, Face ID, or device PIN authentication powered by `@aparajita/capacitor-biometric-auth`.
-   -  **Configurable Lock Delay:** Choose background grace periods (`Immediate`, `10s`, `30s`, `1m`) to balance convenience and security.
-   -  **JSON Backup & Restore:** Export full ledger snapshots to JSON files and restore data seamlessly.
-
--  **iOS-Inspired UI & Performance**
-   -  Clean grouped-row settings architecture, native-feel switches, and custom accent color themes (`Blue`, `Green`, `Orange`, `Purple`, `Pink`) with **Dark** and **Light** surface modes.
-   -  Smooth WebView performance optimized with hardware-accelerated CSS transitions (`transform` / `opacity`) and native haptic feedback.
+</div>
 
 ---
 
-## Calculation Formula
+## ✨ What You Can Do With Ledger
 
-Each entry computes the net balance using the following formula (rounded to the nearest `100`):
+Ledger is built to replace messy notebooks and manual calculator checks with a fast, structured, and private mobile workflow:
+
+- **Track Daily Customer Balances:** Record Morning & Evening entries, commissions, wins, and advances for each customer in seconds.
+- **Instant Net Calculation:** Automatically computes rounded net totals (`u+` / `u-`) without manual math errors.
+- **Multi-Day Compound Summaries:** Combine records across any custom date range to settle weekly or monthly balances in one tap.
+- **One-Tap Receipt Sharing:** Copy or share clean, formatted calculation cards and summaries directly to Telegram, Viber, Messenger, or SMS.
+- **100% Private & Offline:** Every record stays strictly on your phone—no accounts, no cloud sync, and no internet connection required.
+
+---
+
+## 🚀 Key Features
+
+### 🧮 Smart Calculation & Ledger Entries
+- **Per-Customer Entries:** Create, edit, and delete daily records linked directly to each customer.
+- **Edit History Tracking:** Keeps the original creation date intact when modifying an entry while clearly displaying an `Edited` badge and timestamp.
+- **Flexible Date Filtering:** Jump straight to **Today**, filter by a **specific date**, or browse **All Dates** effortlessly.
+- **Quick Share Cards:** Copy or send individual entry breakdowns using the native mobile share sheet.
+
+### 📊 Compound Summary & Date-Range Reporting
+- **Custom Date Ranges:** Aggregate any customer's records between a chosen **Start Date** and **End Date**.
+- **Complete Breakdown:** Automatically totals Morning/Evening sales, Morning/Evening wins, Advances, and final Net balance (`u+` / `u-`).
+- **Share-Ready Summaries:** Generates clean, advance-excluded text summaries formatted for quick customer confirmation.
+
+### 👥 Customer Directory
+- **Organized Profiles:** Store customer names alongside contact details (Phone / Telegram) in one central directory.
+- **Fast Selection:** Instantly filter and pick customers when adding new entries or generating compound reports.
+
+### 🔒 Security & Data Backup
+- **100% Local Storage:** All customer profiles, ledger entries, and app settings remain stored locally on your device.
+- **Biometric & PIN Lock:** Protect sensitive financial records with Fingerprint, Face Unlock, or device PIN.
+- **Custom Auto-Lock Delay:** Choose your preferred lock grace period (**Immediate**, **10s**, **30s**, **1m**, or **5m**) when switching apps.
+- **JSON Backup & Restore:** Export complete backups of your ledger anytime and restore them seamlessly whenever switching devices.
+
+### 🎨 Clean iOS-Inspired Experience
+- **Customizable Themes:** Switch between **Light** and **Dark** modes with 7 accent color options (**Blue**, **Green**, **Orange**, **Purple**, **Pink**, **Indigo**, **Fuchsia**).
+- **Smooth & Responsive:** Built for fast one-handed mobile use with subtle haptic feedback and clean grouped layouts.
+
+---
+
+## 📐 How Calculation Works
+
+Every entry automatically calculates the net balance using the following formula (rounded to the nearest `100`):
 
 ```text
 Net Result = ((Morning + Evening) - Commission %) - ((Morning Win + Evening Win) × gameX) ± Advance
-
 ```
+
+| Indicator | Meaning |
+|---|---|
+| u+ | Positive net balance |
+| u- | Negative net balance |
 
 ---
 
-## Tech Stack
+📥 Download & Install
+* Open the **[Releases](https://github.com/CodeNoKami/ledger-app/releases)** page of this repository.
+ * Download the latest app-x.x.x.apk file onto your Android device.
+ * Open the downloaded file and allow installation from your browser/file manager if prompted.
+ 
+📄 License
+Intended for personal and private ledger management.
 
--  **Frontend:** React, React Router, Vite, Lucide React
--  **Mobile Runtime:** Capacitor (Android)
--  **Capacitor Plugins:**
--  `@capacitor/app` — App lifecycle (`appStateChange`) & hardware back button handling
--  `@capacitor/haptics` — Tactile feedback on interactions
--  `@capacitor/share` — Native share sheet integration
--  `@capacitor/splash-screen` & `@capacitor/status-bar` — Native launch & status bar theming
--  `@aparajita/capacitor-biometric-auth` — Biometric & device credential lock
 
----
 
-## Project Structure
-
-```text
-src/
-├── components/          # Reusable UI components (Card, Compound, Modal, Topbar, BiometricLockOverlay, etc.)
-│   ├── settings/        # Modular settings sections (AppearanceSection, BackupSecuritySection, etc.)
-│   ├── customers/       # Modular customers sections
-│   └── calc-form/       # Modular calculator form sections
-├── db/                  # Local database & preference persistence (ledgerDb.js)
-├── utils/               # Calculation engine, biometric lock, haptics, backup/restore, status bar helpers
-├── views/               # Route views (HomeView, CalcFormView, CustomersView, SettingsView)
-├── App.jsx              # Main shell, routing, lifecycle listeners & lock state management
-└── main.jsx             # Application entry point
-
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
--  **Node.js** (v18+ recommended)
--  **Android Studio** & Android SDK (for native Android builds)
-
-### Installation
-
-```bash
-# Clone the repository
-git clone <your-repository-url>
-cd <your-project-folder>
-
-# Install dependencies
-npm install
-
-```
-
-### Development (Web)
-
-```bash
-npm run dev
-
-```
-
-### Build & Sync for Android
-
-```bash
-# 1. Build the production web bundle
-npm run build
-
-# 2. Sync assets and plugins with the Android project
-npx cap sync android
-
-# 3. Open in Android Studio to run or generate an APK/AAB
-npx cap open android
-
-```
-
----
-
-## License
-
-This project is intended for personal and private ledger management.
