@@ -5,25 +5,34 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { CalendarDays, CalendarRange, Layers } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 import { haptic } from "../utils/haptics";
 import Daily from "../components/Daily";
 import Compound from "../components/Compound";
 import Ledger3D from "../components/Ledger3D";
+import { Icon2D } from "../components/icon/Icon2D";
+import { Icon3D } from "../components/icon/Icon3D";
 
 function lerp(start, end, factor) {
 	return start + (end - start) * factor;
 }
 
 const TAB_ITEMS = [
-	{ key: "daily", label: "Daily", Icon: CalendarDays },
+	{ key: "daily", label: "Daily", Icon: Icon2D },
 	{ key: "compound", label: "Compound", Icon: CalendarRange },
-	{ key: "3d", label: "3D", Icon: Layers },
+	{ key: "3d", label: "Lottery 3D", Icon: Icon3D },
 ];
+
+function isValidTab(key) {
+	return TAB_ITEMS.some((t) => t.key === key);
+}
 
 export default function HomeView({
 	customers = [],
 	entries = [],
+	entries3d = [],
+	defaultTab = "daily",
+	onTabChange,
 	selectedDate,
 	showAllDates,
 	isScrolled,
@@ -34,11 +43,24 @@ export default function HomeView({
 	onEditEntry,
 	onDeleteEntry,
 	onCreateClick,
+	onEdit3dEntry,
+	onDelete3dEntry,
+	onCreate3dClick,
 }) {
-	// Default tab က "daily" ဖြစ်ပြီး "compound" / "3d" သို့ ပြောင်းနှိပ်/ဆွဲရွေးနိုင်ပါတယ်
-	const [activeTab, setActiveTab] = useState("daily");
+	const initialTab = isValidTab(defaultTab) ? defaultTab : "daily";
+
+	const [activeTab, setActiveTab] = useState(initialTab);
 	const [isDragging, setIsDragging] = useState(false);
-	const [previewTab, setPreviewTab] = useState("daily");
+	const [previewTab, setPreviewTab] = useState(initialTab);
+	const [prevDefaultTab, setPrevDefaultTab] = useState(defaultTab);
+
+	if (defaultTab !== prevDefaultTab) {
+		setPrevDefaultTab(defaultTab);
+		if (isValidTab(defaultTab)) {
+			setActiveTab(defaultTab);
+			setPreviewTab(defaultTab);
+		}
+	}
 
 	const pillRef = useRef(null);
 	const thumbRef = useRef(null);
@@ -55,7 +77,7 @@ export default function HomeView({
 		renderedWidth: 0,
 		rafId: null,
 		suppressNextClick: false,
-		latestPreviewTab: "daily",
+		latestPreviewTab: initialTab,
 	});
 
 	const getBoundsForIndex = useCallback((idx) => {
@@ -250,6 +272,7 @@ export default function HomeView({
 			if (snappedItem.key !== activeTab) {
 				await haptic("light");
 				setActiveTab(snappedItem.key);
+				onTabChange?.(snappedItem.key);
 			}
 
 			setTimeout(() => {
@@ -272,6 +295,7 @@ export default function HomeView({
 		applyThumbStyles,
 		findClosestIndexByX,
 		getBoundsForIndex,
+		onTabChange,
 		startDragLoop,
 		stopDragLoop,
 	]);
@@ -315,6 +339,7 @@ export default function HomeView({
 		if (tab === activeTab) return;
 		await haptic("light");
 		setActiveTab(tab);
+		onTabChange?.(tab);
 	};
 
 	const highlightedTab = isDragging ? previewTab : activeTab;
@@ -346,17 +371,16 @@ export default function HomeView({
 				/>
 			) : (
 				<Ledger3D
-					customers={customers}
-					entries={entries}
+					entries3d={entries3d}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}
 					onTodayClick={onTodayClick}
 					onToggleAllDates={onToggleAllDates}
 					onCopySuccess={onCopySuccess}
-					onEditEntry={onEditEntry}
-					onDeleteEntry={onDeleteEntry}
-					onCreateClick={onCreateClick}
+					onEdit3d={onEdit3dEntry}
+					onDelete3d={onDelete3dEntry}
+					onCreate3d={onCreate3dClick}
 					isScrolled={isScrolled}
 				/>
 			)}
@@ -391,7 +415,7 @@ export default function HomeView({
 								onClick={(e) => handleTabChange(e, key)}
 							>
 								<span className="floating-bottom-bar__icon">
-									<Icon size={18} />
+									<Icon size={19} />
 								</span>
 								<span className="floating-bottom-bar__label">
 									{label}

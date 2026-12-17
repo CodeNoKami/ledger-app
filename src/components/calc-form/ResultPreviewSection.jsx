@@ -4,8 +4,6 @@ export default function ResultPreviewSection({
 	step2,
 	step1,
 	shownResult,
-	show3d = false,
-	result3d = 0,
 	submitFeedback,
 }) {
 	return (
@@ -14,8 +12,7 @@ export default function ResultPreviewSection({
 			<div className="ios-group">
 				<div className="ios-group-row tabular">
 					<span className="ios-calc-sub" style={{ marginTop: 0 }}>
-						2D: (2) {step2.toLocaleString()} − (1){" "}
-						{step1.toLocaleString()}
+						(2) {step2.toLocaleString()} − (1) {step1.toLocaleString()}
 					</span>
 					<span
 						className={`ios-result-amount tabular ${
@@ -29,21 +26,6 @@ export default function ResultPreviewSection({
 						{shownResult.toLocaleString()}
 					</span>
 				</div>
-
-				{show3d && (
-					<div className="ios-group-row tabular">
-						<span className="ios-calc-sub" style={{ marginTop: 0 }}>
-							3D Net (Separate)
-						</span>
-						<span
-							className={`ios-result-amount tabular ${
-								result3d > 0 ? "ios-pos" : result3d < 0 ? "ios-neg" : ""
-							}`}
-						>
-							{result3d.toLocaleString()}
-						</span>
-					</div>
-				)}
 			</div>
 
 			{submitFeedback && (

@@ -3,38 +3,50 @@ import { haptic } from "../../utils/haptics";
 import { getTodayISO, formatSlashDate } from "../../utils/ledgerCalc";
 import { filterEntriesForExport } from "../../utils/backupLedger";
 import CustomDatePicker from "../CustomDatePicker";
+import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
+
+const MODE_3D_OPTIONS = [
+	{ value: "include", label: "2D + 3D" },
+	{ value: "exclude", label: "No 3D" },
+	{ value: "only", label: "3D Only" },
+];
 
 const EXPORT_RADIO_OPTIONS = [
 	{
 		value: "customers-only",
 		label: "Customers Only",
-		desc: "Export customer profiles only (no calculation entries)", // Export customer profiles only (no calculation entries)
+		desc: "Export customer profiles only (no calculation entries)",
 		requiresCustomer: true,
+		disallows3dOnly: true,
 	},
 	{
 		value: "today",
 		label: "Export Today",
-		desc: "Export today's calculation entries", // Export today's calculation entries
+		desc: "Export today's calculation entries",
 		requiresCustomer: false,
+		disallows3dOnly: false,
 	},
 	{
 		value: "date-range",
 		label: "Export in Date Range",
-		desc: "Export entries within a selected start and end date", // Export entries within a selected start and end date
+		desc: "Export entries within a selected start and end date",
 		requiresCustomer: false,
+		disallows3dOnly: false,
 	},
 	{
 		value: "all",
 		label: "Export All",
-		desc: "Export all calculation entries", // Export all calculation entries
+		desc: "Export all calculation entries",
 		requiresCustomer: false,
+		disallows3dOnly: false,
 	},
 ];
 
 function ExportOptionsModalBody({
 	customersCount = 0,
 	entries = [],
+	entries3d = [],
 	submitting = false,
 	onClose,
 	onDone,
@@ -43,6 +55,7 @@ function ExportOptionsModalBody({
 	const todayIso = useMemo(() => getTodayISO(), []);
 
 	const [noCustomer, setNoCustomer] = useState(false);
+	const [mode3d, setMode3d] = useState("include");
 	const [selectedOption, setSelectedOption] = useState("all");
 	const [startDate, setStartDate] = useState(todayIso);
 	const [endDate, setEndDate] = useState(todayIso);
@@ -56,34 +69,69 @@ function ExportOptionsModalBody({
 		}
 	};
 
+	const handleChangeMode3d = async (nextMode) => {
+		if (submitting || nextMode === mode3d) return;
+		await haptic("light");
+		setMode3d(nextMode);
+		if (nextMode === "only" && selectedOption === "customers-only") {
+			setSelectedOption("all");
+		}
+	};
+
 	const handleSelectOption = async (opt) => {
 		if (submitting) return;
 		if (noCustomer && opt.requiresCustomer) return;
+		if (mode3d === "only" && opt.disallows3dOnly) return;
 		await haptic("selection");
 		setSelectedOption(opt.value);
 	};
 
 	const previewCounts = useMemo(() => {
+		const safeEntries = Array.isArray(entries) ? entries : [];
+		const safeEntries3d = Array.isArray(entries3d) ? entries3d : [];
+
 		const effectiveOption =
-			noCustomer && selectedOption === "customers-only"
-				? "today"
+			(noCustomer || mode3d === "only") &&
+			selectedOption === "customers-only"
+				? "all"
 				: selectedOption;
-		const matchedEntries = filterEntriesForExport(entries, {
-			exportOption: effectiveOption,
-			todayDate: todayIso,
-			startDate,
-			endDate,
-		});
+
+		const hasEntryScope = effectiveOption !== "customers-only";
+		const include2d = hasEntryScope && mode3d !== "only";
+		const include3d = hasEntryScope && mode3d !== "exclude";
+
+		const matchedEntries = include2d
+			? filterEntriesForExport(safeEntries, {
+					exportOption: effectiveOption,
+					todayDate: todayIso,
+					startDate,
+					endDate,
+			  })
+			: [];
+
+		const matched3dEntries = include3d
+			? filterEntriesForExport(safeEntries3d, {
+					exportOption: effectiveOption,
+					todayDate: todayIso,
+					startDate,
+					endDate,
+			  })
+			: [];
 
 		return {
-			customers: noCustomer ? 0 : customersCount,
+			customers: noCustomer ? 0 : Number(customersCount) || 0,
 			entries: matchedEntries.length,
+			entries3d: matched3dEntries.length,
+			include2d,
+			include3d,
 			effectiveOption,
 		};
 	}, [
 		noCustomer,
+		mode3d,
 		selectedOption,
 		entries,
+		entries3d,
 		customersCount,
 		todayIso,
 		startDate,
@@ -95,6 +143,7 @@ function ExportOptionsModalBody({
 		await haptic("light");
 		onDone?.({
 			noCustomer,
+			mode3d,
 			exportOption: previewCounts.effectiveOption,
 			todayDate: todayIso,
 			startDate,
@@ -122,7 +171,7 @@ function ExportOptionsModalBody({
 				<div className="ios-modal__head">
 					<h3 className="ios-modal__title">Export JSON</h3>
 					<p className="ios-modal__sub">
-						Choose customer inclusion and export scope
+						Choose customer inclusion, 3D mode, and scope
 					</p>
 				</div>
 
@@ -160,7 +209,36 @@ function ExportOptionsModalBody({
 						/>
 					</div>
 
-					{/* 2. Radio Options (4 Options, 1 Selection) */}
+					{/* 2. 3D Inclusion Mode (2D + 3D / No 3D / 3D Only) */}
+					<div
+						style={{
+							marginTop: "0.65rem",
+							padding: "0.65rem 0.75rem",
+							borderRadius: "var(--ios-radius-item)",
+							background: "var(--ios-fill-3)",
+							border: "1px solid var(--ios-border)",
+						}}
+					>
+						<div style={{ marginBottom: "0.45rem" }}>
+							<div className="ios-setting-title">3D Entries</div>
+							<div className="ios-setting-desc">
+								{mode3d === "only"
+									? "3D Only — Export 3D entries without 2D entries"
+									: mode3d === "exclude"
+									? "No 3D — Export 2D entries without 3D entries"
+									: "2D + 3D — Include both 2D and 3D entries"}
+							</div>
+						</div>
+
+						<IosSegmentedSlider
+							ariaLabel="3D Export Mode"
+							options={MODE_3D_OPTIONS}
+							value={mode3d}
+							onChange={handleChangeMode3d}
+						/>
+					</div>
+
+					{/* 3. Radio Options (4 Options, 1 Selection) */}
 					<div
 						role="radiogroup"
 						aria-label="Export Options"
@@ -173,7 +251,9 @@ function ExportOptionsModalBody({
 					>
 						{EXPORT_RADIO_OPTIONS.map((opt) => {
 							const isDisabled =
-								submitting || (noCustomer && opt.requiresCustomer);
+								submitting ||
+								(noCustomer && opt.requiresCustomer) ||
+								(mode3d === "only" && opt.disallows3dOnly);
 							const isChecked =
 								!isDisabled && selectedOption === opt.value;
 
@@ -225,8 +305,10 @@ function ExportOptionsModalBody({
 														todayIso,
 												  )})`
 												: opt.value === "customers-only" &&
-												  noCustomer
-												? "Disabled while No Customer is On"
+												  (noCustomer || mode3d === "only")
+												? mode3d === "only"
+													? "Unavailable in 3D Only mode"
+													: "Disabled while No Customer is On"
 												: opt.desc}
 										</div>
 									</div>
@@ -296,10 +378,33 @@ function ExportOptionsModalBody({
 							textAlign: "center",
 						}}
 					>
-						Will export: <strong>{previewCounts.customers}</strong>{" "}
-						{previewCounts.customers === 1 ? "customer" : "customers"} ·{" "}
-						<strong>{previewCounts.entries}</strong>{" "}
-						{previewCounts.entries === 1 ? "entry" : "entries"}
+						Will export:{" "}
+						<strong style={{ color: "var(--ios-green)" }}>
+							{previewCounts.customers}
+						</strong>{" "}
+						{previewCounts.customers === 1 ? "customer" : "customers"}
+						{previewCounts.include2d && (
+							<>
+								{" · "}
+								<strong style={{ color: "var(--ios-green)" }}>
+									{previewCounts.entries}
+								</strong>{" "}
+								{previewCounts.entries === 1
+									? "2D entry"
+									: "2D entries"}
+							</>
+						)}
+						{previewCounts.include3d && (
+							<>
+								{" · "}
+								<strong style={{ color: "var(--ios-green)" }}>
+									{previewCounts.entries3d}
+								</strong>{" "}
+								{previewCounts.entries3d === 1
+									? "3D entry"
+									: "3D entries"}
+							</>
+						)}
 					</div>
 				</div>
 

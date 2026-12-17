@@ -18,6 +18,7 @@ import UpdatePromptModal from "./components/common/UpdatePromptModal";
 import EditCalcRoute from "./components/EditCalcRoute";
 import HomeView from "./views/HomeView";
 import CalcFormView from "./views/CalcFormView";
+import Calc3dFormView from "./views/Calc3dFormView";
 import CustomersView from "./views/CustomersView";
 import SettingsView from "./views/SettingsView";
 import {
@@ -30,6 +31,9 @@ import {
 	upsertEntry,
 	deleteEntryById,
 	deleteAllEntries,
+	get3dEntries,
+	upsert3dEntry,
+	delete3dEntryById,
 	loadPrefs,
 	savePrefs,
 } from "./db/ledgerDb";
@@ -45,9 +49,16 @@ import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 
 const ROUTE_TITLES = {
-	"/create": "New Calculation",
+	"/create": "New 2D Calculation",
+	"/create3d": "New 3D Calculation",
 	"/customers": "Customers",
 	"/settings": "Settings",
+};
+
+const HOME_TAB_TITLES = {
+	daily: "Calculations",
+	compound: "Compound",
+	"3d": "Lottery 3D",
 };
 
 function isHapticSettingEnabled() {
@@ -59,9 +70,12 @@ function isHapticSettingEnabled() {
 	}
 }
 
-function getPageTitle(path) {
-	if (path.startsWith("/edit/")) return "Edit Calculation";
-	return ROUTE_TITLES[path] || "Calculations";
+function getPageTitle(path, tab) {
+	if (path.startsWith("/edit/")) return "Edit 2D Calculation";
+	if (path.startsWith("/edit3d/")) return "Edit 3D Calculation";
+	if (ROUTE_TITLES[path]) return ROUTE_TITLES[path];
+	if (path === "/") return HOME_TAB_TITLES[tab] || "Calculations";
+	return HOME_TAB_TITLES[tab] || "Calculations";
 }
 
 function LedgerShell() {
@@ -81,6 +95,9 @@ function LedgerShell() {
 	);
 	const [customers, setCustomers] = useState([]);
 	const [entries, setEntries] = useState([]);
+	const [entries3d, setEntries3d] = useState([]);
+	const [editing3dEntry, setEditing3dEntry] = useState(null);
+	const [homeTab, setHomeTab] = useState("daily");
 	const [selectedDate, setSelectedDate] = useState(getTodayISO);
 	const [showAllDates, setShowAllDates] = useState(false);
 	const [editingCustomerId, setEditingCustomerId] = useState(null);
@@ -101,7 +118,6 @@ function LedgerShell() {
 		setToastMsg(msg);
 	}, []);
 
-	// Modal ပွင့်နေချိန် နောက်ခံ body နဲ့ #appRoot scroll ကို ခေတ္တပိတ်ပြီး ပိတ်မှ မူလနေရာ ပြန်ထားခြင်း
 	useEffect(() => {
 		if (!isAnyModalOpen) return;
 
@@ -242,12 +258,14 @@ function LedgerShell() {
 		(async () => {
 			try {
 				await initLedgerDB();
-				const [custList, entryList] = await Promise.all([
+				const [custList, entryList, entry3dList] = await Promise.all([
 					getCustomers(),
 					getEntries(),
+					typeof get3dEntries === "function" ? get3dEntries() : [],
 				]);
 				setCustomers(custList);
 				setEntries(entryList);
+				setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
 			} finally {
 				if (Capacitor.isNativePlatform()) {
 					try {
@@ -356,6 +374,7 @@ function LedgerShell() {
 
 				if (path !== "/") {
 					haptic("light");
+					setEditing3dEntry(null);
 					navigate("/");
 					return;
 				}
@@ -376,7 +395,7 @@ function LedgerShell() {
 		};
 	}, [path, modal, isLocked, haptic, navigate, showToast]);
 
-	const titleText = getPageTitle(path);
+	const titleText = getPageTitle(path, homeTab);
 
 	const handleConfirmCalcSave = ({
 		editingEntry: prev,
@@ -408,6 +427,7 @@ function LedgerShell() {
 				} else {
 					const created = {
 						...draftItem,
+						createdAt: draftItem.createdAt || new Date().toISOString(),
 						edited: false,
 						editedAt: null,
 					};
@@ -417,6 +437,7 @@ function LedgerShell() {
 					setShowAllDates(false);
 					showToast("Calculation created");
 				}
+				setHomeTab("daily");
 				navigateTo("/");
 			},
 		});
@@ -438,6 +459,80 @@ function LedgerShell() {
 				await deleteEntryById(item.id);
 				setEntries((list) => list.filter((e) => e.id !== item.id));
 				showToast("Card deleted");
+			},
+		});
+	};
+
+	const handleConfirm3dSave = ({
+		editingEntry: prev,
+		draftItem,
+		previewText,
+	}) => {
+		haptic("selection");
+		setModal({
+			title: prev ? "Confirm 3D Edit" : "Confirm 3D Create",
+			subtitle: "Preview of 3D copy output",
+			previewText,
+			confirmLabel: prev ? "Save Edit" : "Create",
+			danger: false,
+			onConfirm: async () => {
+				haptic("medium");
+				if (prev) {
+					const updated = {
+						...prev,
+						...draftItem,
+						originalDate: prev.originalDate,
+						edited: true,
+						editedAt: new Date().toISOString(),
+					};
+					if (typeof upsert3dEntry === "function") {
+						await upsert3dEntry(updated);
+					}
+					setEntries3d((list) =>
+						list.map((e) => (e.id === prev.id ? updated : e)),
+					);
+					setEditing3dEntry(null);
+					showToast("3D calculation updated");
+				} else {
+					const created = {
+						...draftItem,
+						createdAt: draftItem.createdAt || new Date().toISOString(),
+						edited: false,
+						editedAt: null,
+					};
+					if (typeof upsert3dEntry === "function") {
+						await upsert3dEntry(created);
+					}
+					setEntries3d((list) => [created, ...list]);
+					setEditing3dEntry(null);
+					setSelectedDate(draftItem.originalDate);
+					setShowAllDates(false);
+					showToast("3D calculation created");
+				}
+				setHomeTab("3d");
+				navigateTo("/");
+			},
+		});
+	};
+
+	const handleDelete3dEntry = (item) => {
+		haptic("selection");
+		setModal({
+			title: "Delete 3D Calculation?",
+			subtitle: `${item.customerName} · ${formatSlashDate(
+				item.originalDate,
+			)}`,
+			message:
+				"Are you sure you want to delete this 3D calculation card? This action cannot be undone.",
+			confirmLabel: "Delete",
+			danger: true,
+			onConfirm: async () => {
+				haptic("medium");
+				if (typeof delete3dEntryById === "function") {
+					await delete3dEntryById(item.id);
+				}
+				setEntries3d((list) => list.filter((e) => e.id !== item.id));
+				showToast("3D card deleted");
 			},
 		});
 	};
@@ -499,6 +594,9 @@ function LedgerShell() {
 		if (Array.isArray(restored.entries)) {
 			setEntries(restored.entries);
 		}
+		if (Array.isArray(restored.entries3d)) {
+			setEntries3d(restored.entries3d);
+		}
 		setEditingCustomerId(null);
 	}, []);
 
@@ -506,6 +604,9 @@ function LedgerShell() {
 		<HomeView
 			customers={customers}
 			entries={entries}
+			entries3d={entries3d}
+			defaultTab={homeTab}
+			onTabChange={(tab) => setHomeTab(tab)}
 			selectedDate={selectedDate}
 			showAllDates={showAllDates}
 			isScrolled={isScrolled}
@@ -526,9 +627,27 @@ function LedgerShell() {
 				haptic("selection");
 				showToast(msg);
 			}}
-			onEditEntry={(id) => navigateTo(`/edit/${id}`)}
+			onEditEntry={(id) => {
+				setHomeTab("daily");
+				navigateTo(`/edit/${id}`);
+			}}
 			onDeleteEntry={handleDeleteEntry}
-			onCreateClick={() => navigateTo("/create")}
+			onCreateClick={() => {
+				setHomeTab("daily");
+				navigateTo("/create");
+			}}
+			onCreate3dClick={() => {
+				setHomeTab("3d");
+				setEditing3dEntry(null);
+				navigateTo("/create3d");
+			}}
+			onEdit3dEntry={(id) => {
+				setHomeTab("3d");
+				const found = entries3d.find((e) => e.id === id) || null;
+				setEditing3dEntry(found);
+				navigateTo(`/edit3d/${id}`);
+			}}
+			onDelete3dEntry={handleDelete3dEntry}
 		/>
 	);
 
@@ -538,7 +657,10 @@ function LedgerShell() {
 				path={path}
 				titleText={titleText}
 				isScrolled={isScrolled}
-				onNavigate={navigateTo}
+				onNavigate={(target) => {
+					if (target === "/") setEditing3dEntry(null);
+					navigateTo(target);
+				}}
 			/>
 
 			<main className="ios-container" id="appRoot" ref={appRootRef}>
@@ -553,6 +675,43 @@ function LedgerShell() {
 								editingEntry={null}
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirmCalcSave}
+								onToast={showToast}
+								isScrolled={isScrolled}
+							/>
+						}
+					/>
+
+					<Route
+						path="/create3d"
+						element={
+							<Calc3dFormView
+								customers={customers}
+								editingEntry={null}
+								defaultDate={selectedDate}
+								onConfirmSave={handleConfirm3dSave}
+								onCancel={() => {
+									setHomeTab("3d");
+									navigateTo("/");
+								}}
+								onToast={showToast}
+								isScrolled={isScrolled}
+							/>
+						}
+					/>
+
+					<Route
+						path="/edit3d/:id"
+						element={
+							<Calc3dFormView
+								customers={customers}
+								editingEntry={editing3dEntry}
+								defaultDate={selectedDate}
+								onConfirmSave={handleConfirm3dSave}
+								onCancel={() => {
+									setHomeTab("3d");
+									setEditing3dEntry(null);
+									navigateTo("/");
+								}}
 								onToast={showToast}
 								isScrolled={isScrolled}
 							/>

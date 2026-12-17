@@ -9,10 +9,6 @@ export default function CustomerRateSection({
 	onCustomerChange,
 	gameX,
 	commission,
-	show3d = false,
-	commission3d = 0,
-	gameX3d = 0,
-	roundX3d = 0,
 	dateVal,
 	onDateChange,
 	isEditing,
@@ -77,44 +73,6 @@ export default function CustomerRateSection({
 						value={`${commission}%`}
 					/>
 				</div>
-
-				{show3d && (
-					<>
-						<div className="ios-field-row">
-							<label
-								className="ios-field-label"
-								htmlFor="formReadOnlyCommission3d"
-							>
-								3D Commission %{" "}
-								<span className="ios-field-hint">Read only</span>
-							</label>
-							<input
-								type="text"
-								id="formReadOnlyCommission3d"
-								className="ios-inline-input tabular"
-								readOnly
-								value={`${commission3d}%`}
-							/>
-						</div>
-
-						<div className="ios-field-row">
-							<label
-								className="ios-field-label"
-								htmlFor="formReadOnly3dRates"
-							>
-								3D Rates (ဒဲ့X / တွဒ်X){" "}
-								<span className="ios-field-hint">Read only</span>
-							</label>
-							<input
-								type="text"
-								id="formReadOnly3dRates"
-								className="ios-inline-input tabular"
-								readOnly
-								value={`${gameX3d}x / ${roundX3d}x`}
-							/>
-						</div>
-					</>
-				)}
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="formDateInput">

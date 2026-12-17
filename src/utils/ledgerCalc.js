@@ -24,12 +24,6 @@ export function getUSign(num) {
 	return "u";
 }
 
-export function get3dSign(num) {
-	if (num < 0) return "u+";
-	if (num > 0) return "u-";
-	return "u";
-}
-
 export function formatEditTimestamp(iso) {
 	if (!iso) return "";
 	const d = new Date(iso);
@@ -76,43 +70,6 @@ export function calculateEntry(raw = {}) {
 	return { step1, step2, commissionValue, result, advance };
 }
 
-export function has3dEntry(raw = {}) {
-	const sale3d = Number(raw.sale3d ?? raw.sailing3d) || 0;
-	const directWin3d = Number(raw.directWin3d ?? raw.direct3d) || 0;
-	const roundWin3d = Number(raw.roundWin3d ?? raw.round3d) || 0;
-	return Boolean(raw.has3d) || sale3d > 0 || directWin3d > 0 || roundWin3d > 0;
-}
-
-// 3D Net = (Sale - 3D Commission %) - ((Direct Win * DirectX) + (Round Win * RoundX))
-export function calculate3dEntry(raw = {}) {
-	const sale3d = Number(raw.sale3d ?? raw.sailing3d) || 0;
-	const commission3dPct = Number(raw.commission3d) || 0;
-	const directWin3d = Number(raw.directWin3d ?? raw.direct3d) || 0;
-	const roundWin3d = Number(raw.roundWin3d ?? raw.round3d) || 0;
-	const gameX3d = Number(raw.gameX3d ?? raw.directX3d) || 0;
-	const roundX3d = Number(raw.roundX3d) || 0;
-
-	const commissionValue3d = sale3d * (commission3dPct / 100);
-	const afterCommission3d = sale3d - commissionValue3d;
-	const winTotal3d = directWin3d * gameX3d + roundWin3d * roundX3d;
-	const result3d = roundNearest100(afterCommission3d - winTotal3d);
-	const active3d = has3dEntry(raw);
-
-	return {
-		active3d,
-		sale3d,
-		commission3dPct,
-		commissionValue3d,
-		afterCommission3d,
-		directWin3d,
-		roundWin3d,
-		gameX3d,
-		roundX3d,
-		winTotal3d,
-		result3d,
-	};
-}
-
 export function calcEntryResult(item = {}) {
 	const { result, advance } = calculateEntry(item);
 	return advance !== 0 ? roundNearest100(result, advance) : result;
@@ -145,24 +102,6 @@ export function buildCopyText(item, calc) {
 	} else {
 		const sign = getUSign(baseResult);
 		lines.push(`Total ${sign} ${Math.abs(baseResult).toLocaleString()}`);
-	}
-
-	const calc3d = calculate3dEntry(item);
-	if (calc3d.active3d) {
-		const sign3d = get3dSign(calc3d.result3d);
-		const saleFormatted = calc3d.sale3d.toLocaleString();
-		const directFormatted = calc3d.directWin3d.toLocaleString();
-		const roundFormatted = calc3d.roundWin3d.toLocaleString();
-		const net3dFormatted = Math.abs(calc3d.result3d).toLocaleString();
-
-		return [
-			"2D",
-			...lines,
-			"",
-			"3D",
-			`${saleFormatted} ( ${directFormatted} / ${roundFormatted} )`,
-			`${sign3d}${net3dFormatted}`,
-		].join("\n");
 	}
 
 	return lines.join("\n");

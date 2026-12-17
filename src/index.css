@@ -75,6 +75,7 @@
 	--ios-shadow-card: none;
 	--ios-shadow-fab: none;
 	--ios-shadow-modal: none;
+	--sticky-table-shadow: rgba(255, 255, 255, 0.3);
 
 	--ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
 	--ios-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -138,6 +139,7 @@
 	--ios-shadow-card: none;
 	--ios-shadow-fab: none;
 	--ios-shadow-modal: none;
+	--sticky-table-shadow: rgba(0, 0, 0, 0.4);
 
 	--ios-status-bar-bg: transparent;
 }
@@ -870,7 +872,9 @@ body {
 	position: relative;
 	z-index: 1;
 	display: inline-flex;
+	flex-direction: column;
 	align-items: center;
+	justify-content: center;
 	gap: 0.45rem;
 	min-height: 2.35rem;
 	padding: 0.48rem 1.05rem;
@@ -905,6 +909,10 @@ body {
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
+}
+
+.floating-bottom-bar__label {
+	font-size: 0.7rem;
 }
 
 /* ================================
@@ -1203,7 +1211,7 @@ body {
 .ios-customer-table {
 	width: 100%;
 	min-width: 560px;
-	border-collapse: collapse;
+	border-collapse: separate;
 	text-align: left;
 	font-size: 0.875rem;
 }

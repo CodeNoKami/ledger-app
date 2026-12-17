@@ -2,7 +2,6 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Check, Copy, Pencil, Share2, Trash2 } from "lucide-react";
 import {
 	calcEntryResult,
-	calculate3dEntry,
 	formatNumber,
 	formatSlashDate,
 	formatEditedStamp,
@@ -30,11 +29,6 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 	const result = calcEntryResult(entry);
 	const isPos = result > 0;
 	const isNeg = result < 0;
-
-	const calc3d = calculate3dEntry(entry);
-	const has3d = calc3d.active3d;
-	const isPos3d = calc3d.result3d > 0;
-	const isNeg3d = calc3d.result3d < 0;
 
 	const rawHandle = entry.telegram || entry.customerHandle || "";
 	const handleText = rawHandle
@@ -217,32 +211,16 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
 					</div>
 				</div>
 
-				<div style={{ textAlign: "right" }}>
-					{has3d && (
-						<div className="tabular">
-							<span className="ios-edit-pill">3D</span>
-							<div
-								className={`ios-edit-stamp tabular ${
-									isPos3d ? "ios-pos" : isNeg3d ? "ios-neg" : ""
-								}`}
-								style={{ fontWeight: 600 }}
-							>
-								3D: {calc3d.result3d > 0 ? "+" : "-"}
-								{formatNumber(Math.abs(calc3d.result3d))}
+				{entry.edited && (
+					<div style={{ textAlign: "right" }}>
+						<span className="ios-edit-pill">Edit</span>
+						{entry.editedAt && (
+							<div className="ios-edit-stamp tabular">
+								{formatEditedStamp(entry.editedAt)}
 							</div>
-						</div>
-					)}
-					{entry.edited && (
-						<div style={{ marginTop: has3d ? "0.2rem" : 0 }}>
-							<span className="ios-edit-pill">Edit</span>
-							{entry.editedAt && (
-								<div className="ios-edit-stamp tabular">
-									{formatEditedStamp(entry.editedAt)}
-								</div>
-							)}
-						</div>
-					)}
-				</div>
+						)}
+					</div>
+				)}
 			</div>
 		</article>
 	);
