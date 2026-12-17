@@ -5,10 +5,11 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { CalendarDays, CalendarRange } from "lucide-react";
+import { CalendarDays, CalendarRange, Layers } from "lucide-react";
 import { haptic } from "../utils/haptics";
 import Daily from "../components/Daily";
 import Compound from "../components/Compound";
+import Ledger3D from "../components/Ledger3D";
 
 function lerp(start, end, factor) {
 	return start + (end - start) * factor;
@@ -17,6 +18,7 @@ function lerp(start, end, factor) {
 const TAB_ITEMS = [
 	{ key: "daily", label: "Daily", Icon: CalendarDays },
 	{ key: "compound", label: "Compound", Icon: CalendarRange },
+	{ key: "3d", label: "3D", Icon: Layers },
 ];
 
 export default function HomeView({
@@ -33,7 +35,7 @@ export default function HomeView({
 	onDeleteEntry,
 	onCreateClick,
 }) {
-	// Default tab က "daily" ဖြစ်ပြီး "compound" သို့ ပြောင်းနှိပ်/ဆွဲရွေးနိုင်ပါတယ်
+	// Default tab က "daily" ဖြစ်ပြီး "compound" / "3d" သို့ ပြောင်းနှိပ်/ဆွဲရွေးနိုင်ပါတယ်
 	const [activeTab, setActiveTab] = useState("daily");
 	const [isDragging, setIsDragging] = useState(false);
 	const [previewTab, setPreviewTab] = useState("daily");
@@ -333,13 +335,28 @@ export default function HomeView({
 					onCreateClick={onCreateClick}
 					isScrolled={isScrolled}
 				/>
-			) : (
+			) : activeTab === "compound" ? (
 				<Compound
 					customers={customers}
 					entries={entries}
 					onCopySuccess={onCopySuccess}
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
+					isScrolled={isScrolled}
+				/>
+			) : (
+				<Ledger3D
+					customers={customers}
+					entries={entries}
+					selectedDate={selectedDate}
+					showAllDates={showAllDates}
+					onDateChange={onDateChange}
+					onTodayClick={onTodayClick}
+					onToggleAllDates={onToggleAllDates}
+					onCopySuccess={onCopySuccess}
+					onEditEntry={onEditEntry}
+					onDeleteEntry={onDeleteEntry}
+					onCreateClick={onCreateClick}
 					isScrolled={isScrolled}
 				/>
 			)}

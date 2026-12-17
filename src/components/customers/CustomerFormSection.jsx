@@ -15,6 +15,15 @@ export default function CustomerFormSection({
 	const [commission, setCommission] = useState(
 		editingCust ? String(editingCust.commission ?? "") : "",
 	);
+	const [commission3d, setCommission3d] = useState(
+		editingCust ? String(editingCust.commission3d ?? "") : "",
+	);
+	const [gameX3d, setGameX3d] = useState(
+		editingCust ? String(editingCust.gameX3d ?? "") : "",
+	);
+	const [roundX3d, setRoundX3d] = useState(
+		editingCust ? String(editingCust.roundX3d ?? "") : "",
+	);
 	const [telegram, setTelegram] = useState(editingCust?.telegram || "");
 	const [phoneNo, setPhoneNo] = useState(editingCust?.phoneNo || "");
 
@@ -41,6 +50,9 @@ export default function CustomerFormSection({
 			name: trimmedName,
 			gameX: Number(gameX) || 0,
 			commission: Number(commission) || 0,
+			commission3d: Number(commission3d) || 0,
+			gameX3d: Number(gameX3d) || 0,
+			roundX3d: Number(roundX3d) || 0,
 			telegram: hasUsername ? formattedHandle : "",
 			phoneNo: hasUsername ? "" : trimmedPhone,
 		};
@@ -50,6 +62,9 @@ export default function CustomerFormSection({
 			setName("");
 			setGameX("");
 			setCommission("");
+			setCommission3d("");
+			setGameX3d("");
+			setRoundX3d("");
 			setTelegram("");
 			setPhoneNo("");
 		}
@@ -77,7 +92,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custGameX">
-						gameX (အဆ)
+						2D gameX (အဆ)
 					</label>
 					<input
 						type="number"
@@ -92,7 +107,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custCommission">
-						Commission %
+						2D Commission %
 					</label>
 					<input
 						type="number"
@@ -102,6 +117,51 @@ export default function CustomerFormSection({
 						placeholder="10"
 						value={commission}
 						onChange={(e) => setCommission(e.target.value)}
+					/>
+				</div>
+
+				<div className="ios-field-row">
+					<label className="ios-field-label" htmlFor="custCommission3d">
+						3D Commission %
+					</label>
+					<input
+						type="number"
+						step="any"
+						id="custCommission3d"
+						className="ios-inline-input tabular"
+						placeholder="24"
+						value={commission3d}
+						onChange={(e) => setCommission3d(e.target.value)}
+					/>
+				</div>
+
+				<div className="ios-field-row">
+					<label className="ios-field-label" htmlFor="custGameX3d">
+						3D ဒဲ့X (Direct)
+					</label>
+					<input
+						type="number"
+						step="any"
+						id="custGameX3d"
+						className="ios-inline-input tabular"
+						placeholder="550"
+						value={gameX3d}
+						onChange={(e) => setGameX3d(e.target.value)}
+					/>
+				</div>
+
+				<div className="ios-field-row">
+					<label className="ios-field-label" htmlFor="custRoundX3d">
+						3D တွဒ်X (Round)
+					</label>
+					<input
+						type="number"
+						step="any"
+						id="custRoundX3d"
+						className="ios-inline-input tabular"
+						placeholder="10"
+						value={roundX3d}
+						onChange={(e) => setRoundX3d(e.target.value)}
 					/>
 				</div>
 
