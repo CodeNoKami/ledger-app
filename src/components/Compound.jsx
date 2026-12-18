@@ -2,16 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, Users, Sigma, Copy, Check, Share2 } from "lucide-react";
 import { Share } from "@capacitor/share";
 import {
-	calculateEntry,
-	calcEntryResult,
-	formatNumber,
-	formatSlashDate,
-	getUSign,
+  calculateEntry,
+  calcEntryResult,
+  formatNumber,
+  formatSlashDate,
+  getUSign,
 } from "../utils/ledgerCalc";
 import {
-	getStartWeekMarker,
-	getFallbackWeekStartDate,
-	resolveDefaultCompoundStartDate,
+  getStartWeekMarker,
+  getFallbackWeekStartDate,
+  resolveDefaultCompoundStartDate,
 } from "../utils/startWeekMarker";
 import { haptic } from "../utils/haptics";
 import sortCustomers from "../utils/sortCustomers";
@@ -24,654 +24,648 @@ const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is sh
 const PAGE_SIZE = 10;
 
 function getDefaultWeekRange(markerDate) {
-	const now = new Date();
-	const end = new Date(now);
-	const year = end.getFullYear();
-	const month = String(end.getMonth() + 1).padStart(2, "0");
-	const day = String(end.getDate()).padStart(2, "0");
-	const endIso = `${year}-${month}-${day}`;
+  const now = new Date();
+  const end = new Date(now);
+  const year = end.getFullYear();
+  const month = String(end.getMonth() + 1).padStart(2, "0");
+  const day = String(end.getDate()).padStart(2, "0");
+  const endIso = `${year}-${month}-${day}`;
 
-	const fallbackStart = getFallbackWeekStartDate(6);
-	return {
-		startDate: resolveDefaultCompoundStartDate(markerDate, fallbackStart),
-		endDate: endIso,
-	};
+  const fallbackStart = getFallbackWeekStartDate(6);
+  return {
+    startDate: resolveDefaultCompoundStartDate(markerDate, fallbackStart),
+    endDate: endIso,
+  };
 }
 
 // Copy / Share စာသားအတွက်သာ Advance ကို ထည့်မတွက်ဘဲ net amount တွက်သည့် helper
 function calcNetWithoutAdvance(item) {
-	const calculated = calculateEntry({
-		morning: item.morning,
-		evening: item.evening,
-		morningWin: item.morningWin,
-		eveningWin: item.eveningWin,
-		gameX: item.gameX,
-		commission: item.commission,
-		advance: 0,
-	});
-	return Number(calculated?.result) || 0;
+  const calculated = calculateEntry({
+    morning: item.morning,
+    evening: item.evening,
+    morningWin: item.morningWin,
+    eveningWin: item.eveningWin,
+    gameX: item.gameX,
+    commission: item.commission,
+    advance: 0,
+  });
+  return Number(calculated?.result) || 0;
 }
 
 // 5/12/2026 to 10/12/2026 format
 function formatShortSlashDate(isoDate) {
-	if (!isoDate) return "—";
-	const parts = String(isoDate).slice(0, 10).split("-");
-	if (parts.length !== 3) return formatSlashDate(isoDate);
-	const [year, month, day] = parts;
-	return `${Number(day)}/${Number(month)}/${year}`;
+  if (!isoDate) return "—";
+  const parts = String(isoDate).slice(0, 10).split("-");
+  if (parts.length !== 3) return formatSlashDate(isoDate);
+  const [year, month, day] = parts;
+  return `${Number(day)}/${Number(month)}/${year}`;
 }
 
 async function copyTextToClipboard(text) {
-	if (navigator.clipboard?.writeText) {
-		await navigator.clipboard.writeText(text);
-		return;
-	}
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
 
-	const textarea = document.createElement("textarea");
-	textarea.value = text;
-	textarea.setAttribute("readonly", "");
-	textarea.style.position = "fixed";
-	textarea.style.opacity = "0";
-	document.body.appendChild(textarea);
-	textarea.select();
-	document.execCommand("copy");
-	document.body.removeChild(textarea);
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand("copy");
+  document.body.removeChild(textarea);
 }
 
 export default function Compound({
-	customers = [],
-	entries = [],
-	startWeekMarker,
-	isScrolled,
-	onCopySuccess,
-	onEditEntry,
-	onDeleteEntry,
+  customers = [],
+  entries = [],
+  startWeekMarker,
+  isScrolled,
+  onCopySuccess,
+  onEditEntry,
+  onDeleteEntry,
 }) {
-	const effectiveMarker =
-		startWeekMarker !== undefined ? startWeekMarker : getStartWeekMarker();
-	const defaultRange = useMemo(
-		() => getDefaultWeekRange(effectiveMarker),
-		[effectiveMarker],
-	);
-	const [startDate, setStartDate] = useState(defaultRange.startDate);
-	const [prevDefaultStartDate, setPrevDefaultStartDate] = useState(
-		defaultRange.startDate,
-	);
-	const [endDate, setEndDate] = useState(defaultRange.endDate);
+  const effectiveMarker =
+    startWeekMarker !== undefined ? startWeekMarker : getStartWeekMarker();
+  const defaultRange = useMemo(
+    () => getDefaultWeekRange(effectiveMarker),
+    [effectiveMarker],
+  );
+  const [startDate, setStartDate] = useState(defaultRange.startDate);
+  const [prevDefaultStartDate, setPrevDefaultStartDate] = useState(
+    defaultRange.startDate,
+  );
+  const [endDate, setEndDate] = useState(defaultRange.endDate);
 
-	if (defaultRange.startDate !== prevDefaultStartDate) {
-		setPrevDefaultStartDate(defaultRange.startDate);
-		setStartDate(defaultRange.startDate);
-	}
+  if (defaultRange.startDate !== prevDefaultStartDate) {
+    setPrevDefaultStartDate(defaultRange.startDate);
+    setStartDate(defaultRange.startDate);
+  }
 
-	const [selectedCustomerId, setSelectedCustomerId] = useState(() =>
-		customers[0]?.id ? String(customers[0].id) : "",
-	);
-	const [copied, setCopied] = useState(false);
-	const copyTimerRef = useRef(null);
+  const [selectedCustomerId, setSelectedCustomerId] = useState(() =>
+    customers[0]?.id ? String(customers[0].id) : "",
+  );
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
 
-	useEffect(() => {
-		return () => {
-			if (copyTimerRef.current) {
-				clearTimeout(copyTimerRef.current);
-			}
-		};
-	}, []);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
-	const triggerCopyAnimation = () => {
-		setCopied(true);
-		if (copyTimerRef.current) {
-			clearTimeout(copyTimerRef.current);
-		}
-		copyTimerRef.current = setTimeout(() => {
-			setCopied(false);
-			copyTimerRef.current = null;
-		}, COPY_FEEDBACK_MS);
-	};
+  const triggerCopyAnimation = () => {
+    setCopied(true);
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, COPY_FEEDBACK_MS);
+  };
 
-	const sortedCustomers = sortCustomers(customers);
+  const sortedCustomers = sortCustomers(customers);
 
-	// Customer list ထဲမှာ ID မရှိရင် customerName ကနေ fallback options ထုတ်ပေးမယ်
-	const customerOptions = useMemo(() => {
-		if (Array.isArray(customers) && customers.length > 0) {
-			return sortedCustomers.map((c) => ({
-				id: String(c.id),
-				name: c.name || "Unnamed",
-			}));
-		}
+  // Customer list ထဲမှာ ID မရှိရင် customerName ကနေ fallback options ထုတ်ပေးမယ်
+  const customerOptions = useMemo(() => {
+    if (Array.isArray(customers) && customers.length > 0) {
+      return sortedCustomers.map((c) => ({
+        id: String(c.id),
+        name: c.name || "Unnamed",
+      }));
+    }
 
-		const seen = new Map();
-		(Array.isArray(entries) ? entries : []).forEach((item) => {
-			const key = String(item.customerId || item.customerName || "").trim();
-			if (key && !seen.has(key)) {
-				seen.set(key, {
-					id: key,
-					name: item.customerName || key,
-				});
-			}
-		});
-		return Array.from(seen.values());
-	}, [customers, entries, sortedCustomers]);
+    const seen = new Map();
+    (Array.isArray(entries) ? entries : []).forEach((item) => {
+      const key = String(item.customerId || item.customerName || "").trim();
+      if (key && !seen.has(key)) {
+        seen.set(key, {
+          id: key,
+          name: item.customerName || key,
+        });
+      }
+    });
+    return Array.from(seen.values());
+  }, [customers, entries, sortedCustomers]);
 
-	const effectiveCustomerId = useMemo(() => {
-		if (!customerOptions.length) return "";
-		const exists = customerOptions.some(
-			(c) => String(c.id) === String(selectedCustomerId),
-		);
-		return exists
-			? String(selectedCustomerId)
-			: String(customerOptions[0].id);
-	}, [customerOptions, selectedCustomerId]);
+  const effectiveCustomerId = useMemo(() => {
+    if (!customerOptions.length) return "";
+    const exists = customerOptions.some(
+      (c) => String(c.id) === String(selectedCustomerId),
+    );
+    return exists ? String(selectedCustomerId) : String(customerOptions[0].id);
+  }, [customerOptions, selectedCustomerId]);
 
-	const selectedCustomer = useMemo(
-		() =>
-			customerOptions.find(
-				(c) => String(c.id) === String(effectiveCustomerId),
-			) || null,
-		[customerOptions, effectiveCustomerId],
-	);
+  const selectedCustomer = useMemo(
+    () =>
+      customerOptions.find(
+        (c) => String(c.id) === String(effectiveCustomerId),
+      ) || null,
+    [customerOptions, effectiveCustomerId],
+  );
 
-	const customSelectOptions = useMemo(
-		() =>
-			customerOptions.map((c) => ({
-				value: c.id,
-				label: c.name,
-			})),
-		[customerOptions],
-	);
+  const customSelectOptions = useMemo(
+    () =>
+      customerOptions.map((c) => ({
+        value: c.id,
+        label: c.name,
+      })),
+    [customerOptions],
+  );
 
-	const [currentPage, setCurrentPage] = useState(1);
-	const [filterSignature, setFilterSignature] = useState(
-		`${effectiveCustomerId}|${startDate || ""}|${endDate || ""}`,
-	);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filterSignature, setFilterSignature] = useState(
+    `${effectiveCustomerId}|${startDate || ""}|${endDate || ""}`,
+  );
 
-	const nextFilterSignature = `${effectiveCustomerId}|${startDate || ""}|${
-		endDate || ""
-	}`;
-	if (nextFilterSignature !== filterSignature) {
-		setFilterSignature(nextFilterSignature);
-		setCurrentPage(1);
-	}
+  const nextFilterSignature = `${effectiveCustomerId}|${startDate || ""}|${
+    endDate || ""
+  }`;
+  if (nextFilterSignature !== filterSignature) {
+    setFilterSignature(nextFilterSignature);
+    setCurrentPage(1);
+  }
 
-	const filteredEntries = useMemo(() => {
-		if (!effectiveCustomerId) return [];
+  const filteredEntries = useMemo(() => {
+    if (!effectiveCustomerId) return [];
 
-		const minDate =
-			startDate && endDate && startDate > endDate ? endDate : startDate;
-		const maxDate =
-			startDate && endDate && startDate > endDate ? startDate : endDate;
+    const minDate =
+      startDate && endDate && startDate > endDate ? endDate : startDate;
+    const maxDate =
+      startDate && endDate && startDate > endDate ? startDate : endDate;
 
-		return (Array.isArray(entries) ? entries : [])
-			.filter((item) => {
-				const sameById =
-					String(item.customerId || "") === String(effectiveCustomerId);
-				const sameByName =
-					selectedCustomer &&
-					String(item.customerName || "")
-						.trim()
-						.toLowerCase() ===
-						String(selectedCustomer.name || "")
-							.trim()
-							.toLowerCase();
+    return (Array.isArray(entries) ? entries : [])
+      .filter((item) => {
+        const sameById =
+          String(item.customerId || "") === String(effectiveCustomerId);
+        const sameByName =
+          selectedCustomer &&
+          String(item.customerName || "")
+            .trim()
+            .toLowerCase() ===
+            String(selectedCustomer.name || "")
+              .trim()
+              .toLowerCase();
 
-				if (!sameById && !sameByName) return false;
+        if (!sameById && !sameByName) return false;
 
-				const entryDate = String(item.originalDate || "").slice(0, 10);
-				if (!entryDate) return false;
-				if (minDate && entryDate < minDate) return false;
-				if (maxDate && entryDate > maxDate) return false;
+        const entryDate = String(item.originalDate || "").slice(0, 10);
+        if (!entryDate) return false;
+        if (minDate && entryDate < minDate) return false;
+        if (maxDate && entryDate > maxDate) return false;
 
-				return true;
-			})
-			.sort(
-				(a, b) =>
-					(b.originalDate || "").localeCompare(a.originalDate || "") ||
-					(b.createdAt || "").localeCompare(a.createdAt || ""),
-			);
-	}, [entries, effectiveCustomerId, selectedCustomer, startDate, endDate]);
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          (b.originalDate || "").localeCompare(a.originalDate || "") ||
+          (b.createdAt || "").localeCompare(a.createdAt || ""),
+      );
+  }, [entries, effectiveCustomerId, selectedCustomer, startDate, endDate]);
 
-	const totalPages = Math.max(
-		1,
-		Math.ceil(filteredEntries.length / PAGE_SIZE),
-	);
-	const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
-	const paginatedEntries = useMemo(() => {
-		const startIdx = (safePage - 1) * PAGE_SIZE;
-		return filteredEntries.slice(startIdx, startIdx + PAGE_SIZE);
-	}, [filteredEntries, safePage]);
+  const paginatedEntries = useMemo(() => {
+    const startIdx = (safePage - 1) * PAGE_SIZE;
+    return filteredEntries.slice(startIdx, startIdx + PAGE_SIZE);
+  }, [filteredEntries, safePage]);
 
-	const goToPage = async (nextPage) => {
-		const clamped = Math.min(Math.max(1, nextPage), totalPages);
-		if (clamped === safePage) return;
-		await haptic("selection");
-		setCurrentPage(clamped);
-		window.scrollTo({ top: 0, behavior: "smooth" });
-	};
+  const goToPage = async (nextPage) => {
+    const clamped = Math.min(Math.max(1, nextPage), totalPages);
+    if (clamped === safePage) return;
+    await haptic("selection");
+    setCurrentPage(clamped);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-	// Card ပေါ်က တွက်ချက်မှု (Advance ထည့်တွက်သည်)
-	const weeklySummary = useMemo(() => {
-		const stats = filteredEntries.reduce(
-			(acc, item) => {
-				acc.count += 1;
-				acc.morning += Number(item.morning) || 0;
-				acc.evening += Number(item.evening) || 0;
-				acc.morningWin += Number(item.morningWin) || 0;
-				acc.eveningWin += Number(item.eveningWin) || 0;
-				acc.advance += Number(item.advance) || 0;
-				acc.netTotal += calcEntryResult(item);
-				acc.netNoAdvance += calcNetWithoutAdvance(item);
-				return acc;
-			},
-			{
-				count: 0,
-				morning: 0,
-				evening: 0,
-				morningWin: 0,
-				eveningWin: 0,
-				advance: 0,
-				netTotal: 0,
-				netNoAdvance: 0,
-			},
-		);
+  // Card ပေါ်က တွက်ချက်မှု (Advance ထည့်တွက်သည်)
+  const weeklySummary = useMemo(() => {
+    const stats = filteredEntries.reduce(
+      (acc, item) => {
+        acc.count += 1;
+        acc.morning += Number(item.morning) || 0;
+        acc.evening += Number(item.evening) || 0;
+        acc.morningWin += Number(item.morningWin) || 0;
+        acc.eveningWin += Number(item.eveningWin) || 0;
+        acc.advance += Number(item.advance) || 0;
+        acc.netTotal += calcEntryResult(item);
+        acc.afterCommission += calculateEntry(item).step2;
+        acc.prizePool += calculateEntry(item).step1;
+        acc.netNoAdvance += calcNetWithoutAdvance(item);
+        return acc;
+      },
+      {
+        count: 0,
+        morning: 0,
+        evening: 0,
+        morningWin: 0,
+        eveningWin: 0,
+        advance: 0,
+        netTotal: 0,
+        afterCommission: 0,
+        prizePool: 0,
+        netNoAdvance: 0,
+      },
+    );
 
-		return {
-			...stats,
-			sign: getUSign(stats.netTotal),
-		};
-	}, [filteredEntries]);
+    return {
+      ...stats,
+      sign: getUSign(stats.netTotal),
+    };
+  }, [filteredEntries]);
 
-	// Copy / Share အတွက်သာ Advance မပါဘဲ စာသားတည်ဆောက်ခြင်း
-	const shareSummaryText = useMemo(() => {
-		const rangeText = `${formatShortSlashDate(
-			startDate,
-		)} to ${formatShortSlashDate(endDate)}`;
-		const morningLine = `${Number(weeklySummary.morning) || 0} ( ${
-			Number(weeklySummary.morningWin) || 0
-		} )`;
-		const eveningLine = `${Number(weeklySummary.evening) || 0} ( ${
-			Number(weeklySummary.eveningWin) || 0
-		} )`;
+  // Copy / Share အတွက်သာ Advance မပါဘဲ စာသားတည်ဆောက်ခြင်း
+  const shareSummaryText = useMemo(() => {
+    const rangeText = `${formatShortSlashDate(
+      startDate,
+    )} to ${formatShortSlashDate(endDate)}`;
+    const morningLine = `${Number(weeklySummary.morning) || 0} ( ${
+      Number(weeklySummary.morningWin) || 0
+    } )`;
+    const eveningLine = `${Number(weeklySummary.evening) || 0} ( ${
+      Number(weeklySummary.eveningWin) || 0
+    } )`;
 
-		const totalVal = Number(weeklySummary.netTotal) || 0;
-		const prefix = totalVal < 0 ? "u+" : "u-";
-		const absAmount = Math.abs(totalVal);
-		const advanceVal = Number(weeklySummary.advance) || 0;
+    const totalVal = Number(weeklySummary.netTotal) || 0;
+    const prefix = totalVal < 0 ? "u+" : "u-";
+    const absAmount = Math.abs(totalVal);
+    const advanceVal = Number(weeklySummary.advance) || 0;
 
-		const advanceLine = advanceVal > 0 ? `Advance ${advanceVal}` : null;
+    const advanceLine = advanceVal > 0 ? `Advance ${advanceVal}` : null;
 
-		return [
-			rangeText,
-			morningLine,
-			eveningLine,
-			advanceLine,
-			`Total ${prefix} ${absAmount}`,
-		]
-			.filter(Boolean)
-			.join("\n");
-	}, [
-		startDate,
-		endDate,
-		weeklySummary.morning,
-		weeklySummary.morningWin,
-		weeklySummary.evening,
-		weeklySummary.eveningWin,
-		weeklySummary.netTotal,
-		weeklySummary.advance,
-	]);
+    return [
+      rangeText,
+      morningLine,
+      eveningLine,
+      advanceLine,
+      `Total ${prefix} ${absAmount}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }, [
+    startDate,
+    endDate,
+    weeklySummary.morning,
+    weeklySummary.morningWin,
+    weeklySummary.evening,
+    weeklySummary.eveningWin,
+    weeklySummary.netTotal,
+    weeklySummary.advance,
+  ]);
 
-	const handleCopySummary = async () => {
-		try {
-			await copyTextToClipboard(shareSummaryText);
-			triggerCopyAnimation();
-			await haptic("selection");
-			onCopySuccess?.("Compound summary copied");
-		} catch (error) {
-			console.error("Failed to copy compound summary:", error);
-			onCopySuccess?.("Copy failed");
-		}
-	};
+  const handleCopySummary = async () => {
+    try {
+      await copyTextToClipboard(shareSummaryText);
+      triggerCopyAnimation();
+      await haptic("selection");
+      onCopySuccess?.("Compound summary copied");
+    } catch (error) {
+      console.error("Failed to copy compound summary:", error);
+      onCopySuccess?.("Copy failed");
+    }
+  };
 
-	const handleShareSummary = async () => {
-		try {
-			await haptic("selection");
-			await Share.share({
-				title: selectedCustomer
-					? `${selectedCustomer.name} Compound Summary`
-					: "Compound Summary",
-				text: shareSummaryText,
-				dialogTitle: "Share Compound Summary",
-			});
-		} catch (error) {
-			if (
-				String(error?.message || "")
-					.toLowerCase()
-					.includes("cancel")
-			) {
-				return;
-			}
-			try {
-				await copyTextToClipboard(shareSummaryText);
-				triggerCopyAnimation();
-				onCopySuccess?.("Shared text copied to clipboard");
-			} catch {
-				onCopySuccess?.("Share failed");
-			}
-		}
-	};
+  const handleShareSummary = async () => {
+    try {
+      await haptic("selection");
+      await Share.share({
+        title: selectedCustomer
+          ? `${selectedCustomer.name} Compound Summary`
+          : "Compound Summary",
+        text: shareSummaryText,
+        dialogTitle: "Share Compound Summary",
+      });
+    } catch (error) {
+      if (
+        String(error?.message || "")
+          .toLowerCase()
+          .includes("cancel")
+      ) {
+        return;
+      }
+      try {
+        await copyTextToClipboard(shareSummaryText);
+        triggerCopyAnimation();
+        onCopySuccess?.("Shared text copied to clipboard");
+      } catch {
+        onCopySuccess?.("Share failed");
+      }
+    }
+  };
 
-	const isPos = weeklySummary.netTotal > 0;
-	const isNeg = weeklySummary.netTotal < 0;
+  const isPos = weeklySummary.netTotal > 0;
+  const isNeg = weeklySummary.netTotal < 0;
 
-	return (
-		<>
-			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
-				Compound
-			</h1>
+  return (
+    <>
+      <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+        Compound
+      </h1>
 
-			{/* Date Range & Customer Filter */}
-			<div className="ios-group">
-				<div className="ios-group-row" style={{ gap: "0.65rem" }}>
-					<div style={{ flex: 1 }}>
-						<label
-							htmlFor="compoundStartDate"
-							className="ios-cell-label"
-							style={{
-								display: "inline-flex",
-								alignItems: "center",
-								gap: "0.3rem",
-								marginBottom: "0.3rem",
-							}}
-						>
-							<Calendar size={13} />
-							<span>Start Date</span>
-						</label>
-						<CustomDatePicker
-							id="compoundStartDate"
-							ariaLabel="Start Date"
-							value={startDate}
-							fullWidth
-							onChange={(e) => setStartDate(e.target.value)}
-						/>
-					</div>
+      {/* Date Range & Customer Filter */}
+      <div className="ios-group">
+        <div className="ios-group-row" style={{ gap: "0.65rem" }}>
+          <div style={{ flex: 1 }}>
+            <label
+              htmlFor="compoundStartDate"
+              className="ios-cell-label"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                marginBottom: "0.3rem",
+              }}
+            >
+              <Calendar size={13} />
+              <span>Start Date</span>
+            </label>
+            <CustomDatePicker
+              id="compoundStartDate"
+              ariaLabel="Start Date"
+              value={startDate}
+              fullWidth
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
 
-					<div style={{ flex: 1 }}>
-						<label
-							htmlFor="compoundEndDate"
-							className="ios-cell-label"
-							style={{
-								display: "inline-flex",
-								alignItems: "center",
-								gap: "0.3rem",
-								marginBottom: "0.3rem",
-							}}
-						>
-							<Calendar size={13} />
-							<span>End Date</span>
-						</label>
-						<CustomDatePicker
-							id="compoundEndDate"
-							ariaLabel="End Date"
-							value={endDate}
-							fullWidth
-							onChange={(e) => setEndDate(e.target.value)}
-						/>
-					</div>
-				</div>
+          <div style={{ flex: 1 }}>
+            <label
+              htmlFor="compoundEndDate"
+              className="ios-cell-label"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.3rem",
+                marginBottom: "0.3rem",
+              }}
+            >
+              <Calendar size={13} />
+              <span>End Date</span>
+            </label>
+            <CustomDatePicker
+              id="compoundEndDate"
+              ariaLabel="End Date"
+              value={endDate}
+              fullWidth
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+        </div>
 
-				<div className="ios-group-row ios-group-row--col">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "space-between",
-							width: "100%",
-							gap: "0.5rem",
-							marginBottom: "0.45rem",
-						}}
-					>
-						<span
-							className="ios-cell-label"
-							style={{
-								display: "inline-flex",
-								alignItems: "center",
-								gap: "0.35rem",
-							}}
-						>
-							<Users size={13} />
-							<span>Customer Filter</span>
-						</span>
-						<span
-							className="ios-calc-sub tabular"
-							style={{ marginTop: 0 }}
-						>
-							{customerOptions.length}{" "}
-							{customerOptions.length === 1 ? "customer" : "customers"}
-						</span>
-					</div>
+        <div className="ios-group-row ios-group-row--col">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+              gap: "0.5rem",
+              marginBottom: "0.45rem",
+            }}
+          >
+            <span
+              className="ios-cell-label"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+              }}
+            >
+              <Users size={13} />
+              <span>Customer Filter</span>
+            </span>
+            <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+              {customerOptions.length}{" "}
+              {customerOptions.length === 1 ? "customer" : "customers"}
+            </span>
+          </div>
 
-					{customerOptions.length === 0 ? (
-						<div className="ios-calc-sub">
-							No customers available yet.
-						</div>
-					) : (
-						<>
-							<CustomSelect
-								id="compoundCustomerSelect"
-								ariaLabel="Select Customer"
-								value={effectiveCustomerId}
-								options={customSelectOptions}
-								placeholder="Select customer"
-								emptyText="No customers available yet."
-								onChange={(nextId) => setSelectedCustomerId(nextId)}
-							/>
+          {customerOptions.length === 0 ? (
+            <div className="ios-calc-sub">No customers available yet.</div>
+          ) : (
+            <>
+              <CustomSelect
+                id="compoundCustomerSelect"
+                ariaLabel="Select Customer"
+                value={effectiveCustomerId}
+                options={customSelectOptions}
+                placeholder="Select customer"
+                emptyText="No customers available yet."
+                onChange={(nextId) => setSelectedCustomerId(nextId)}
+              />
 
-							<div
-								style={{
-									width: "100%",
-									display: "flex",
-									flexWrap: "nowrap",
-									gap: "0.4rem",
-									marginTop: "0.55rem",
-									overflowX: "auto",
-								}}
-							>
-								{customerOptions.map((c) => {
-									const active =
-										String(c.id) === String(effectiveCustomerId);
-									return (
-										<button
-											key={c.id}
-											type="button"
-											className={`ios-chip ${
-												active ? "is-active" : ""
-											}`}
-											onClick={() =>
-												setSelectedCustomerId(String(c.id))
-											}
-										>
-											{c.name}
-										</button>
-									);
-								})}
-							</div>
-						</>
-					)}
-				</div>
-			</div>
+              <div
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  flexWrap: "nowrap",
+                  gap: "0.4rem",
+                  marginTop: "0.55rem",
+                  overflowX: "auto",
+                }}
+              >
+                {customerOptions.map((c) => {
+                  const active = String(c.id) === String(effectiveCustomerId);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`ios-chip ${active ? "is-active" : ""}`}
+                      onClick={() => setSelectedCustomerId(String(c.id))}
+                    >
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
-			{/* Weekly Summary Box */}
-			<article
-				className="ios-group"
-				style={{ border: "1px solid var(--ios-border)" }}
-			>
-				<div className="ios-calc-head">
-					<div>
-						<div
-							style={{
-								width: "100%",
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "space-between",
-								gap: "0.5rem",
-								marginBottom: "0.3rem",
-							}}
-						>
-							<h2
-								className="ios-calc-name"
-								style={{
-									display: "inline-flex",
-									alignItems: "center",
-									gap: "0.4rem",
-								}}
-							>
-								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-orange)" }}
-								>
-									<Sigma size={16} />
-								</span>
+      {/* Weekly Summary Box */}
+      <article
+        className="ios-group"
+        style={{ border: "1px solid var(--ios-border)" }}
+      >
+        <div className="ios-calc-head">
+          <div>
+            <div
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "0.5rem",
+                marginBottom: "0.3rem",
+              }}
+            >
+              <h2
+                className="ios-calc-name"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                }}
+              >
+                <span
+                  className="ios-icon"
+                  style={{ backgroundColor: "var(--ios-orange)" }}
+                >
+                  <Sigma size={16} />
+                </span>
 
-								<span>
-									{selectedCustomer
-										? selectedCustomer.name
-										: "Weekly Summary"}
-								</span>
-							</h2>
-							<span
-								className="ios-calc-sub tabular"
-								style={{ marginTop: 0 }}
-							>
-								Compound Summary
-							</span>
-						</div>
-						<div className="ios-calc-sub tabular">
-							{startDate ? formatSlashDate(startDate) : "—"} –{" "}
-							{endDate ? formatSlashDate(endDate) : "—"}
-							<span className="ios-calc-meta-separator"> </span>
-							{weeklySummary.count}{" "}
-							{weeklySummary.count === 1 ? "card" : "cards"}
-						</div>
-					</div>
-				</div>
+                <span>
+                  {selectedCustomer ? selectedCustomer.name : "Weekly Summary"}
+                </span>
+              </h2>
+              <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+                Compound Summary
+              </span>
+            </div>
+            <div className="ios-calc-sub tabular">
+              {startDate ? formatSlashDate(startDate) : "—"} –{" "}
+              {endDate ? formatSlashDate(endDate) : "—"}
+              <span className="ios-calc-meta-separator"> </span>
+              {weeklySummary.count}{" "}
+              {weeklySummary.count === 1 ? "card" : "cards"}
+            </div>
+          </div>
+        </div>
 
-				<div className="ios-calc-grid tabular">
-					<div className="ios-calc-cell">
-						<div className="ios-cell-label">
-							Total Selling - Morning / Evening
-						</div>
-						<div className="ios-cell-value">
-							{formatNumber(weeklySummary.morning)} /{" "}
-							{formatNumber(weeklySummary.evening)}
-						</div>
-					</div>
+        <div className="ios-calc-grid tabular">
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">Total M-Sell / E-Sell</div>
+            <div className="ios-cell-value">
+              {formatNumber(weeklySummary.morning)} /{" "}
+              {formatNumber(weeklySummary.evening)}
+            </div>
+          </div>
 
-					<div className="ios-calc-cell">
-						<div className="ios-cell-label">Total M-Win / E-Win</div>
-						<div className="ios-cell-value">
-							{formatNumber(weeklySummary.morningWin)} /{" "}
-							{formatNumber(weeklySummary.eveningWin)}
-						</div>
-					</div>
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">Total M-Win / E-Win</div>
+            <div className="ios-cell-value">
+              {formatNumber(weeklySummary.morningWin)} /{" "}
+              {formatNumber(weeklySummary.eveningWin)}
+            </div>
+          </div>
 
-					<div className="ios-calc-cell">
-						<div className="ios-cell-label">Total Advance</div>
-						<div className="ios-cell-value">
-							{formatNumber(weeklySummary.advance)}
-						</div>
-					</div>
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">Total Advance</div>
+            <div className="ios-cell-value">
+              {formatNumber(weeklySummary.advance)}
+            </div>
+          </div>
 
-					<div className="ios-calc-cell">
-						<div className="ios-cell-label">Net Sign</div>
-						<div className="ios-cell-value">
-							{weeklySummary.sign === "u+" ? "u-" : "u+"}{" "}
-							{formatNumber(Math.abs(weeklySummary.netTotal))}
-						</div>
-					</div>
-				</div>
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">Net Sign</div>
+            <div className="ios-cell-value">
+              {weeklySummary.sign === "u+" ? "u-" : "u+"}{" "}
+              {formatNumber(Math.abs(weeklySummary.netTotal))}
+            </div>
+          </div>
 
-				<div className="ios-calc-foot">
-					<div>
-						<div className="ios-cell-label">Weekly Compound Total</div>
-						<div
-							className={`ios-result-amount tabular ${
-								isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
-							}`}
-						>
-							{isPos ? "+" : ""}
-							{formatNumber(weeklySummary.netTotal)}
-						</div>
-					</div>
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">After Deducting Commission</div>
+            <div className="ios-cell-value">
+              {formatNumber(weeklySummary.afterCommission)}
+            </div>
+          </div>
 
-					<div className="ios-calc-actions">
-						<button
-							type="button"
-							className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
-								copied ? "is-copied" : ""
-							}`}
-							onClick={handleCopySummary}
-							aria-label={
-								copied
-									? "Copied compound summary"
-									: "Copy compound summary"
-							}
-						>
-							<span
-								className="ios-copy-icon-wrap"
-								key={copied ? "check" : "copy"}
-							>
-								{copied ? (
-									<Check size={14} strokeWidth={2.5} />
-								) : (
-									<Copy size={14} />
-								)}
-							</span>
-							<span>{copied ? "Copied" : "Copy"}</span>
-						</button>
-						<button
-							type="button"
-							className="ios-pill-btn"
-							onClick={handleShareSummary}
-							aria-label="Share compound summary"
-						>
-							<Share2 size={14} />
-							<span>Share</span>
-						</button>
-					</div>
-				</div>
-			</article>
+          <div className="ios-calc-cell">
+            <div className="ios-cell-label">Weekly Win Amount</div>
+            <div className="ios-cell-value">
+              {formatNumber(weeklySummary.prizePool)}
+            </div>
+          </div>
+        </div>
 
-			{/* Filtered Customer Cards */}
-			{paginatedEntries.length === 0 ? (
-				<div className="ios-group">
-					<div className="ios-empty">
-						No calculations found for{" "}
-						{selectedCustomer ? selectedCustomer.name : "this customer"}{" "}
-						in the selected date range.
-					</div>
-				</div>
-			) : (
-				<>
-					{paginatedEntries.map((item) => (
-						<Card
-							key={item.id}
-							entry={item}
-							onCopySuccess={onCopySuccess}
-							onEdit={onEditEntry}
-							onDelete={onDeleteEntry}
-						/>
-					))}
+        <div className="ios-calc-foot">
+          <div>
+            <div className="ios-cell-label">Weekly Compound Total</div>
+            <div
+              className={`ios-result-amount tabular ${
+                isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
+              }`}
+            >
+              {isPos ? "+" : ""}
+              {formatNumber(weeklySummary.netTotal)}
+            </div>
+          </div>
 
-					<PaginationBar
-						ariaLabel="Compound Cards Pagination"
-						currentPage={safePage}
-						totalPages={totalPages}
-						totalItems={filteredEntries.length}
-						pageSize={PAGE_SIZE}
-						onPageChange={goToPage}
-					/>
-				</>
-			)}
-		</>
-	);
+          <div className="ios-calc-actions">
+            <button
+              type="button"
+              className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
+                copied ? "is-copied" : ""
+              }`}
+              onClick={handleCopySummary}
+              aria-label={
+                copied ? "Copied compound summary" : "Copy compound summary"
+              }
+            >
+              <span
+                className="ios-copy-icon-wrap"
+                key={copied ? "check" : "copy"}
+              >
+                {copied ? (
+                  <Check size={14} strokeWidth={2.5} />
+                ) : (
+                  <Copy size={14} />
+                )}
+              </span>
+              <span>{copied ? "Copied" : "Copy"}</span>
+            </button>
+            <button
+              type="button"
+              className="ios-pill-btn"
+              onClick={handleShareSummary}
+              aria-label="Share compound summary"
+            >
+              <Share2 size={14} />
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      {/* Filtered Customer Cards */}
+      {paginatedEntries.length === 0 ? (
+        <div className="ios-group">
+          <div className="ios-empty">
+            No calculations found for{" "}
+            {selectedCustomer ? selectedCustomer.name : "this customer"} in the
+            selected date range.
+          </div>
+        </div>
+      ) : (
+        <>
+          {paginatedEntries.map((item) => (
+            <Card
+              key={item.id}
+              entry={item}
+              onCopySuccess={onCopySuccess}
+              onEdit={onEditEntry}
+              onDelete={onDeleteEntry}
+            />
+          ))}
+
+          <PaginationBar
+            ariaLabel="Compound Cards Pagination"
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredEntries.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={goToPage}
+          />
+        </>
+      )}
+    </>
+  );
 }
