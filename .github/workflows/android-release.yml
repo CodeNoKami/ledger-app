@@ -206,15 +206,29 @@ jobs:
               git add package.json android/app/build.gradle*
               if ! git diff --staged --quiet; then
                 git commit -m "chore(release): bump version to ${TAG_NAME}"
-                git pull --rebase origin master
-                git push origin HEAD:master
               fi
+
+              STASHED=0
+              if ! git diff --quiet || [ -n "$(git status --porcelain)" ]; then
+                git stash push -u -m "release-sync-temp"
+                STASHED=1
+              fi
+
+              if ! git pull --rebase origin master; then
+                git rebase --abort || true
+                exit 1
+              fi
+              git push origin HEAD:master
 
               git tag -d "$TAG_NAME" >/dev/null 2>&1 || true
               git push origin --delete "$TAG_NAME" >/dev/null 2>&1 || true
 
               git tag "$TAG_NAME"
               git push origin "$TAG_NAME"
+
+              if [ "$STASHED" -eq 1 ]; then
+                git stash pop || true
+              fi
 
          - name: Create GitHub Release and upload APK + latest.json
            uses: softprops/action-gh-release@v2
