@@ -196,6 +196,110 @@
 	--ios-accent-soft: rgba(200, 0, 222, 0.14);
 }
 
+/* Accent fallback for teal */
+:root[data-ios-accent="teal"] {
+	--ios-accent: var(--ios-teal);
+	--ios-accent-soft: rgba(100, 210, 255, 0.18);
+}
+
+:root[data-ios-theme="light"][data-ios-accent="teal"] {
+	--ios-accent-soft: rgba(50, 173, 230, 0.14);
+}
+
+/* ================================
+   Accent-driven Surfaces & Labels (Dark)
+   ================================ */
+:root[data-ios-accent]:not([data-ios-theme="light"]) {
+	--ios-bg: color-mix(in srgb, var(--ios-accent) 6%, #000000);
+	--ios-grouped-bg: var(--ios-bg);
+	--ios-bg-elevated: color-mix(in srgb, var(--ios-accent) 12%, #0b0b0e);
+	--ios-card: color-mix(in srgb, var(--ios-accent) 11%, #1c1c1e);
+	--ios-card-2: color-mix(in srgb, var(--ios-accent) 15%, #2c2c2e);
+	--ios-card-hover: color-mix(in srgb, var(--ios-accent) 13%, #242427);
+
+	--ios-border: color-mix(
+		in srgb,
+		var(--ios-accent) 26%,
+		rgba(84, 84, 88, 0.68)
+	);
+	--ios-separator: color-mix(
+		in srgb,
+		var(--ios-accent) 18%,
+		rgba(84, 84, 88, 0.36)
+	);
+	--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 16%, #2c2c2e);
+
+	--ios-glass-bg: color-mix(
+		in srgb,
+		var(--ios-accent) 10%,
+		rgba(22, 22, 24, 0.92)
+	);
+	--ios-glass-border: color-mix(
+		in srgb,
+		var(--ios-accent) 24%,
+		rgba(255, 255, 255, 0.11)
+	);
+
+	--ios-label: color-mix(in srgb, var(--ios-accent) 5%, #ffffff);
+	--ios-label-2: color-mix(
+		in srgb,
+		var(--ios-accent) 14%,
+		rgba(235, 235, 245, 0.72)
+	);
+	--ios-label-3: color-mix(
+		in srgb,
+		var(--ios-accent) 18%,
+		rgba(235, 235, 245, 0.44)
+	);
+}
+
+/* ================================
+   Accent-driven Surfaces & Labels (Light)
+   ================================ */
+:root[data-ios-theme="light"][data-ios-accent] {
+	--ios-bg: color-mix(in srgb, var(--ios-accent) 5%, #f2f2f7);
+	--ios-grouped-bg: var(--ios-bg);
+	--ios-bg-elevated: color-mix(in srgb, var(--ios-accent) 4%, #ffffff);
+	--ios-card: color-mix(in srgb, var(--ios-accent) 9%, #ffffff);
+	--ios-card-2: color-mix(in srgb, var(--ios-accent) 13%, #f2f2f7);
+	--ios-card-hover: color-mix(in srgb, var(--ios-accent) 6%, #f9f9fb);
+
+	--ios-border: color-mix(
+		in srgb,
+		var(--ios-accent) 28%,
+		rgba(60, 60, 67, 0.29)
+	);
+	--ios-separator: color-mix(
+		in srgb,
+		var(--ios-accent) 18%,
+		rgba(60, 60, 67, 0.16)
+	);
+	--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 14%, #e5e5ea);
+
+	--ios-glass-bg: color-mix(
+		in srgb,
+		var(--ios-accent) 8%,
+		rgba(249, 249, 251, 0.94)
+	);
+	--ios-glass-border: color-mix(
+		in srgb,
+		var(--ios-accent) 22%,
+		rgba(0, 0, 0, 0.08)
+	);
+
+	--ios-label: color-mix(in srgb, var(--ios-accent) 16%, #000000);
+	--ios-label-2: color-mix(
+		in srgb,
+		var(--ios-accent) 22%,
+		rgba(60, 60, 67, 0.72)
+	);
+	--ios-label-3: color-mix(
+		in srgb,
+		var(--ios-accent) 24%,
+		rgba(60, 60, 67, 0.48)
+	);
+}
+
 /* ================================
    Base & Layout
    ================================ */
