@@ -102,7 +102,7 @@ export default function Daily({
 	return (
 		<>
 			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
-				Calculations
+				2D Entries
 			</h1>
 
 			<div className="ios-group">

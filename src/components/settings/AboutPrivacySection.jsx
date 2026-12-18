@@ -1,7 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Capacitor } from "@capacitor/core";
-import { App as CapacitorApp } from "@capacitor/app";
 import {
 	CalculatorIcon,
 	Smartphone,
@@ -20,14 +18,14 @@ import {
 	DatabaseBackup,
 } from "lucide-react";
 import { haptic } from "../../utils/haptics";
-
-const GITHUB_OWNER = "CodeNoKami";
-const GITHUB_REPO = "ledger-app";
-
-const FALLBACK_VERSION =
-	typeof globalThis !== "undefined" && globalThis.__APP_VERSION__
-		? String(globalThis.__APP_VERSION__)
-		: "1.0.0";
+import {
+	FALLBACK_VERSION,
+	fetchLatestReleaseMeta,
+	formatFileSize,
+	getCurrentAppVersionInfo,
+	isGitHubRepoConfigured,
+	isReleaseNewer,
+} from "../../utils/appUpdate";
 
 const WHATS_NEW_RELEASE = {
 	date: "December 2026",
@@ -59,26 +57,6 @@ const WHATS_NEW_RELEASE = {
 	],
 };
 
-function normalizeVersion(raw = "") {
-	return String(raw).trim().replace(/^v/i, "").split("-")[0];
-}
-
-function compareSemver(a, b) {
-	const pa = normalizeVersion(a)
-		.split(".")
-		.map((n) => parseInt(n, 10) || 0);
-	const pb = normalizeVersion(b)
-		.split(".")
-		.map((n) => parseInt(n, 10) || 0);
-	const len = Math.max(pa.length, pb.length, 3);
-
-	for (let i = 0; i < len; i += 1) {
-		const diff = (pa[i] || 0) - (pb[i] || 0);
-		if (diff !== 0) return diff > 0 ? 1 : -1;
-	}
-	return 0;
-}
-
 export default function AboutPrivacySection({
 	customersCount,
 	entriesCount,
@@ -105,10 +83,8 @@ export default function AboutPrivacySection({
 		let cancelled = false;
 
 		const loadVersion = async () => {
-			if (!Capacitor.isNativePlatform()) return;
-
 			try {
-				const info = await CapacitorApp.getInfo();
+				const info = await getCurrentAppVersionInfo();
 				if (!cancelled && info) {
 					setVersionInfo({
 						version: info.version || FALLBACK_VERSION,
@@ -135,12 +111,7 @@ export default function AboutPrivacySection({
 		if (checkingUpdate) return;
 		await haptic("selection");
 
-		if (
-			!GITHUB_OWNER ||
-			!GITHUB_REPO ||
-			GITHUB_OWNER === "YOUR_GITHUB_USERNAME" ||
-			GITHUB_REPO === "YOUR_REPO_NAME"
-		) {
+		if (!isGitHubRepoConfigured()) {
 			notify("Configure GitHub owner and repo first");
 			return;
 		}
@@ -149,56 +120,33 @@ export default function AboutPrivacySection({
 		setStatusNote("");
 
 		try {
-			let currentVersion = versionInfo.version || FALLBACK_VERSION;
-			if (Capacitor.isNativePlatform()) {
-				const info = await CapacitorApp.getInfo();
-				if (info?.version) {
-					currentVersion = String(info.version);
-					setVersionInfo({
-						version: currentVersion,
-						build: info.build ? String(info.build) : versionInfo.build,
-					});
-				}
-			}
+			const { version: currentVersion, build: currentBuild } =
+				await getCurrentAppVersionInfo();
 
-			const res = await fetch(
-				`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
-				{
-					headers: {
-						Accept: "application/vnd.github+json",
-					},
-				},
-			);
+			setVersionInfo({
+				version: currentVersion,
+				build: currentBuild ? String(currentBuild) : versionInfo.build,
+			});
 
-			if (!res.ok) {
+			const release = await fetchLatestReleaseMeta();
+			if (!release?.latestVersion) {
 				notify("Could not reach GitHub Releases");
 				return;
 			}
 
-			const data = await res.json();
-			const latestVersion = normalizeVersion(data?.tag_name || "");
-			if (!latestVersion) {
-				notify("No valid release version found");
-				return;
-			}
-
-			if (compareSemver(latestVersion, currentVersion) <= 0) {
+			if (!isReleaseNewer(release, currentVersion, currentBuild)) {
 				notify(`Up to date (v${currentVersion})`);
 				return;
 			}
 
-			const apkAsset = Array.isArray(data.assets)
-				? data.assets.find((asset) =>
-						String(asset?.name || "")
-							.toLowerCase()
-							.endsWith(".apk"),
-				  )
-				: null;
-
 			setAvailableUpdate({
 				currentVersion,
-				latestVersion,
-				downloadUrl: apkAsset?.browser_download_url || data.html_url,
+				latestVersion: release.latestVersion,
+				versionCode: release.versionCode,
+				downloadUrl: release.downloadUrl,
+				sha256: release.sha256,
+				sizeBytes: release.sizeBytes,
+				notes: release.notes,
 			});
 		} catch {
 			notify("Check failed — offline or network error");
@@ -240,6 +188,10 @@ export default function AboutPrivacySection({
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
 	}, [whatsNewOpen, availableUpdate]);
+
+	const availableSizeLabel = availableUpdate
+		? formatFileSize(availableUpdate.sizeBytes)
+		: "";
 
 	return (
 		<>
@@ -575,6 +527,9 @@ export default function AboutPrivacySection({
 										<p className="about-modal-subtitle tabular">
 											v{availableUpdate.currentVersion} → v
 											{availableUpdate.latestVersion}
+											{availableSizeLabel
+												? ` · ${availableSizeLabel}`
+												: ""}
 										</p>
 									</div>
 								</div>
@@ -590,6 +545,14 @@ export default function AboutPrivacySection({
 										records stay on your device, but exporting a JSON
 										backup first is always recommended.
 									</p>
+									{availableUpdate.notes && (
+										<p
+											className="about-info-card__desc"
+											style={{ marginTop: "0.45rem", opacity: 0.85 }}
+										>
+											{availableUpdate.notes}
+										</p>
+									)}
 								</div>
 							</div>
 

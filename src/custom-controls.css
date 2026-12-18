@@ -117,7 +117,7 @@
 	padding: 0.35rem;
 	border-radius: 16px;
 	border: 1px solid var(--ios-border);
-	background: rgba(var(--ios-card), 0.95);
+	background: var(--ios-card);
 	backdrop-filter: blur(30px) saturate(1.8);
 	color: var(--ios-label);
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
@@ -274,7 +274,7 @@
 	background: var(--ios-card);
 	color: var(--ios-label);
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
-	z-index: 998;
+	z-index: 9999;
 }
 
 :root[data-ios-theme="light"] .ios-datepicker__popover {

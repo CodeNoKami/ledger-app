@@ -1,39 +1,17 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Capacitor } from "@capacitor/core";
-import { App as CapacitorApp } from "@capacitor/app";
 import { Download, Sparkles } from "lucide-react";
 import { haptic } from "../../utils/haptics";
-
-const GITHUB_OWNER = "CodeNoKami";
-const GITHUB_REPO = "ledger-app";
-const FALLBACK_VERSION =
-	typeof globalThis !== "undefined" && globalThis.__APP_VERSION__
-		? String(globalThis.__APP_VERSION__)
-		: "1.0.0";
+import {
+	fetchLatestReleaseMeta,
+	formatFileSize,
+	getCurrentAppVersionInfo,
+	isGitHubRepoConfigured,
+	isReleaseNewer,
+} from "../../utils/appUpdate";
 
 const COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
 const LAST_CHECK_KEY = "ledger_github_update_checked_at";
-
-function normalizeVersion(raw = "") {
-	return String(raw).trim().replace(/^v/i, "").split("-")[0];
-}
-
-function compareSemver(a, b) {
-	const pa = normalizeVersion(a)
-		.split(".")
-		.map((n) => parseInt(n, 10) || 0);
-	const pb = normalizeVersion(b)
-		.split(".")
-		.map((n) => parseInt(n, 10) || 0);
-	const len = Math.max(pa.length, pb.length, 3);
-
-	for (let i = 0; i < len; i += 1) {
-		const diff = (pa[i] || 0) - (pb[i] || 0);
-		if (diff !== 0) return diff > 0 ? 1 : -1;
-	}
-	return 0;
-}
 
 export default function UpdatePromptModal({
 	enabled = true,
@@ -50,14 +28,7 @@ export default function UpdatePromptModal({
 		let cancelled = false;
 
 		const checkForUpdate = async () => {
-			if (
-				!GITHUB_OWNER ||
-				!GITHUB_REPO ||
-				GITHUB_OWNER === "YOUR_GITHUB_USERNAME" ||
-				GITHUB_REPO === "YOUR_REPO_NAME"
-			) {
-				return;
-			}
+			if (!isGitHubRepoConfigured()) return;
 
 			try {
 				const now = Date.now();
@@ -69,50 +40,30 @@ export default function UpdatePromptModal({
 				}
 				localStorage.setItem(LAST_CHECK_KEY, String(now));
 
-				let currentVersion = FALLBACK_VERSION;
-				if (Capacitor.isNativePlatform()) {
-					const info = await CapacitorApp.getInfo();
-					if (info?.version) {
-						currentVersion = String(info.version);
-					}
-				}
+				const { version: currentVersion, build: currentBuild } =
+					await getCurrentAppVersionInfo();
 
-				const res = await fetch(
-					`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
-					{
-						headers: {
-							Accept: "application/vnd.github+json",
-						},
-					},
-				);
-				if (!res.ok) return;
-
-				const data = await res.json();
-				const latestVersion = normalizeVersion(data?.tag_name || "");
-				if (!latestVersion) return;
-
-				if (compareSemver(latestVersion, currentVersion) <= 0) {
+				const release = await fetchLatestReleaseMeta();
+				if (!isReleaseNewer(release, currentVersion, currentBuild)) {
 					return;
 				}
 
-				const dismissedKey = `ledger_dismissed_update_${latestVersion}`;
+				const dismissedKey = `ledger_dismissed_update_${
+					release.latestVersion
+				}_${release.versionCode || 0}`;
 				if (sessionStorage.getItem(dismissedKey) === "1") {
 					return;
 				}
 
-				const apkAsset = Array.isArray(data.assets)
-					? data.assets.find((asset) =>
-							String(asset?.name || "")
-								.toLowerCase()
-								.endsWith(".apk"),
-					  )
-					: null;
-
 				if (!cancelled) {
 					setUpdateInfo({
 						currentVersion,
-						latestVersion,
-						downloadUrl: apkAsset?.browser_download_url || data.html_url,
+						latestVersion: release.latestVersion,
+						versionCode: release.versionCode,
+						downloadUrl: release.downloadUrl,
+						sha256: release.sha256,
+						sizeBytes: release.sizeBytes,
+						notes: release.notes,
 						dismissedKey,
 					});
 				}
@@ -144,6 +95,8 @@ export default function UpdatePromptModal({
 	};
 
 	if (!updateInfo) return null;
+
+	const sizeLabel = formatFileSize(updateInfo.sizeBytes);
 
 	return createPortal(
 		<div
@@ -179,6 +132,7 @@ export default function UpdatePromptModal({
 							<p className="about-modal-subtitle tabular">
 								v{updateInfo.currentVersion} → v
 								{updateInfo.latestVersion}
+								{sizeLabel ? ` · ${sizeLabel}` : ""}
 							</p>
 						</div>
 					</div>
@@ -194,6 +148,14 @@ export default function UpdatePromptModal({
 							on your device, but exporting a JSON backup first is always
 							recommended.
 						</p>
+						{updateInfo.notes && (
+							<p
+								className="about-info-card__desc"
+								style={{ marginTop: "0.45rem", opacity: 0.85 }}
+							>
+								{updateInfo.notes}
+							</p>
+						)}
 					</div>
 				</div>
 

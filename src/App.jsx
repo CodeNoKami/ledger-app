@@ -56,7 +56,7 @@ const ROUTE_TITLES = {
 };
 
 const HOME_TAB_TITLES = {
-	daily: "Calculations",
+	daily: "2D Entries",
 	compound: "Compound",
 	"3d": "Lottery 3D",
 };
