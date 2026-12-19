@@ -1,46 +1,48 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Fingerprint,
-  FileJson,
-  SlidersHorizontal,
-  Download,
-  Upload,
-  Clock,
-  Cloud,
-  CloudUpload,
-  CloudDownload,
-  LogOut,
+	Fingerprint,
+	FileJson,
+	SlidersHorizontal,
+	Download,
+	Upload,
+	Clock,
+	Cloud,
+	CloudUpload,
+	CloudDownload,
+	LogOut,
+	AlertTriangle,
+	X,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { haptic } from "../../utils/haptics";
 import {
-  BIOMETRIC_GRACE_OPTIONS,
-  getBiometricSetting,
-  saveBiometricSetting,
-  getBiometricGraceMs,
-  saveBiometricGraceMs,
-  promptBiometricUnlock,
+	BIOMETRIC_GRACE_OPTIONS,
+	getBiometricSetting,
+	saveBiometricSetting,
+	getBiometricGraceMs,
+	saveBiometricGraceMs,
+	promptBiometricUnlock,
 } from "../../utils/biometricLock";
 import {
-  exportBackupJsonFile,
-  parseAndValidateBackupJson,
+	exportBackupJsonFile,
+	parseAndValidateBackupJson,
 } from "../../utils/backupLedger";
 import {
-  exportSettingsJsonFile,
-  importSettingsFromFile,
+	exportSettingsJsonFile,
+	importSettingsFromFile,
 } from "../../utils/settingsBackup";
 import {
-  uploadLatestBackupToDrive,
-  downloadLatestBackupFromDrive,
-  uploadLatestSettingsToDrive,
-  downloadLatestSettingsFromDrive,
+	uploadLatestBackupToDrive,
+	downloadLatestBackupFromDrive,
+	uploadLatestSettingsToDrive,
+	downloadLatestSettingsFromDrive,
 } from "../../utils/googleDriveSync";
 import {
-  getCustomers,
-  getEntries,
-  get3dEntries,
-  restoreLedgerData,
+	getCustomers,
+	getEntries,
+	get3dEntries,
+	restoreLedgerData,
 } from "../../db/ledgerDb";
 import ExportOptionsModal from "./ExportOptionsModal";
 import IosSegmentedSlider from "../IosSegmentedSlider";
@@ -50,815 +52,1043 @@ const DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
 
 function getStoredDriveSyncAt() {
-  try {
-    return localStorage.getItem(DRIVE_LAST_SYNC_KEY) || null;
-  } catch {
-    return null;
-  }
+	try {
+		return localStorage.getItem(DRIVE_LAST_SYNC_KEY) || null;
+	} catch {
+		return null;
+	}
 }
 
 function saveStoredDriveSyncAt(iso) {
-  try {
-    if (iso) {
-      localStorage.setItem(DRIVE_LAST_SYNC_KEY, iso);
-    }
-  } catch {
-    // ignore storage errors
-  }
+	try {
+		if (iso) {
+			localStorage.setItem(DRIVE_LAST_SYNC_KEY, iso);
+		}
+	} catch {
+		// ignore storage errors
+	}
 }
 
 async function readStoredDriveAccount() {
-  try {
-    const { value } = await Preferences.get({ key: DRIVE_TOKEN_KEY });
-    if (value) {
-      const parsed = JSON.parse(value);
-      if (parsed?.accessToken) {
-        return { connected: true, email: parsed.email || null };
-      }
-    }
-  } catch {
-    // fallback to localStorage
-  }
+	try {
+		const { value } = await Preferences.get({ key: DRIVE_TOKEN_KEY });
+		if (value) {
+			const parsed = JSON.parse(value);
+			if (parsed?.accessToken) {
+				return { connected: true, email: parsed.email || null };
+			}
+		}
+	} catch {
+		// fallback to localStorage
+	}
 
-  try {
-    const raw = localStorage.getItem(DRIVE_TOKEN_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.accessToken) {
-        return { connected: true, email: parsed.email || null };
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
+	try {
+		const raw = localStorage.getItem(DRIVE_TOKEN_KEY);
+		if (raw) {
+			const parsed = JSON.parse(raw);
+			if (parsed?.accessToken) {
+				return { connected: true, email: parsed.email || null };
+			}
+		}
+	} catch {
+		// ignore storage errors
+	}
 
-  return { connected: false, email: null };
+	return { connected: false, email: null };
 }
 
 export default function BackupSecuritySection({
-  customersCount = 0,
-  entriesCount = 0,
-  entries3dCount = 0,
-  driveAccessToken = "",
-  driveEmail = "",
-  getDriveAccessToken,
-  signInGoogleDrive,
-  clearDriveAccessToken,
-  onRestoreComplete,
-  onToast,
+	customersCount = 0,
+	entriesCount = 0,
+	entries3dCount = 0,
+	driveAccessToken = "",
+	driveEmail = "",
+	getDriveAccessToken,
+	signInGoogleDrive,
+	clearDriveAccessToken,
+	onRestoreComplete,
+	onToast,
 }) {
-  const fileInputRef = useRef(null);
-  const settingsFileInputRef = useRef(null);
-  const [biometricEnabled, setBiometricEnabled] = useState(() =>
-    getBiometricSetting(),
-  );
-  const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
-  const [busyBackup, setBusyBackup] = useState(false);
-  const [lastDriveSyncAt, setLastDriveSyncAt] = useState(() =>
-    getStoredDriveSyncAt(),
-  );
-  const [driveAccount, setDriveAccount] = useState(() => ({
-    connected: Boolean(driveAccessToken),
-    email: driveEmail || null,
-  }));
-  const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [exportModalKey, setExportModalKey] = useState(0);
-  const [latestEntriesForModal, setLatestEntriesForModal] = useState([]);
-  const [latest3dEntriesForModal, setLatest3dEntriesForModal] = useState([]);
+	const fileInputRef = useRef(null);
+	const settingsFileInputRef = useRef(null);
+	const pendingForcePushRef = useRef(null);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const stored = await readStoredDriveAccount();
-      if (!active) return;
-      if (driveAccessToken || stored.connected) {
-        setDriveAccount({
-          connected: true,
-          email: driveEmail || stored.email || null,
-        });
-      } else if (driveEmail) {
-        setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [driveAccessToken, driveEmail]);
+	const [biometricEnabled, setBiometricEnabled] = useState(() =>
+		getBiometricSetting(),
+	);
+	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
+	const [busyBackup, setBusyBackup] = useState(false);
+	const [lastDriveSyncAt, setLastDriveSyncAt] = useState(() =>
+		getStoredDriveSyncAt(),
+	);
+	const [driveAccount, setDriveAccount] = useState(() => ({
+		connected: Boolean(driveAccessToken),
+		email: driveEmail || null,
+	}));
+	const [exportModalOpen, setExportModalOpen] = useState(false);
+	const [exportModalKey, setExportModalKey] = useState(0);
+	const [latestEntriesForModal, setLatestEntriesForModal] = useState([]);
+	const [latest3dEntriesForModal, setLatest3dEntriesForModal] = useState([]);
+	const [conflictModal, setConflictModal] = useState(null);
 
-  const resolveDriveToken = async ({ interactive = true } = {}) => {
-    const rawResult =
-      typeof getDriveAccessToken === "function"
-        ? await getDriveAccessToken({ interactive })
-        : driveAccessToken;
+	useEffect(() => {
+		let active = true;
+		(async () => {
+			const stored = await readStoredDriveAccount();
+			if (!active) return;
+			if (driveAccessToken || stored.connected) {
+				setDriveAccount({
+					connected: true,
+					email: driveEmail || stored.email || null,
+				});
+			} else if (driveEmail) {
+				setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
+			}
+		})();
+		return () => {
+			active = false;
+		};
+	}, [driveAccessToken, driveEmail]);
 
-    const token =
-      typeof rawResult === "string"
-        ? rawResult.trim()
-        : String(rawResult?.accessToken || "").trim();
+	const resolveDriveToken = async ({ interactive = true } = {}) => {
+		const rawResult =
+			typeof getDriveAccessToken === "function"
+				? await getDriveAccessToken({ interactive })
+				: driveAccessToken;
 
-    if (!token) {
-      throw new Error("Sign in with Google Drive first to sync");
-    }
+		const token =
+			typeof rawResult === "string"
+				? rawResult.trim()
+				: String(rawResult?.accessToken || "").trim();
 
-    const nextEmail =
-      (typeof rawResult === "object" && rawResult?.email) || driveEmail || null;
-    setDriveAccount((prev) => ({
-      connected: true,
-      email: nextEmail || prev.email,
-    }));
-    return token;
-  };
+		if (!token) {
+			throw new Error("Sign in with Google Drive first to sync");
+		}
 
-  const handleSignInDrive = async () => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      await haptic("light");
-      if (typeof signInGoogleDrive === "function") {
-        const res = await signInGoogleDrive({ interactive: true });
-        const email = res?.email || driveEmail || null;
-        setDriveAccount({ connected: true, email });
-      } else {
-        await resolveDriveToken({ interactive: true });
-      }
-      await haptic("success");
-      onToast?.("Connected to Google Drive");
-    } catch (error) {
-      console.error("Drive sign-in error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Google Drive sign-in failed");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+		const nextEmail =
+			(typeof rawResult === "object" && rawResult?.email) ||
+			driveEmail ||
+			null;
+		setDriveAccount((prev) => ({
+			connected: true,
+			email: nextEmail || prev.email,
+		}));
+		return token;
+	};
 
-  const handleSignOutDrive = async () => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      await haptic("light");
-      if (typeof clearDriveAccessToken === "function") {
-        await clearDriveAccessToken();
-      } else {
-        try {
-          await Preferences.remove({ key: DRIVE_TOKEN_KEY });
-        } catch {
-          // ignore storage errors
-        }
-        try {
-          localStorage.removeItem(DRIVE_TOKEN_KEY);
-        } catch {
-          // ignore storage errors
-        }
-      }
-      setDriveAccount({ connected: false, email: null });
-      await haptic("success");
-      onToast?.("Signed out of Google Drive");
-    } catch (error) {
-      console.error("Drive sign-out error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Google Drive sign-out failed");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+	const handleSignInDrive = async () => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			if (typeof signInGoogleDrive === "function") {
+				const res = await signInGoogleDrive({ interactive: true });
+				const email = res?.email || driveEmail || null;
+				setDriveAccount({ connected: true, email });
+			} else {
+				await resolveDriveToken({ interactive: true });
+			}
+			await haptic("success");
+			onToast?.("Connected to Google Drive");
+		} catch (error) {
+			console.error("Drive sign-in error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive sign-in failed");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-  const handleBiometricToggle = async (e) => {
-    const next = e.target.checked;
-    await haptic("light");
+	const handleSignOutDrive = async () => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			if (typeof clearDriveAccessToken === "function") {
+				await clearDriveAccessToken();
+			} else {
+				try {
+					await Preferences.remove({ key: DRIVE_TOKEN_KEY });
+				} catch {
+					// ignore storage errors
+				}
+				try {
+					localStorage.removeItem(DRIVE_TOKEN_KEY);
+				} catch {
+					// ignore storage errors
+				}
+			}
+			setDriveAccount({ connected: false, email: null });
+			await haptic("success");
+			onToast?.("Signed out of Google Drive");
+		} catch (error) {
+			console.error("Drive sign-out error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive sign-out failed");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-    if (next) {
-      const res = await promptBiometricUnlock({
-        reason: "Confirm biometric authentication to enable App Lock",
-        title: "Enable Biometric Lock",
-        subtitle: "Verify your fingerprint or face ID",
-      });
-      if (!res.unlocked) {
-        await haptic("error");
-        onToast?.("Biometric verification failed");
-        return;
-      }
-    }
+	const handleBiometricToggle = async (e) => {
+		const next = e.target.checked;
+		await haptic("light");
 
-    setBiometricEnabled(next);
-    saveBiometricSetting(next);
-    onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
-  };
+		if (next) {
+			const res = await promptBiometricUnlock({
+				reason: "Confirm biometric authentication to enable App Lock",
+				title: "Enable Biometric Lock",
+				subtitle: "Verify your fingerprint or face ID",
+			});
+			if (!res.unlocked) {
+				await haptic("error");
+				onToast?.("Biometric verification failed");
+				return;
+			}
+		}
 
-  const handleSelectGrace = async (nextMs) => {
-    if (nextMs === graceMs) return;
-    setGraceMs(nextMs);
-    saveBiometricGraceMs(nextMs);
-    await haptic("light");
-    const matched = BIOMETRIC_GRACE_OPTIONS.find((opt) => opt.value === nextMs);
-    onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
-  };
+		setBiometricEnabled(next);
+		saveBiometricSetting(next);
+		onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
+	};
 
-  const handleOpenExportModal = async () => {
-    if (busyBackup) return;
-    await haptic("light");
-    try {
-      const [currentEntries, current3dEntries] = await Promise.all([
-        getEntries(),
-        get3dEntries(),
-      ]);
-      setLatestEntriesForModal(
-        Array.isArray(currentEntries) ? currentEntries : [],
-      );
-      setLatest3dEntriesForModal(
-        Array.isArray(current3dEntries) ? current3dEntries : [],
-      );
-    } catch (error) {
-      console.error("Failed to load entries for export modal:", error);
-      setLatestEntriesForModal([]);
-      setLatest3dEntriesForModal([]);
-    }
-    setExportModalKey((k) => k + 1);
-    setExportModalOpen(true);
-  };
+	const handleSelectGrace = async (nextMs) => {
+		if (nextMs === graceMs) return;
+		setGraceMs(nextMs);
+		saveBiometricGraceMs(nextMs);
+		await haptic("light");
+		const matched = BIOMETRIC_GRACE_OPTIONS.find(
+			(opt) => opt.value === nextMs,
+		);
+		onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
+	};
 
-  const handleConfirmExport = async (exportConfig) => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      const [latestCustomers, latestEntries, latest3dEntries] =
-        await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
-      const { fileName } = await exportBackupJsonFile({
-        customers: latestCustomers,
-        entries: latestEntries,
-        entries3d: latest3dEntries,
-        ...exportConfig,
-      });
-      setExportModalOpen(false);
-      onToast?.(`Exported ${fileName}`);
-    } catch (error) {
-      const msg = String(error?.message || "").toLowerCase();
-      if (msg.includes("cancel") || msg.includes("dismiss")) {
-        setExportModalOpen(false);
-        onToast?.("Export cancelled");
-      } else {
-        console.error("Backup export error:", error);
-        await haptic("error");
-        onToast?.("Export failed");
-      }
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+	const handleOpenExportModal = async () => {
+		if (busyBackup) return;
+		await haptic("light");
+		try {
+			const [currentEntries, current3dEntries] = await Promise.all([
+				getEntries(),
+				get3dEntries(),
+			]);
+			setLatestEntriesForModal(
+				Array.isArray(currentEntries) ? currentEntries : [],
+			);
+			setLatest3dEntriesForModal(
+				Array.isArray(current3dEntries) ? current3dEntries : [],
+			);
+		} catch (error) {
+			console.error("Failed to load entries for export modal:", error);
+			setLatestEntriesForModal([]);
+			setLatest3dEntriesForModal([]);
+		}
+		setExportModalKey((k) => k + 1);
+		setExportModalOpen(true);
+	};
 
-  const handlePickBackupFile = async () => {
-    if (busyBackup) return;
-    await haptic("light");
-    fileInputRef.current?.click();
-  };
+	const handleConfirmExport = async (exportConfig) => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			const [latestCustomers, latestEntries, latest3dEntries] =
+				await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
+			const { fileName } = await exportBackupJsonFile({
+				customers: latestCustomers,
+				entries: latestEntries,
+				entries3d: latest3dEntries,
+				...exportConfig,
+			});
+			setExportModalOpen(false);
+			onToast?.(`Exported ${fileName}`);
+		} catch (error) {
+			const msg = String(error?.message || "").toLowerCase();
+			if (msg.includes("cancel") || msg.includes("dismiss")) {
+				setExportModalOpen(false);
+				onToast?.("Export cancelled");
+			} else {
+				console.error("Backup export error:", error);
+				await haptic("error");
+				onToast?.("Export failed");
+			}
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-  const handleImportFileChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || busyBackup) return;
+	const handlePickBackupFile = async () => {
+		if (busyBackup) return;
+		await haptic("light");
+		fileInputRef.current?.click();
+	};
 
-    setBusyBackup(true);
-    try {
-      const text = await file.text();
-      const parsed = await parseAndValidateBackupJson(text);
-      const restored = await restoreLedgerData({
-        customers: parsed.customers,
-        entries: parsed.entries,
-        entries3d: parsed.entries3d,
-        hasCustomers: parsed.hasCustomers,
-        hasEntries: parsed.hasEntries,
-        hasEntries3d: parsed.hasEntries3d,
-        mode: "replace",
-      });
-      onRestoreComplete?.(restored);
-      await haptic("success");
+	const handleImportFileChange = async (event) => {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file || busyBackup) return;
 
-      const parts = [];
-      if (parsed.hasCustomers) {
-        parts.push(`${parsed.customers.length} customers`);
-      }
-      if (parsed.hasEntries) {
-        parts.push(`${parsed.entries.length} 2D entries`);
-      }
-      if (parsed.hasEntries3d) {
-        parts.push(`${parsed.entries3d.length} 3D entries`);
-      }
-      onToast?.(`Restored ${parts.join(" & ")}`);
-    } catch (error) {
-      console.error("Backup import error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Invalid backup file");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+		setBusyBackup(true);
+		try {
+			const text = await file.text();
+			const parsed = await parseAndValidateBackupJson(text);
+			const restored = await restoreLedgerData({
+				customers: parsed.customers,
+				entries: parsed.entries,
+				entries3d: parsed.entries3d,
+				hasCustomers: parsed.hasCustomers,
+				hasEntries: parsed.hasEntries,
+				hasEntries3d: parsed.hasEntries3d,
+				mode: "replace",
+			});
+			onRestoreComplete?.(restored);
+			await haptic("success");
 
-  const handleExportSettingsJson = async () => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      await haptic("light");
-      const { fileName } = await exportSettingsJsonFile();
-      await haptic("success");
-      onToast?.(`Exported ${fileName}`);
-    } catch (error) {
-      const msg = String(error?.message || "").toLowerCase();
-      if (msg.includes("cancel") || msg.includes("dismiss")) {
-        onToast?.("Export cancelled");
-      } else {
-        console.error("Settings export error:", error);
-        await haptic("error");
-        onToast?.(error?.message || "Settings export failed");
-      }
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+			const parts = [];
+			if (parsed.hasCustomers) {
+				parts.push(`${parsed.customers.length} customers`);
+			}
+			if (parsed.hasEntries) {
+				parts.push(`${parsed.entries.length} 2D entries`);
+			}
+			if (parsed.hasEntries3d) {
+				parts.push(`${parsed.entries3d.length} 3D entries`);
+			}
+			onToast?.(`Restored ${parts.join(" & ")}`);
+		} catch (error) {
+			console.error("Backup import error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Invalid backup file");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-  const handlePickSettingsFile = async () => {
-    if (busyBackup) return;
-    await haptic("light");
-    settingsFileInputRef.current?.click();
-  };
+	const handleExportSettingsJson = async () => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			const { fileName } = await exportSettingsJsonFile();
+			await haptic("success");
+			onToast?.(`Exported ${fileName}`);
+		} catch (error) {
+			const msg = String(error?.message || "").toLowerCase();
+			if (msg.includes("cancel") || msg.includes("dismiss")) {
+				onToast?.("Export cancelled");
+			} else {
+				console.error("Settings export error:", error);
+				await haptic("error");
+				onToast?.(error?.message || "Settings export failed");
+			}
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-  const handleImportSettingsFileChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || busyBackup) return;
+	const handlePickSettingsFile = async () => {
+		if (busyBackup) return;
+		await haptic("light");
+		settingsFileInputRef.current?.click();
+	};
 
-    setBusyBackup(true);
-    try {
-      const res = await importSettingsFromFile(file);
-      await onRestoreComplete?.({
-        type: "settings",
-        importedKeys: res.importedKeys,
-      });
-      await haptic("success");
-      onToast?.(`Imported ${res.importedKeys.length} settings`);
-    } catch (error) {
-      console.error("Settings import error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Invalid settings file");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+	const handleImportSettingsFileChange = async (event) => {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file || busyBackup) return;
 
-  const handlePushToDrive = async () => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      await haptic("light");
-      const token = await resolveDriveToken({ interactive: true });
-      const [latestCustomers, latestEntries, latest3dEntries] =
-        await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
+		setBusyBackup(true);
+		try {
+			const res = await importSettingsFromFile(file);
+			await onRestoreComplete?.({
+				type: "settings",
+				importedKeys: res.importedKeys,
+			});
+			await haptic("success");
+			onToast?.(`Imported ${res.importedKeys.length} settings`);
+		} catch (error) {
+			console.error("Settings import error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Invalid settings file");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-      const [backupRes, settingsRes] = await Promise.all([
-        uploadLatestBackupToDrive(token, {
-          customers: latestCustomers,
-          entries: latestEntries,
-          entries3d: latest3dEntries,
-        }),
-        uploadLatestSettingsToDrive(token),
-      ]);
+	const executeDrivePush = async (
+		token,
+		dataPayload,
+		forceOverwrite = false,
+	) => {
+		const [backupResult, settingsResult] = await Promise.allSettled([
+			uploadLatestBackupToDrive(token, {
+				...dataPayload,
+				forceOverwrite,
+			}),
+			uploadLatestSettingsToDrive(token),
+		]);
 
-      const syncedAt =
-        backupRes.payload?.exportedAt ||
-        settingsRes.payload?.exportedAt ||
-        new Date().toISOString();
-      saveStoredDriveSyncAt(syncedAt);
-      setLastDriveSyncAt(syncedAt);
-      await haptic("success");
-      onToast?.("Uploaded backup & settings to Google Drive");
-    } catch (error) {
-      console.error("Drive push error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Google Drive upload failed");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+		if (backupResult.status === "rejected") {
+			throw backupResult.reason;
+		}
 
-  const handlePullFromDrive = async () => {
-    if (busyBackup) return;
-    setBusyBackup(true);
-    try {
-      await haptic("light");
-      const token = await resolveDriveToken({ interactive: true });
-      const localStamp = getStoredDriveSyncAt();
+		const backupRes = backupResult.value;
+		if (backupRes?.status === "conflict") {
+			return backupRes;
+		}
 
-      const backupRes = await downloadLatestBackupFromDrive(token, {
-        localExportedAt: localStamp,
-      });
-      const settingsRes = await downloadLatestSettingsFromDrive(token, {
-        localExportedAt: localStamp,
-        preserveBiometric: true,
-      });
+		const settingsRes =
+			settingsResult.status === "fulfilled" ? settingsResult.value : null;
 
-      let appliedAnything = false;
-      let latestStamp = localStamp;
+		const syncedAt =
+			backupRes?.payload?.exportedAt ||
+			backupRes?.exportedAt ||
+			settingsRes?.payload?.exportedAt ||
+			new Date().toISOString();
 
-      if (backupRes.status === "ready") {
-        const restored = await restoreLedgerData({
-          customers: backupRes.parsed.customers,
-          entries: backupRes.parsed.entries,
-          entries3d: backupRes.parsed.entries3d,
-          hasCustomers: backupRes.parsed.hasCustomers,
-          hasEntries: backupRes.parsed.hasEntries,
-          hasEntries3d: backupRes.parsed.hasEntries3d,
-          mode: "replace",
-        });
-        onRestoreComplete?.(restored);
-        appliedAnything = true;
-        if (backupRes.parsed.exportedAt) {
-          latestStamp = backupRes.parsed.exportedAt;
-        }
-      }
+		saveStoredDriveSyncAt(syncedAt);
+		setLastDriveSyncAt(syncedAt);
 
-      if (settingsRes.status === "applied") {
-        await onRestoreComplete?.({
-          type: "settings",
-          importedKeys: settingsRes.importedKeys,
-        });
-        appliedAnything = true;
-        if (settingsRes.exportedAt) {
-          latestStamp = settingsRes.exportedAt;
-        }
-      }
+		return {
+			status: "pushed",
+			syncedAt,
+		};
+	};
 
-      if (latestStamp) {
-        saveStoredDriveSyncAt(latestStamp);
-        setLastDriveSyncAt(latestStamp);
-      }
+	const handlePushToDrive = async () => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			const token = await resolveDriveToken({ interactive: true });
+			const [latestCustomers, latestEntries, latest3dEntries] =
+				await Promise.all([
+					getCustomers({ includeDeleted: true }),
+					getEntries({ includeDeleted: true }),
+					get3dEntries({ includeDeleted: true }),
+				]);
 
-      if (appliedAnything) {
-        await haptic("success");
-        onToast?.("Synced latest snapshot from Google Drive");
-      } else if (
-        backupRes.status === "stale" ||
-        settingsRes.status === "stale"
-      ) {
-        onToast?.("Drive snapshot is older than local data");
-      } else {
-        onToast?.("No Google Drive snapshot found");
-      }
-    } catch (error) {
-      console.error("Drive pull error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Google Drive sync failed");
-    } finally {
-      setBusyBackup(false);
-    }
-  };
+			const dataPayload = {
+				customers: latestCustomers,
+				entries: latestEntries,
+				entries3d: latest3dEntries,
+			};
 
-  return (
-    <>
-      <div className="ios-section-label">Security &amp; Backup</div>
-      <div className="ios-group">
-        {Capacitor.isNativePlatform() && (
-          <div className="ios-group-row">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.65rem",
-                flex: 1,
-              }}
-            >
-              <span
-                className="ios-icon"
-                style={{ backgroundColor: "var(--ios-purple)" }}
-              >
-                <Fingerprint size={16} />
-              </span>
-              <div>
-                <div className="ios-setting-title">Biometric App Lock</div>
-                <div className="ios-setting-desc">
-                  Require fingerprint or PIN authentication on launch
-                </div>
-              </div>
-            </div>
+			const res = await executeDrivePush(token, dataPayload, false);
 
-            <IosSwitch
-              checked={biometricEnabled}
-              onChange={handleBiometricToggle}
-              ariaLabel={"Biometric App Lock"}
-            />
-          </div>
-        )}
+			if (res?.status === "conflict") {
+				pendingForcePushRef.current = { token, dataPayload };
+				setConflictModal({
+					message:
+						res.message ||
+						"Drive ပေါ်မှာ ပိုသစ်တဲ့ backup ရှိနေပါတယ်။ အရင် Pull (merge) လုပ်ပါ၊ သို့မဟုတ် Force Push နဲ့ ထပ်ရေးပါ။",
+					remoteModifiedTime: res.remoteFile?.modifiedTime || null,
+					counts: {
+						customers: latestCustomers.length,
+						entries: latestEntries.length,
+						entries3d: latest3dEntries.length,
+					},
+				});
+				return;
+			}
 
-        {Capacitor.isNativePlatform() && biometricEnabled && (
-          <div className="ios-group-row ios-group-row--col">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.65rem",
-              }}
-            >
-              <span
-                className="ios-icon"
-                style={{ backgroundColor: "var(--ios-green)" }}
-              >
-                <Clock size={16} />
-              </span>
-              <div>
-                <div className="ios-setting-title">Lock After Background</div>
-                <div className="ios-setting-desc">
-                  Grace period before requiring unlock when returning
-                </div>
-              </div>
-            </div>
+			await haptic("success");
+			onToast?.("Uploaded backup & settings to Google Drive");
+		} catch (error) {
+			console.error("Drive push error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive upload failed");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-            <IosSegmentedSlider
-              ariaLabel="Biometric Lock Grace Period"
-              options={BIOMETRIC_GRACE_OPTIONS}
-              value={graceMs}
-              onChange={handleSelectGrace}
-            />
-          </div>
-        )}
+	const handleCancelForcePush = () => {
+		pendingForcePushRef.current = null;
+		setConflictModal(null);
+		onToast?.("Push cancelled — pull first to merge changes");
+	};
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-blue)" }}
-            >
-              <FileJson size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Export JSON Backup</div>
-              <div className="ios-setting-desc tabular">
-                Save {customersCount} customers, {entriesCount} 2D &amp;{" "}
-                {entries3dCount} 3D entries as JSON
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn ios-pill-btn--tint"
-            disabled={busyBackup}
-            onClick={handleOpenExportModal}
-          >
-            <Download size={14} />
-            <span>Export</span>
-          </button>
-        </div>
+	const handleConfirmForcePush = async () => {
+		if (busyBackup || !pendingForcePushRef.current) return;
+		const { token, dataPayload } = pendingForcePushRef.current;
+		pendingForcePushRef.current = null;
+		setConflictModal(null);
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			const res = await executeDrivePush(token, dataPayload, true);
+			if (res?.status === "conflict") {
+				throw new Error("Force push was blocked by a Drive conflict");
+			}
+			await haptic("success");
+			onToast?.("Force pushed backup & settings to Google Drive");
+		} catch (error) {
+			console.error("Drive force push error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive force push failed");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-teal)" }}
-            >
-              <Upload size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Import JSON Backup</div>
-              <div className="ios-setting-desc">
-                Restore customers, 2D &amp; 3D entries from a JSON backup file
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn"
-            disabled={busyBackup}
-            onClick={handlePickBackupFile}
-          >
-            <Upload size={14} />
-            <span>Import</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            style={{ display: "none" }}
-            onChange={handleImportFileChange}
-          />
-        </div>
+	const handlePullFromDrive = async () => {
+		if (busyBackup) return;
+		setBusyBackup(true);
+		try {
+			await haptic("light");
+			const token = await resolveDriveToken({ interactive: true });
+			const localStamp = getStoredDriveSyncAt();
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-indigo)" }}
-            >
-              <SlidersHorizontal size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Export Settings</div>
-              <div className="ios-setting-desc">
-                Save theme, accent, holidays, week marker &amp; lock prefs as
-                settings.json
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn ios-pill-btn--tint"
-            disabled={busyBackup}
-            onClick={handleExportSettingsJson}
-          >
-            <Download size={14} />
-            <span>Export</span>
-          </button>
-        </div>
+			const backupRes = await downloadLatestBackupFromDrive(token, {
+				localExportedAt: localStamp,
+				mode: "merge",
+			});
+			const settingsRes = await downloadLatestSettingsFromDrive(token, {
+				localExportedAt: localStamp,
+				preserveBiometric: true,
+			});
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-orange)" }}
-            >
-              <SlidersHorizontal size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Import Settings</div>
-              <div className="ios-setting-desc">
-                Restore app settings from a settings.json file
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn"
-            disabled={busyBackup}
-            onClick={handlePickSettingsFile}
-          >
-            <Upload size={14} />
-            <span>Import</span>
-          </button>
-          <input
-            ref={settingsFileInputRef}
-            type="file"
-            accept=".json,application/json,text/plain"
-            style={{ display: "none" }}
-            onChange={handleImportSettingsFileChange}
-          />
-        </div>
+			let appliedAnything = false;
+			let latestStamp = localStamp;
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{
-                backgroundColor: driveAccount.connected
-                  ? "var(--ios-green)"
-                  : "var(--ios-pink)",
-              }}
-            >
-              <Cloud size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Google Drive Account</div>
-              <div className="ios-setting-desc">
-                {driveAccount.connected
-                  ? driveAccount.email
-                    ? `Connected · ${driveAccount.email}`
-                    : "Connected · appDataFolder ready"
-                  : "Not signed in · Connect for 4–5 device sync"}
-              </div>
-            </div>
-          </div>
-          {driveAccount.connected ? (
-            <button
-              type="button"
-              className="ios-pill-btn"
-              disabled={busyBackup}
-              onClick={handleSignOutDrive}
-            >
-              <LogOut size={14} />
-              <span>Sign Out</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="ios-pill-btn ios-pill-btn--tint"
-              disabled={busyBackup}
-              onClick={handleSignInDrive}
-            >
-              <Cloud size={14} />
-              <span>Sign In</span>
-            </button>
-          )}
-        </div>
+			if (backupRes.status === "ready") {
+				const restored = await restoreLedgerData({
+					customers: backupRes.parsed.customers,
+					entries: backupRes.parsed.entries,
+					entries3d: backupRes.parsed.entries3d,
+					hasCustomers: backupRes.parsed.hasCustomers,
+					hasEntries: backupRes.parsed.hasEntries,
+					hasEntries3d: backupRes.parsed.hasEntries3d,
+					mode: "merge",
+				});
+				onRestoreComplete?.(restored);
+				appliedAnything = true;
+				if (backupRes.parsed.exportedAt) {
+					latestStamp = backupRes.parsed.exportedAt;
+				}
+			}
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-indigo)" }}
-            >
-              <CloudUpload size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Push to Google Drive</div>
-              <div className="ios-setting-desc tabular">
-                {lastDriveSyncAt
-                  ? `Last synced: ${new Date(lastDriveSyncAt).toLocaleString()}`
-                  : "Upload latest backup & settings to appDataFolder"}
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn ios-pill-btn--tint"
-            disabled={busyBackup}
-            onClick={handlePushToDrive}
-          >
-            <CloudUpload size={14} />
-            <span>Push</span>
-          </button>
-        </div>
+			if (settingsRes.status === "applied") {
+				await onRestoreComplete?.({
+					type: "settings",
+					importedKeys: settingsRes.importedKeys,
+				});
+				appliedAnything = true;
+				if (settingsRes.exportedAt) {
+					latestStamp = settingsRes.exportedAt;
+				}
+			}
 
-        <div className="ios-group-row">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.65rem",
-              flex: 1,
-            }}
-          >
-            <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-green)" }}
-            >
-              <CloudDownload size={16} />
-            </span>
-            <div>
-              <div className="ios-setting-title">Pull from Google Drive</div>
-              <div className="ios-setting-desc">
-                Sync newer backup &amp; settings (keeps local lock)
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ios-pill-btn"
-            disabled={busyBackup}
-            onClick={handlePullFromDrive}
-          >
-            <CloudDownload size={14} />
-            <span>Pull</span>
-          </button>
-        </div>
-      </div>
+			if (latestStamp) {
+				saveStoredDriveSyncAt(latestStamp);
+				setLastDriveSyncAt(latestStamp);
+			}
 
-      <ExportOptionsModal
-        open={exportModalOpen}
-        modalKey={exportModalKey}
-        customersCount={customersCount}
-        entries={latestEntriesForModal}
-        entries3d={latest3dEntriesForModal}
-        submitting={busyBackup}
-        onClose={() => setExportModalOpen(false)}
-        onDone={handleConfirmExport}
-      />
-    </>
-  );
+			if (appliedAnything) {
+				await haptic("success");
+				onToast?.("Merged latest snapshot from Google Drive");
+			} else if (
+				backupRes.status === "stale" ||
+				settingsRes.status === "stale"
+			) {
+				onToast?.("Drive snapshot is older than local data");
+			} else {
+				onToast?.("No Google Drive snapshot found");
+			}
+		} catch (error) {
+			console.error("Drive pull error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive sync failed");
+		} finally {
+			setBusyBackup(false);
+		}
+	};
+
+	return (
+		<>
+			<div className="ios-section-label">Security &amp; Backup</div>
+			<div className="ios-group">
+				{Capacitor.isNativePlatform() && (
+					<div className="ios-group-row">
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "0.65rem",
+								flex: 1,
+							}}
+						>
+							<span
+								className="ios-icon"
+								style={{ backgroundColor: "var(--ios-purple)" }}
+							>
+								<Fingerprint size={16} />
+							</span>
+							<div>
+								<div className="ios-setting-title">
+									Biometric App Lock
+								</div>
+								<div className="ios-setting-desc">
+									Require fingerprint or PIN authentication on launch
+								</div>
+							</div>
+						</div>
+
+						<IosSwitch
+							checked={biometricEnabled}
+							onChange={handleBiometricToggle}
+							ariaLabel={"Biometric App Lock"}
+						/>
+					</div>
+				)}
+
+				{Capacitor.isNativePlatform() && biometricEnabled && (
+					<div className="ios-group-row ios-group-row--col">
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "0.65rem",
+							}}
+						>
+							<span
+								className="ios-icon"
+								style={{ backgroundColor: "var(--ios-green)" }}
+							>
+								<Clock size={16} />
+							</span>
+							<div>
+								<div className="ios-setting-title">
+									Lock After Background
+								</div>
+								<div className="ios-setting-desc">
+									Grace period before requiring unlock when returning
+								</div>
+							</div>
+						</div>
+
+						<IosSegmentedSlider
+							ariaLabel="Biometric Lock Grace Period"
+							options={BIOMETRIC_GRACE_OPTIONS}
+							value={graceMs}
+							onChange={handleSelectGrace}
+						/>
+					</div>
+				)}
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-blue)" }}
+						>
+							<FileJson size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">Export JSON Backup</div>
+							<div className="ios-setting-desc tabular">
+								Save {customersCount} customers, {entriesCount} 2D &amp;{" "}
+								{entries3dCount} 3D entries as JSON
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn ios-pill-btn--tint"
+						disabled={busyBackup}
+						onClick={handleOpenExportModal}
+					>
+						<Download size={14} />
+						<span>Export</span>
+					</button>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-teal)" }}
+						>
+							<Upload size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">Import JSON Backup</div>
+							<div className="ios-setting-desc">
+								Restore customers, 2D &amp; 3D entries from a JSON
+								backup file
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn"
+						disabled={busyBackup}
+						onClick={handlePickBackupFile}
+					>
+						<Upload size={14} />
+						<span>Import</span>
+					</button>
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept="application/json,.json"
+						style={{ display: "none" }}
+						onChange={handleImportFileChange}
+					/>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-indigo)" }}
+						>
+							<SlidersHorizontal size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">Export Settings</div>
+							<div className="ios-setting-desc">
+								Save theme, accent, holidays, week marker &amp; lock
+								prefs as settings.json
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn ios-pill-btn--tint"
+						disabled={busyBackup}
+						onClick={handleExportSettingsJson}
+					>
+						<Download size={14} />
+						<span>Export</span>
+					</button>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-orange)" }}
+						>
+							<SlidersHorizontal size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">Import Settings</div>
+							<div className="ios-setting-desc">
+								Restore app settings from a settings.json file
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn"
+						disabled={busyBackup}
+						onClick={handlePickSettingsFile}
+					>
+						<Upload size={14} />
+						<span>Import</span>
+					</button>
+					<input
+						ref={settingsFileInputRef}
+						type="file"
+						accept=".json,application/json,text/plain"
+						style={{ display: "none" }}
+						onChange={handleImportSettingsFileChange}
+					/>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{
+								backgroundColor: driveAccount.connected
+									? "var(--ios-green)"
+									: "var(--ios-pink)",
+							}}
+						>
+							<Cloud size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">
+								Google Drive Account
+							</div>
+							<div className="ios-setting-desc">
+								{driveAccount.connected
+									? driveAccount.email
+										? `Connected · ${driveAccount.email}`
+										: "Connected · appDataFolder ready"
+									: "Not signed in · Connect for 4–5 device sync"}
+							</div>
+						</div>
+					</div>
+					{driveAccount.connected ? (
+						<button
+							type="button"
+							className="ios-pill-btn"
+							disabled={busyBackup}
+							onClick={handleSignOutDrive}
+						>
+							<LogOut size={14} />
+							<span>Sign Out</span>
+						</button>
+					) : (
+						<button
+							type="button"
+							className="ios-pill-btn ios-pill-btn--tint"
+							disabled={busyBackup}
+							onClick={handleSignInDrive}
+						>
+							<Cloud size={14} />
+							<span>Sign In</span>
+						</button>
+					)}
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-indigo)" }}
+						>
+							<CloudUpload size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">
+								Push to Google Drive
+							</div>
+							<div className="ios-setting-desc tabular">
+								{lastDriveSyncAt
+									? `Last synced: ${new Date(
+											lastDriveSyncAt,
+									  ).toLocaleString()}`
+									: "Upload latest backup & settings to appDataFolder"}
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn ios-pill-btn--tint"
+						disabled={busyBackup}
+						onClick={handlePushToDrive}
+					>
+						<CloudUpload size={14} />
+						<span>Push</span>
+					</button>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-green)" }}
+						>
+							<CloudDownload size={16} />
+						</span>
+						<div>
+							<div className="ios-setting-title">
+								Pull from Google Drive
+							</div>
+							<div className="ios-setting-desc">
+								Merge newer backup &amp; settings (keeps local lock)
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn"
+						disabled={busyBackup}
+						onClick={handlePullFromDrive}
+					>
+						<CloudDownload size={14} />
+						<span>Pull</span>
+					</button>
+				</div>
+			</div>
+
+			{conflictModal && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="drive-conflict-title"
+					style={{
+						position: "fixed",
+						inset: 0,
+						zIndex: 9999,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						padding: "1rem",
+						backgroundColor: "rgba(0, 0, 0, 0.62)",
+						backdropFilter: "blur(12px)",
+					}}
+				>
+					<div
+						className="ios-group"
+						style={{
+							width: "100%",
+							maxWidth: "24rem",
+							padding: "1.15rem",
+							borderRadius: "1.1rem",
+							border: "1px solid rgba(255, 255, 255, 0.14)",
+							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
+						}}
+					>
+						<div
+							style={{
+								display: "flex",
+								alignItems: "flex-start",
+								justifyContent: "space-between",
+								gap: "0.75rem",
+							}}
+						>
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "0.6rem",
+								}}
+							>
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-orange)" }}
+								>
+									<AlertTriangle size={16} />
+								</span>
+								<div>
+									<div
+										id="drive-conflict-title"
+										className="ios-setting-title"
+									>
+										Drive Sync Conflict
+									</div>
+									<div className="ios-setting-desc tabular">
+										{conflictModal.remoteModifiedTime
+											? `Remote: ${new Date(
+													conflictModal.remoteModifiedTime,
+											  ).toLocaleString()}`
+											: "Newer backup detected on Drive"}
+									</div>
+								</div>
+							</div>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								onClick={handleCancelForcePush}
+								aria-label="Close conflict dialog"
+							>
+								<X size={14} />
+							</button>
+						</div>
+
+						<p
+							className="ios-setting-desc"
+							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
+						>
+							{conflictModal.message}
+						</p>
+
+						<div
+							className="ios-setting-desc tabular"
+							style={{ marginTop: "0.5rem", opacity: 0.85 }}
+						>
+							Local snapshot: {conflictModal.counts.customers} customers,{" "}
+							{conflictModal.counts.entries} 2D &amp;{" "}
+							{conflictModal.counts.entries3d} 3D records.
+						</div>
+
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "flex-end",
+								gap: "0.6rem",
+								marginTop: "1.1rem",
+							}}
+						>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handleCancelForcePush}
+							>
+								Cancel
+							</button>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								style={{
+									backgroundColor: "var(--ios-orange)",
+									color: "#fff",
+								}}
+								disabled={busyBackup}
+								onClick={handleConfirmForcePush}
+							>
+								<CloudUpload size={14} />
+								<span>Force Push</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			<ExportOptionsModal
+				open={exportModalOpen}
+				modalKey={exportModalKey}
+				customersCount={customersCount}
+				entries={latestEntriesForModal}
+				entries3d={latest3dEntriesForModal}
+				submitting={busyBackup}
+				onClose={() => setExportModalOpen(false)}
+				onDone={handleConfirmExport}
+			/>
+		</>
+	);
 }

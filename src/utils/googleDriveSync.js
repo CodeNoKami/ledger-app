@@ -1,242 +1,483 @@
 import {
-  createLedgerBackupPayload,
-  parseAndValidateBackupJson,
-} from "./backupLedger";
+	getCustomers,
+	getEntries,
+	get3dEntries,
+	loadPrefs,
+	savePrefs,
+	restoreLedgerData,
+} from "../db/ledgerDb";
 import {
-  exportSettingsPayload,
-  importSettingsFromObject,
-  BIOMETRIC_STORAGE_KEY,
-  BIOMETRIC_GRACE_STORAGE_KEY,
-} from "./settingsBackup";
+	signInGoogleDrive,
+	getDriveAccessToken,
+	signOutGoogleDrive,
+	getStoredGoogleAccount,
+} from "./googleAuthDrive";
 
 const DRIVE_API_BASE = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD_BASE = "https://www.googleapis.com/upload/drive/v3";
+const BACKUP_FILE_NAME = "ledger_backup_v1.json";
+const SETTINGS_FILE_NAME = "ledger_settings_v1.json";
+const SYNC_META_KEY = "ledger_drive_sync_meta_v1";
 
-export const DRIVE_SNAPSHOT_FILES = {
-  backup: "ledger-backup-latest.json",
-  settings: "ledger-settings-latest.json",
-};
-
-const DEVICE_LOCAL_SETTINGS_KEYS = new Set([
-  BIOMETRIC_STORAGE_KEY,
-  BIOMETRIC_GRACE_STORAGE_KEY,
-]);
-
-function assertAccessToken(accessToken) {
-  if (typeof accessToken !== "string" || !accessToken.trim()) {
-    throw new Error("Missing Google Drive OAuth access token");
-  }
-  return accessToken.trim();
+function readSyncMeta() {
+	try {
+		const raw = localStorage.getItem(SYNC_META_KEY);
+		return raw ? JSON.parse(raw) : null;
+	} catch {
+		return null;
+	}
 }
 
-function buildMultipartBody(metadata, jsonText) {
-  const boundary = `ledger_boundary_${Date.now().toString(16)}`;
-  const body = [
-    `--${boundary}\r\n`,
-    "Content-Type: application/json; charset=UTF-8\r\n\r\n",
-    `${JSON.stringify(metadata)}\r\n`,
-    `--${boundary}\r\n`,
-    "Content-Type: application/json; charset=UTF-8\r\n\r\n",
-    `${jsonText}\r\n`,
-    `--${boundary}--\r\n`,
-  ].join("");
-
-  return {
-    body,
-    contentType: `multipart/related; boundary=${boundary}`,
-  };
+function writeSyncMeta(meta) {
+	try {
+		localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+	} catch (error) {
+		console.error("Failed to save sync meta:", error);
+	}
 }
 
-async function driveRequest(url, accessToken, init = {}) {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      ...(init.headers || {}),
-    },
-  });
-
-  if (!res.ok) {
-    const errorText = await res.text().catch(() => "");
-    const err = new Error(
-      `Google Drive API error (${res.status}): ${errorText || res.statusText}`,
-    );
-    err.status = res.status;
-    throw err;
-  }
-
-  return res;
+async function computeSha256Hex(text) {
+	if (typeof crypto !== "undefined" && crypto.subtle) {
+		const bytes = new TextEncoder().encode(text);
+		const digest = await crypto.subtle.digest("SHA-256", bytes);
+		return Array.from(new Uint8Array(digest))
+			.map((b) => b.toString(16).padStart(2, "0"))
+			.join("");
+	}
+	return "";
 }
 
-export async function findAppDataFile(accessToken, fileName) {
-  const token = assertAccessToken(accessToken);
-  const escapedName = String(fileName).replace(/'/g, "\\'");
-  const query = encodeURIComponent(
-    `name = '${escapedName}' and trashed = false`,
-  );
-  const fields = encodeURIComponent("files(id,name,modifiedTime,size)");
-  const url = `${DRIVE_API_BASE}/files?spaces=appDataFolder&q=${query}&fields=${fields}&pageSize=1`;
-
-  const res = await driveRequest(url, token);
-  const data = await res.json();
-  return Array.isArray(data.files) && data.files.length > 0
-    ? data.files[0]
-    : null;
+function countDeleted(items = []) {
+	return items.filter((item) => Boolean(item?.deletedAt ?? item?.deleted_at))
+		.length;
 }
 
-export async function upsertAppDataJson(accessToken, fileName, payload) {
-  const token = assertAccessToken(accessToken);
-  const jsonText = JSON.stringify(payload, null, 2);
-  const existing = await findAppDataFile(token, fileName);
-
-  const metadata = existing
-    ? { name: fileName }
-    : { name: fileName, parents: ["appDataFolder"] };
-
-  const { body, contentType } = buildMultipartBody(metadata, jsonText);
-  const endpoint = existing
-    ? `${DRIVE_UPLOAD_BASE}/files/${encodeURIComponent(existing.id)}?uploadType=multipart&fields=id,name,modifiedTime`
-    : `${DRIVE_UPLOAD_BASE}/files?uploadType=multipart&fields=id,name,modifiedTime`;
-
-  const res = await driveRequest(endpoint, token, {
-    method: existing ? "PATCH" : "POST",
-    headers: { "Content-Type": contentType },
-    body,
-  });
-
-  const file = await res.json();
-  return { file, action: existing ? "updated" : "created" };
+async function resolveToken(tokenOverride) {
+	if (typeof tokenOverride === "string" && tokenOverride.trim()) {
+		return tokenOverride.trim();
+	}
+	return getDriveAccessToken({ interactive: true });
 }
 
-export async function downloadAppDataJson(accessToken, fileName) {
-  const token = assertAccessToken(accessToken);
-  const file = await findAppDataFile(token, fileName);
-  if (!file) {
-    return null;
-  }
+async function driveRequest(url, token, options = {}) {
+	const res = await fetch(url, {
+		...options,
+		headers: {
+			Authorization: `Bearer ${token}`,
+			...(options.headers || {}),
+		},
+	});
 
-  const url = `${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}?alt=media`;
-  const res = await driveRequest(url, token);
-  const rawText = await res.text();
-  const parsed = JSON.parse(rawText);
+	if (!res.ok) {
+		const errText = await res.text().catch(() => "");
+		throw new Error(
+			`Google Drive API error (${res.status}): ${errText || res.statusText}`,
+		);
+	}
 
-  return { file, rawText, parsed };
+	if (res.status === 204) return null;
+	const text = await res.text();
+	if (!text) return null;
+	try {
+		return JSON.parse(text);
+	} catch {
+		return text;
+	}
 }
 
-export async function uploadLatestBackupToDrive(
-  accessToken,
-  { customers = [], entries = [], entries3d = [], exportConfig = {} } = {},
+export async function findFileInAppData(token, fileName) {
+	const params = new URLSearchParams({
+		spaces: "appDataFolder",
+		q: `name = '${fileName}' and trashed = false`,
+		fields: "files(id, name, modifiedTime, size)",
+		pageSize: "10",
+	});
+
+	const data = await driveRequest(
+		`${DRIVE_API_BASE}/files?${params.toString()}`,
+		token,
+	);
+	const files = Array.isArray(data?.files) ? data.files : [];
+	if (files.length === 0) return null;
+
+	files.sort(
+		(a, b) =>
+			(Date.parse(b.modifiedTime || 0) || 0) -
+			(Date.parse(a.modifiedTime || 0) || 0),
+	);
+	return files[0];
+}
+
+export async function findBackupFile(token) {
+	return findFileInAppData(token, BACKUP_FILE_NAME);
+}
+
+async function uploadMultipartJson(
+	token,
+	fileName,
+	payload,
+	existingFileId = null,
 ) {
-  const payload = await createLedgerBackupPayload({
-    customers,
-    entries,
-    entries3d,
-    ...exportConfig,
-  });
+	const boundary = "ledger_drive_boundary_v1";
+	const bodyJson = JSON.stringify(payload);
 
-  const { file, action } = await upsertAppDataJson(
-    accessToken,
-    DRIVE_SNAPSHOT_FILES.backup,
-    payload,
-  );
+	const metadata = existingFileId
+		? { mimeType: "application/json" }
+		: {
+				name: fileName,
+				parents: ["appDataFolder"],
+				mimeType: "application/json",
+		  };
 
-  return { action, file, payload };
+	const body =
+		`--${boundary}\r\n` +
+		`Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+		`${JSON.stringify(metadata)}\r\n` +
+		`--${boundary}\r\n` +
+		`Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+		`${bodyJson}\r\n` +
+		`--${boundary}--`;
+
+	const url = existingFileId
+		? `${DRIVE_UPLOAD_BASE}/files/${encodeURIComponent(
+				existingFileId,
+		  )}?uploadType=multipart&fields=id,name,modifiedTime,size`
+		: `${DRIVE_UPLOAD_BASE}/files?uploadType=multipart&fields=id,name,modifiedTime,size`;
+
+	const method = existingFileId ? "PATCH" : "POST";
+
+	const res = await fetch(url, {
+		method,
+		headers: {
+			Authorization: `Bearer ${token}`,
+			"Content-Type": `multipart/related; boundary=${boundary}`,
+		},
+		body,
+	});
+
+	if (!res.ok) {
+		const errText = await res.text().catch(() => "");
+		throw new Error(
+			`Drive upload failed (${res.status}): ${errText || res.statusText}`,
+		);
+	}
+
+	return res.json();
 }
 
-export async function downloadLatestBackupFromDrive(
-  accessToken,
-  { localExportedAt = null, force = false } = {},
-) {
-  const remote = await downloadAppDataJson(
-    accessToken,
-    DRIVE_SNAPSHOT_FILES.backup,
-  );
-  if (!remote) {
-    return { status: "missing" };
-  }
+export async function buildBackupSnapshot(overrideData = null) {
+	const [customers, entries, entries3d] = overrideData
+		? [
+				Array.isArray(overrideData.customers) ? overrideData.customers : [],
+				Array.isArray(overrideData.entries) ? overrideData.entries : [],
+				Array.isArray(overrideData.entries3d) ? overrideData.entries3d : [],
+		  ]
+		: await Promise.all([
+				getCustomers({ includeDeleted: true }),
+				getEntries({ includeDeleted: true }),
+				get3dEntries({ includeDeleted: true }),
+		  ]);
 
-  const parsed = await parseAndValidateBackupJson(remote.rawText);
+	const exportedAt = new Date().toISOString();
+	const bodyWithoutHash = {
+		version: 2,
+		exportedAt,
+		meta: {
+			hasCustomers: true,
+			hasEntries: true,
+			hasEntries3d: true,
+			counts: {
+				customers: customers.length,
+				entries: entries.length,
+				entries3d: entries3d.length,
+			},
+			deletedCounts: {
+				customers: countDeleted(customers),
+				entries: countDeleted(entries),
+				entries3d: countDeleted(entries3d),
+			},
+		},
+		data: {
+			customers,
+			entries,
+			entries3d,
+		},
+	};
 
-  if (!force && localExportedAt && parsed.exportedAt) {
-    const remoteMs = Date.parse(parsed.exportedAt);
-    const localMs = Date.parse(localExportedAt);
-    if (
-      Number.isFinite(remoteMs) &&
-      Number.isFinite(localMs) &&
-      remoteMs < localMs
-    ) {
-      return {
-        status: "stale",
-        file: remote.file,
-        parsed,
-      };
-    }
-  }
-
-  return {
-    status: "ready",
-    file: remote.file,
-    parsed,
-  };
+	const sha256 = await computeSha256Hex(JSON.stringify(bodyWithoutHash.data));
+	return {
+		...bodyWithoutHash,
+		sha256,
+	};
 }
 
-export async function uploadLatestSettingsToDrive(accessToken) {
-  const payload = exportSettingsPayload();
-  const { file, action } = await upsertAppDataJson(
-    accessToken,
-    DRIVE_SNAPSHOT_FILES.settings,
-    payload,
-  );
+export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
+	const hasTokenFirst = typeof arg1 === "string";
+	const token = await resolveToken(hasTokenFirst ? arg1 : arg2?.token);
+	const opts = hasTokenFirst ? arg2 || {} : arg1 || {};
+	const { forceOverwrite = false, data = null } = opts;
 
-  return { action, file, payload };
+	const existingFile = await findBackupFile(token);
+
+	if (existingFile && !forceOverwrite) {
+		const localMeta = readSyncMeta();
+		const remoteTime = Date.parse(existingFile.modifiedTime || 0) || 0;
+		const lastPulledTime = Date.parse(localMeta?.lastPulledAt || 0) || 0;
+		const lastPushedTime = Date.parse(localMeta?.lastPushedAt || 0) || 0;
+		const knownSyncTime = Math.max(lastPulledTime, lastPushedTime);
+
+		if (
+			remoteTime > 0 &&
+			knownSyncTime > 0 &&
+			remoteTime > knownSyncTime + 2000
+		) {
+			return {
+				status: "conflict",
+				message:
+					"Drive ပေါ်မှာ ပိုသစ်တဲ့ backup ရှိနေပါတယ်။ အရင် Pull (merge) လုပ်ပါ၊ သို့မဟုတ် forceOverwrite ဖြင့် ထပ်ရေးပါ။",
+				remoteFile: existingFile,
+			};
+		}
+	}
+
+	const snapshot = await buildBackupSnapshot(data);
+	const uploaded = await uploadMultipartJson(
+		token,
+		BACKUP_FILE_NAME,
+		snapshot,
+		existingFile?.id || null,
+	);
+
+	const prevMeta = readSyncMeta() || {};
+	const nextMeta = {
+		...prevMeta,
+		fileId: uploaded.id,
+		lastPushedAt: snapshot.exportedAt,
+		lastModifiedTime: uploaded.modifiedTime || snapshot.exportedAt,
+		lastSha256: snapshot.sha256,
+	};
+	writeSyncMeta(nextMeta);
+
+	return {
+		status: "pushed",
+		file: uploaded,
+		payload: snapshot,
+		exportedAt: snapshot.exportedAt,
+		sha256: snapshot.sha256,
+		counts: snapshot.meta.counts,
+		deletedCounts: snapshot.meta.deletedCounts,
+	};
 }
 
-export async function downloadLatestSettingsFromDrive(
-  accessToken,
-  { localExportedAt = null, preserveBiometric = true, force = false } = {},
-) {
-  const remote = await downloadAppDataJson(
-    accessToken,
-    DRIVE_SNAPSHOT_FILES.settings,
-  );
-  if (!remote) {
-    return { status: "missing" };
-  }
+export async function uploadLatestBackupToDrive(tokenOrOpts, dataOrOpts) {
+	if (typeof tokenOrOpts === "string") {
+		return pushBackupToDrive(tokenOrOpts, {
+			data: dataOrOpts,
+			forceOverwrite: Boolean(dataOrOpts?.forceOverwrite),
+		});
+	}
+	return pushBackupToDrive(tokenOrOpts || {});
+}
 
-  const remoteExportedAt = remote.parsed?.exportedAt || null;
-  if (!force && localExportedAt && remoteExportedAt) {
-    const remoteMs = Date.parse(remoteExportedAt);
-    const localMs = Date.parse(localExportedAt);
-    if (
-      Number.isFinite(remoteMs) &&
-      Number.isFinite(localMs) &&
-      remoteMs < localMs
-    ) {
-      return {
-        status: "stale",
-        file: remote.file,
-        parsed: remote.parsed,
-      };
-    }
-  }
+export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
+	const hasTokenFirst = typeof arg1 === "string";
+	const token = await resolveToken(hasTokenFirst ? arg1 : arg2?.token);
+	const opts = hasTokenFirst ? arg2 || {} : arg1 || {};
+	const {
+		mode = "merge",
+		localExportedAt = null,
+		applyRestore = false,
+	} = opts;
 
-  const candidate =
-    preserveBiometric && remote.parsed?.settings
-      ? {
-          ...remote.parsed,
-          settings: Object.fromEntries(
-            Object.entries(remote.parsed.settings).filter(
-              ([key]) => !DEVICE_LOCAL_SETTINGS_KEYS.has(key),
-            ),
-          ),
-        }
-      : remote.parsed;
+	const file = await findBackupFile(token);
 
-  const result = importSettingsFromObject(candidate);
-  return {
-    status: "applied",
-    file: remote.file,
-    exportedAt: remoteExportedAt,
-    importedKeys: result.importedKeys,
-  };
+	if (!file) {
+		return {
+			status: "empty",
+			message: "Google Drive appDataFolder ထဲမှာ backup file မရှိသေးပါ။",
+		};
+	}
+
+	const rawText = await driveRequest(
+		`${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}?alt=media`,
+		token,
+	);
+
+	const parsed = typeof rawText === "string" ? JSON.parse(rawText) : rawText;
+	const data = parsed?.data || parsed || {};
+	const customers = Array.isArray(data.customers) ? data.customers : [];
+	const entries = Array.isArray(data.entries) ? data.entries : [];
+	const entries3d = Array.isArray(data.entries3d) ? data.entries3d : [];
+
+	const exportedAt = parsed?.exportedAt || file.modifiedTime || null;
+	if (localExportedAt && exportedAt) {
+		const remoteMs = Date.parse(exportedAt) || 0;
+		const localMs = Date.parse(localExportedAt) || 0;
+		if (remoteMs > 0 && localMs > 0 && remoteMs <= localMs) {
+			return {
+				status: "stale",
+				exportedAt,
+				file,
+			};
+		}
+	}
+
+	const meta = parsed?.meta || {};
+	const hasCustomers =
+		meta.hasCustomers !== undefined ? Boolean(meta.hasCustomers) : true;
+	const hasEntries =
+		meta.hasEntries !== undefined ? Boolean(meta.hasEntries) : true;
+	const hasEntries3d =
+		meta.hasEntries3d !== undefined
+			? Boolean(meta.hasEntries3d)
+			: entries3d.length > 0;
+
+	if (
+		parsed?.sha256 &&
+		(customers.length || entries.length || entries3d.length)
+	) {
+		const computed = await computeSha256Hex(
+			JSON.stringify({ customers, entries, entries3d }),
+		);
+		if (computed && computed !== parsed.sha256) {
+			console.warn(
+				"Drive backup SHA-256 mismatch; proceeding with merge safety.",
+			);
+		}
+	}
+
+	let restored = null;
+	if (applyRestore) {
+		restored = await restoreLedgerData({
+			customers,
+			entries,
+			entries3d,
+			hasCustomers,
+			hasEntries,
+			hasEntries3d,
+			mode,
+		});
+	}
+
+	const pulledAt = new Date().toISOString();
+	const prevMeta = readSyncMeta() || {};
+	writeSyncMeta({
+		...prevMeta,
+		fileId: file.id,
+		lastPulledAt: pulledAt,
+		lastRemoteExportedAt: exportedAt,
+		lastModifiedTime: file.modifiedTime || pulledAt,
+		lastSha256: parsed?.sha256 || null,
+	});
+
+	return {
+		status: "ready",
+		mode,
+		file,
+		exportedAt,
+		parsed: {
+			customers,
+			entries,
+			entries3d,
+			hasCustomers,
+			hasEntries,
+			hasEntries3d,
+			exportedAt,
+		},
+		counts: {
+			customers: restored ? restored.customers.length : customers.length,
+			entries: restored ? restored.entries.length : entries.length,
+			entries3d: restored ? restored.entries3d.length : entries3d.length,
+		},
+		restored,
+	};
+}
+
+export async function downloadLatestBackupFromDrive(tokenOrOpts, opts = {}) {
+	if (typeof tokenOrOpts === "string") {
+		return pullBackupFromDrive(tokenOrOpts, opts);
+	}
+	return pullBackupFromDrive(tokenOrOpts || {});
+}
+
+export async function uploadLatestSettingsToDrive(tokenOverride) {
+	const token = await resolveToken(tokenOverride);
+	const existingFile = await findFileInAppData(token, SETTINGS_FILE_NAME);
+	const prefs = loadPrefs();
+	const exportedAt = new Date().toISOString();
+
+	const payload = {
+		version: 1,
+		exportedAt,
+		settings: prefs,
+	};
+
+	const uploaded = await uploadMultipartJson(
+		token,
+		SETTINGS_FILE_NAME,
+		payload,
+		existingFile?.id || null,
+	);
+
+	return {
+		status: "pushed",
+		file: uploaded,
+		payload,
+	};
+}
+
+export async function downloadLatestSettingsFromDrive(tokenOrOpts, opts = {}) {
+	const hasTokenFirst = typeof tokenOrOpts === "string";
+	const token = await resolveToken(hasTokenFirst ? tokenOrOpts : opts?.token);
+	const { localExportedAt = null } = hasTokenFirst
+		? opts || {}
+		: tokenOrOpts || {};
+
+	const file = await findFileInAppData(token, SETTINGS_FILE_NAME);
+	if (!file) {
+		return { status: "empty" };
+	}
+
+	const rawText = await driveRequest(
+		`${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}?alt=media`,
+		token,
+	);
+	const parsed = typeof rawText === "string" ? JSON.parse(rawText) : rawText;
+	const exportedAt = parsed?.exportedAt || file.modifiedTime || null;
+
+	if (localExportedAt && exportedAt) {
+		const remoteMs = Date.parse(exportedAt) || 0;
+		const localMs = Date.parse(localExportedAt) || 0;
+		if (remoteMs > 0 && localMs > 0 && remoteMs <= localMs) {
+			return { status: "stale", exportedAt };
+		}
+	}
+
+	const incoming = parsed?.settings || parsed || {};
+	const current = loadPrefs();
+	const mergedPrefs = { ...current, ...incoming };
+	savePrefs(mergedPrefs);
+
+	return {
+		status: "applied",
+		exportedAt,
+		importedKeys: Object.keys(incoming),
+	};
+}
+
+export async function getDriveSyncStatus() {
+	const account = await getStoredGoogleAccount().catch(() => null);
+	const localMeta = readSyncMeta();
+	return {
+		account,
+		meta: localMeta,
+	};
+}
+
+export async function signInDrive() {
+	return signInGoogleDrive();
+}
+
+export async function signOutDrive() {
+	return signOutGoogleDrive();
 }

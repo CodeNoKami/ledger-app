@@ -81,10 +81,17 @@ jobs:
               node-version: "24"
               cache: "npm"
 
-         - name: Install dependencies and build web bundle
+         - name: Build web bundle and sync Android
+           env:
+              VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID }}
            run: |
+              if [ -z "$VITE_GOOGLE_DRIVE_CLIENT_ID" ]; then
+                echo "Missing VITE_GOOGLE_DRIVE_CLIENT_ID repository variable."
+                exit 1
+              fi
               npm ci
               npm run build
+              npx cap sync android
 
          - name: Setup Java
            uses: actions/setup-java@v5
@@ -102,9 +109,6 @@ jobs:
            run: |
               yes | sdkmanager --licenses >/dev/null || true
               sdkmanager "build-tools;35.0.0" "platforms;android-35"
-
-         - name: Sync Capacitor Android
-           run: npx cap sync android
 
          - name: Validate and decode release keystore
            env:

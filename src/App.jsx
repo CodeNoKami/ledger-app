@@ -26,14 +26,13 @@ import {
 	getCustomers,
 	upsertCustomer,
 	deleteCustomerById,
-	deleteAllCustomers,
 	getEntries,
 	upsertEntry,
 	deleteEntryById,
-	deleteAllEntries,
 	get3dEntries,
 	upsert3dEntry,
 	delete3dEntryById,
+	restoreLedgerData,
 	loadPrefs,
 	savePrefs,
 } from "./db/ledgerDb";
@@ -47,6 +46,7 @@ import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
+const UNDO_TIMEOUT_MS = 5000;
 
 const ROUTE_TITLES = {
 	"/create": "New 2D Calculation",
@@ -86,6 +86,7 @@ function LedgerShell() {
 	const initialPrefs = loadPrefs();
 	const appRootRef = useRef(null);
 	const scrollTopRef = useRef({ winScrollY: 0, rootScrollY: 0 });
+	const undoTimerRef = useRef(null);
 
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
@@ -103,6 +104,7 @@ function LedgerShell() {
 	const [editingCustomerId, setEditingCustomerId] = useState(null);
 	const [modal, setModal] = useState(null);
 	const [toastMsg, setToastMsg] = useState("");
+	const [undoAction, setUndoAction] = useState(null);
 	const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
 	const [unlocking, setUnlocking] = useState(false);
 	const [updateModalOpen, setUpdateModalOpen] = useState(false);
@@ -114,9 +116,32 @@ function LedgerShell() {
 
 	const isAnyModalOpen = Boolean(modal) || isLocked || updateModalOpen;
 
-	const showToast = useCallback((msg) => {
-		setToastMsg(msg);
+	const clearUndoTimer = useCallback(() => {
+		if (undoTimerRef.current) {
+			clearTimeout(undoTimerRef.current);
+			undoTimerRef.current = null;
+		}
 	}, []);
+
+	const showToast = useCallback(
+		(msg, nextUndo = null) => {
+			clearUndoTimer();
+			setToastMsg(msg);
+			setUndoAction(nextUndo);
+			if (nextUndo) {
+				undoTimerRef.current = setTimeout(() => {
+					setUndoAction(null);
+					setToastMsg("");
+					undoTimerRef.current = null;
+				}, UNDO_TIMEOUT_MS);
+			}
+		},
+		[clearUndoTimer],
+	);
+
+	useEffect(() => {
+		return () => clearUndoTimer();
+	}, [clearUndoTimer]);
 
 	useEffect(() => {
 		if (!isAnyModalOpen) return;
@@ -193,10 +218,10 @@ function LedgerShell() {
 	}, []);
 
 	useEffect(() => {
-		if (!toastMsg) return;
+		if (!toastMsg || undoAction) return;
 		const t = setTimeout(() => setToastMsg(""), 1800);
 		return () => clearTimeout(t);
-	}, [toastMsg]);
+	}, [toastMsg, undoAction]);
 
 	const haptic = useCallback(async (style = "light") => {
 		if (!isHapticSettingEnabled()) return;
@@ -395,6 +420,55 @@ function LedgerShell() {
 		};
 	}, [path, modal, isLocked, haptic, navigate, showToast]);
 
+	const handleUndoDelete = useCallback(async () => {
+		if (!undoAction) return;
+		const currentUndo = undoAction;
+		clearUndoTimer();
+		setUndoAction(null);
+		setToastMsg("");
+
+		try {
+			await haptic("light");
+			const restoredItem = {
+				...currentUndo.item,
+				deletedAt: null,
+				updatedAt: new Date().toISOString(),
+			};
+
+			if (currentUndo.type === "2d") {
+				const saved = await upsertEntry(restoredItem);
+				setEntries((list) => {
+					const exists = list.some((e) => e.id === saved.id);
+					return exists
+						? list.map((e) => (e.id === saved.id ? saved : e))
+						: [saved, ...list];
+				});
+				showToast("2D card restored");
+			} else if (currentUndo.type === "3d") {
+				const saved = await upsert3dEntry(restoredItem);
+				setEntries3d((list) => {
+					const exists = list.some((e) => e.id === saved.id);
+					return exists
+						? list.map((e) => (e.id === saved.id ? saved : e))
+						: [saved, ...list];
+				});
+				showToast("3D card restored");
+			} else if (currentUndo.type === "customer") {
+				const saved = await upsertCustomer(restoredItem);
+				setCustomers((list) => {
+					const exists = list.some((c) => c.id === saved.id);
+					return exists
+						? list.map((c) => (c.id === saved.id ? saved : c))
+						: [...list, saved];
+				});
+				showToast("Customer restored");
+			}
+		} catch (error) {
+			console.error("Undo restore error:", error);
+			showToast("Undo failed");
+		}
+	}, [undoAction, clearUndoTimer, haptic, showToast]);
+
 	const titleText = getPageTitle(path, homeTab);
 
 	const handleConfirmCalcSave = ({
@@ -416,6 +490,7 @@ function LedgerShell() {
 						...prev,
 						...draftItem,
 						originalDate: prev.originalDate,
+						deletedAt: null,
 						edited: true,
 						editedAt: new Date().toISOString(),
 					};
@@ -428,6 +503,7 @@ function LedgerShell() {
 					const created = {
 						...draftItem,
 						createdAt: draftItem.createdAt || new Date().toISOString(),
+						deletedAt: null,
 						edited: false,
 						editedAt: null,
 					};
@@ -451,14 +527,14 @@ function LedgerShell() {
 				item.originalDate,
 			)}`,
 			message:
-				"Are you sure you want to delete this calculation card? This action cannot be undone.",
+				"Move this calculation card to sync tombstones? You can undo for 5 seconds.",
 			confirmLabel: "Delete",
 			danger: true,
 			onConfirm: async () => {
 				haptic("medium");
 				await deleteEntryById(item.id);
 				setEntries((list) => list.filter((e) => e.id !== item.id));
-				showToast("Card deleted");
+				showToast("Card deleted", { type: "2d", item });
 			},
 		});
 	};
@@ -482,6 +558,7 @@ function LedgerShell() {
 						...prev,
 						...draftItem,
 						originalDate: prev.originalDate,
+						deletedAt: null,
 						edited: true,
 						editedAt: new Date().toISOString(),
 					};
@@ -497,6 +574,7 @@ function LedgerShell() {
 					const created = {
 						...draftItem,
 						createdAt: draftItem.createdAt || new Date().toISOString(),
+						deletedAt: null,
 						edited: false,
 						editedAt: null,
 					};
@@ -523,7 +601,7 @@ function LedgerShell() {
 				item.originalDate,
 			)}`,
 			message:
-				"Are you sure you want to delete this 3D calculation card? This action cannot be undone.",
+				"Move this 3D calculation card to sync tombstones? You can undo for 5 seconds.",
 			confirmLabel: "Delete",
 			danger: true,
 			onConfirm: async () => {
@@ -532,14 +610,14 @@ function LedgerShell() {
 					await delete3dEntryById(item.id);
 				}
 				setEntries3d((list) => list.filter((e) => e.id !== item.id));
-				showToast("3D card deleted");
+				showToast("3D card deleted", { type: "3d", item });
 			},
 		});
 	};
 
 	const handleSaveCustomer = async (payload, isEdit) => {
 		haptic("medium");
-		await upsertCustomer(payload);
+		await upsertCustomer({ ...payload, deletedAt: null });
 		setCustomers((list) => {
 			if (isEdit)
 				return list.map((c) => (c.id === payload.id ? payload : c));
@@ -562,7 +640,7 @@ function LedgerShell() {
 					: ""
 			}`,
 			message:
-				"Are you sure you want to delete this customer? Existing calculation entries will remain, but this customer will be removed from the list.",
+				"Are you sure you want to delete this customer? Existing calculation entries will remain.",
 			confirmLabel: "Delete",
 			danger: true,
 			onConfirm: async () => {
@@ -570,20 +648,55 @@ function LedgerShell() {
 				await deleteCustomerById(id);
 				setCustomers((list) => list.filter((c) => c.id !== id));
 				if (editingCustomerId === id) setEditingCustomerId(null);
-				showToast("Customer deleted");
+				showToast("Customer deleted", { type: "customer", item: target });
 			},
 		});
 	};
 
 	const handleDeleteAllCalculations = async () => {
-		await deleteAllEntries();
+		const [current2d, current3d] = await Promise.all([
+			getEntries({ includeDeleted: true }),
+			get3dEntries({ includeDeleted: true }),
+		]);
+		const ts = new Date().toISOString();
+		await restoreLedgerData({
+			entries: current2d.map((e) => ({
+				...e,
+				deletedAt: ts,
+				updatedAt: ts,
+			})),
+			entries3d: current3d.map((e) => ({
+				...e,
+				deletedAt: ts,
+				updatedAt: ts,
+			})),
+			hasCustomers: false,
+			hasEntries: true,
+			hasEntries3d: true,
+			mode: "merge",
+		});
 		setEntries([]);
+		setEntries3d([]);
+		showToast("All calculations marked deleted");
 	};
 
 	const handleDeleteAllCustomers = async () => {
-		await deleteAllCustomers();
+		const current = await getCustomers({ includeDeleted: true });
+		const ts = new Date().toISOString();
+		await restoreLedgerData({
+			customers: current.map((c) => ({
+				...c,
+				deletedAt: ts,
+				updatedAt: ts,
+			})),
+			hasCustomers: true,
+			hasEntries: false,
+			hasEntries3d: false,
+			mode: "merge",
+		});
 		setCustomers([]);
 		setEditingCustomerId(null);
+		showToast("All customers marked deleted");
 	};
 
 	const handleRestoreComplete = useCallback((restored) => {
@@ -795,6 +908,38 @@ function LedgerShell() {
 			/>
 			<Modal modal={modal} onClose={() => setModal(null)} />
 			<Toast message={toastMsg} />
+
+			{undoAction && (
+				<div
+					style={{
+						position: "fixed",
+						left: "50%",
+						bottom: "1.15rem",
+						transform: "translateX(-50%)",
+						zIndex: 9998,
+						display: "flex",
+						alignItems: "center",
+						gap: "0.75rem",
+						padding: "0.55rem 0.9rem",
+						borderRadius: "999px",
+						backgroundColor: "rgba(24, 24, 27, 0.92)",
+						backdropFilter: "blur(14px)",
+						border: "1px solid rgba(255, 255, 255, 0.14)",
+						boxShadow: "0 12px 30px rgba(0, 0, 0, 0.4)",
+					}}
+				>
+					<span className="ios-setting-desc" style={{ color: "#fff" }}>
+						{toastMsg || "Deleted"}
+					</span>
+					<button
+						type="button"
+						className="ios-pill-btn ios-pill-btn--tint"
+						onClick={handleUndoDelete}
+					>
+						Undo
+					</button>
+				</div>
+			)}
 		</>
 	);
 }
