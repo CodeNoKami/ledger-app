@@ -8,6 +8,11 @@ import DangerZoneSection from "../components/settings/DangerZoneSection";
 import HardConfirmModal from "../components/settings/HardConfirmModal";
 import AppVersionSection from "../components/settings/AppVersionSection";
 import Disclaimer from "../components/settings/Disclaimer";
+import {
+  getDriveAccessToken,
+  signInGoogleDrive,
+  clearDriveAccessToken,
+} from "../utils/googleAuthDrive";
 
 const DANGER_CONFIGS = {
   entries: {
@@ -37,6 +42,7 @@ export default function SettingsView({
   onChangeHolidayDates,
   customersCount,
   entriesCount,
+  entries3dCount = 0,
   onToggleTheme,
   onSelectAccent,
   onDeleteAllCalculations,
@@ -78,6 +84,10 @@ export default function SettingsView({
       <BackupSecuritySection
         customersCount={customersCount}
         entriesCount={entriesCount}
+        entries3dCount={entries3dCount}
+        getDriveAccessToken={getDriveAccessToken}
+        signInGoogleDrive={signInGoogleDrive}
+        clearDriveAccessToken={clearDriveAccessToken}
         onRestoreComplete={onRestoreComplete}
         onToast={onToast}
       />

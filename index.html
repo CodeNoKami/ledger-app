@@ -16,6 +16,14 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      window.addEventListener("error", (e) => {
+        document.body.innerHTML = `<pre style="color:#fff;background:#900;padding:16px;white-space:pre-wrap">${e.error?.stack || e.message}</pre>`;
+      });
+      window.addEventListener("unhandledrejection", (e) => {
+        document.body.innerHTML = `<pre style="color:#fff;background:#900;padding:16px;white-space:pre-wrap">${e.reason?.stack || e.reason}</pre>`;
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

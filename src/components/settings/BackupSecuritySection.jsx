@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Fingerprint,
   FileJson,
@@ -6,8 +6,13 @@ import {
   Download,
   Upload,
   Clock,
+  Cloud,
+  CloudUpload,
+  CloudDownload,
+  LogOut,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
 import { haptic } from "../../utils/haptics";
 import {
   BIOMETRIC_GRACE_OPTIONS,
@@ -26,6 +31,12 @@ import {
   importSettingsFromFile,
 } from "../../utils/settingsBackup";
 import {
+  uploadLatestBackupToDrive,
+  downloadLatestBackupFromDrive,
+  uploadLatestSettingsToDrive,
+  downloadLatestSettingsFromDrive,
+} from "../../utils/googleDriveSync";
+import {
   getCustomers,
   getEntries,
   get3dEntries,
@@ -35,10 +46,64 @@ import ExportOptionsModal from "./ExportOptionsModal";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
 
+const DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
+const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
+
+function getStoredDriveSyncAt() {
+  try {
+    return localStorage.getItem(DRIVE_LAST_SYNC_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredDriveSyncAt(iso) {
+  try {
+    if (iso) {
+      localStorage.setItem(DRIVE_LAST_SYNC_KEY, iso);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function readStoredDriveAccount() {
+  try {
+    const { value } = await Preferences.get({ key: DRIVE_TOKEN_KEY });
+    if (value) {
+      const parsed = JSON.parse(value);
+      if (parsed?.accessToken) {
+        return { connected: true, email: parsed.email || null };
+      }
+    }
+  } catch {
+    // fallback to localStorage
+  }
+
+  try {
+    const raw = localStorage.getItem(DRIVE_TOKEN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.accessToken) {
+        return { connected: true, email: parsed.email || null };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return { connected: false, email: null };
+}
+
 export default function BackupSecuritySection({
   customersCount = 0,
   entriesCount = 0,
   entries3dCount = 0,
+  driveAccessToken = "",
+  driveEmail = "",
+  getDriveAccessToken,
+  signInGoogleDrive,
+  clearDriveAccessToken,
   onRestoreComplete,
   onToast,
 }) {
@@ -49,10 +114,114 @@ export default function BackupSecuritySection({
   );
   const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
   const [busyBackup, setBusyBackup] = useState(false);
+  const [lastDriveSyncAt, setLastDriveSyncAt] = useState(() =>
+    getStoredDriveSyncAt(),
+  );
+  const [driveAccount, setDriveAccount] = useState(() => ({
+    connected: Boolean(driveAccessToken),
+    email: driveEmail || null,
+  }));
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalKey, setExportModalKey] = useState(0);
   const [latestEntriesForModal, setLatestEntriesForModal] = useState([]);
   const [latest3dEntriesForModal, setLatest3dEntriesForModal] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const stored = await readStoredDriveAccount();
+      if (!active) return;
+      if (driveAccessToken || stored.connected) {
+        setDriveAccount({
+          connected: true,
+          email: driveEmail || stored.email || null,
+        });
+      } else if (driveEmail) {
+        setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [driveAccessToken, driveEmail]);
+
+  const resolveDriveToken = async ({ interactive = true } = {}) => {
+    const rawResult =
+      typeof getDriveAccessToken === "function"
+        ? await getDriveAccessToken({ interactive })
+        : driveAccessToken;
+
+    const token =
+      typeof rawResult === "string"
+        ? rawResult.trim()
+        : String(rawResult?.accessToken || "").trim();
+
+    if (!token) {
+      throw new Error("Sign in with Google Drive first to sync");
+    }
+
+    const nextEmail =
+      (typeof rawResult === "object" && rawResult?.email) || driveEmail || null;
+    setDriveAccount((prev) => ({
+      connected: true,
+      email: nextEmail || prev.email,
+    }));
+    return token;
+  };
+
+  const handleSignInDrive = async () => {
+    if (busyBackup) return;
+    setBusyBackup(true);
+    try {
+      await haptic("light");
+      if (typeof signInGoogleDrive === "function") {
+        const res = await signInGoogleDrive({ interactive: true });
+        const email = res?.email || driveEmail || null;
+        setDriveAccount({ connected: true, email });
+      } else {
+        await resolveDriveToken({ interactive: true });
+      }
+      await haptic("success");
+      onToast?.("Connected to Google Drive");
+    } catch (error) {
+      console.error("Drive sign-in error:", error);
+      await haptic("error");
+      onToast?.(error?.message || "Google Drive sign-in failed");
+    } finally {
+      setBusyBackup(false);
+    }
+  };
+
+  const handleSignOutDrive = async () => {
+    if (busyBackup) return;
+    setBusyBackup(true);
+    try {
+      await haptic("light");
+      if (typeof clearDriveAccessToken === "function") {
+        await clearDriveAccessToken();
+      } else {
+        try {
+          await Preferences.remove({ key: DRIVE_TOKEN_KEY });
+        } catch {
+          // ignore storage errors
+        }
+        try {
+          localStorage.removeItem(DRIVE_TOKEN_KEY);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      setDriveAccount({ connected: false, email: null });
+      await haptic("success");
+      onToast?.("Signed out of Google Drive");
+    } catch (error) {
+      console.error("Drive sign-out error:", error);
+      await haptic("error");
+      onToast?.(error?.message || "Google Drive sign-out failed");
+    } finally {
+      setBusyBackup(false);
+    }
+  };
 
   const handleBiometricToggle = async (e) => {
     const next = e.target.checked;
@@ -230,6 +399,113 @@ export default function BackupSecuritySection({
       console.error("Settings import error:", error);
       await haptic("error");
       onToast?.(error?.message || "Invalid settings file");
+    } finally {
+      setBusyBackup(false);
+    }
+  };
+
+  const handlePushToDrive = async () => {
+    if (busyBackup) return;
+    setBusyBackup(true);
+    try {
+      await haptic("light");
+      const token = await resolveDriveToken({ interactive: true });
+      const [latestCustomers, latestEntries, latest3dEntries] =
+        await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
+
+      const [backupRes, settingsRes] = await Promise.all([
+        uploadLatestBackupToDrive(token, {
+          customers: latestCustomers,
+          entries: latestEntries,
+          entries3d: latest3dEntries,
+        }),
+        uploadLatestSettingsToDrive(token),
+      ]);
+
+      const syncedAt =
+        backupRes.payload?.exportedAt ||
+        settingsRes.payload?.exportedAt ||
+        new Date().toISOString();
+      saveStoredDriveSyncAt(syncedAt);
+      setLastDriveSyncAt(syncedAt);
+      await haptic("success");
+      onToast?.("Uploaded backup & settings to Google Drive");
+    } catch (error) {
+      console.error("Drive push error:", error);
+      await haptic("error");
+      onToast?.(error?.message || "Google Drive upload failed");
+    } finally {
+      setBusyBackup(false);
+    }
+  };
+
+  const handlePullFromDrive = async () => {
+    if (busyBackup) return;
+    setBusyBackup(true);
+    try {
+      await haptic("light");
+      const token = await resolveDriveToken({ interactive: true });
+      const localStamp = getStoredDriveSyncAt();
+
+      const backupRes = await downloadLatestBackupFromDrive(token, {
+        localExportedAt: localStamp,
+      });
+      const settingsRes = await downloadLatestSettingsFromDrive(token, {
+        localExportedAt: localStamp,
+        preserveBiometric: true,
+      });
+
+      let appliedAnything = false;
+      let latestStamp = localStamp;
+
+      if (backupRes.status === "ready") {
+        const restored = await restoreLedgerData({
+          customers: backupRes.parsed.customers,
+          entries: backupRes.parsed.entries,
+          entries3d: backupRes.parsed.entries3d,
+          hasCustomers: backupRes.parsed.hasCustomers,
+          hasEntries: backupRes.parsed.hasEntries,
+          hasEntries3d: backupRes.parsed.hasEntries3d,
+          mode: "replace",
+        });
+        onRestoreComplete?.(restored);
+        appliedAnything = true;
+        if (backupRes.parsed.exportedAt) {
+          latestStamp = backupRes.parsed.exportedAt;
+        }
+      }
+
+      if (settingsRes.status === "applied") {
+        await onRestoreComplete?.({
+          type: "settings",
+          importedKeys: settingsRes.importedKeys,
+        });
+        appliedAnything = true;
+        if (settingsRes.exportedAt) {
+          latestStamp = settingsRes.exportedAt;
+        }
+      }
+
+      if (latestStamp) {
+        saveStoredDriveSyncAt(latestStamp);
+        setLastDriveSyncAt(latestStamp);
+      }
+
+      if (appliedAnything) {
+        await haptic("success");
+        onToast?.("Synced latest snapshot from Google Drive");
+      } else if (
+        backupRes.status === "stale" ||
+        settingsRes.status === "stale"
+      ) {
+        onToast?.("Drive snapshot is older than local data");
+      } else {
+        onToast?.("No Google Drive snapshot found");
+      }
+    } catch (error) {
+      console.error("Drive pull error:", error);
+      await haptic("error");
+      onToast?.(error?.message || "Google Drive sync failed");
     } finally {
       setBusyBackup(false);
     }
@@ -449,6 +725,127 @@ export default function BackupSecuritySection({
             style={{ display: "none" }}
             onChange={handleImportSettingsFileChange}
           />
+        </div>
+
+        <div className="ios-group-row">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+              flex: 1,
+            }}
+          >
+            <span
+              className="ios-icon"
+              style={{
+                backgroundColor: driveAccount.connected
+                  ? "var(--ios-green)"
+                  : "var(--ios-pink)",
+              }}
+            >
+              <Cloud size={16} />
+            </span>
+            <div>
+              <div className="ios-setting-title">Google Drive Account</div>
+              <div className="ios-setting-desc">
+                {driveAccount.connected
+                  ? driveAccount.email
+                    ? `Connected · ${driveAccount.email}`
+                    : "Connected · appDataFolder ready"
+                  : "Not signed in · Connect for 4–5 device sync"}
+              </div>
+            </div>
+          </div>
+          {driveAccount.connected ? (
+            <button
+              type="button"
+              className="ios-pill-btn"
+              disabled={busyBackup}
+              onClick={handleSignOutDrive}
+            >
+              <LogOut size={14} />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="ios-pill-btn ios-pill-btn--tint"
+              disabled={busyBackup}
+              onClick={handleSignInDrive}
+            >
+              <Cloud size={14} />
+              <span>Sign In</span>
+            </button>
+          )}
+        </div>
+
+        <div className="ios-group-row">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+              flex: 1,
+            }}
+          >
+            <span
+              className="ios-icon"
+              style={{ backgroundColor: "var(--ios-indigo)" }}
+            >
+              <CloudUpload size={16} />
+            </span>
+            <div>
+              <div className="ios-setting-title">Push to Google Drive</div>
+              <div className="ios-setting-desc tabular">
+                {lastDriveSyncAt
+                  ? `Last synced: ${new Date(lastDriveSyncAt).toLocaleString()}`
+                  : "Upload latest backup & settings to appDataFolder"}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="ios-pill-btn ios-pill-btn--tint"
+            disabled={busyBackup}
+            onClick={handlePushToDrive}
+          >
+            <CloudUpload size={14} />
+            <span>Push</span>
+          </button>
+        </div>
+
+        <div className="ios-group-row">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+              flex: 1,
+            }}
+          >
+            <span
+              className="ios-icon"
+              style={{ backgroundColor: "var(--ios-green)" }}
+            >
+              <CloudDownload size={16} />
+            </span>
+            <div>
+              <div className="ios-setting-title">Pull from Google Drive</div>
+              <div className="ios-setting-desc">
+                Sync newer backup &amp; settings (keeps local lock)
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="ios-pill-btn"
+            disabled={busyBackup}
+            onClick={handlePullFromDrive}
+          >
+            <CloudDownload size={14} />
+            <span>Pull</span>
+          </button>
         </div>
       </div>
 
