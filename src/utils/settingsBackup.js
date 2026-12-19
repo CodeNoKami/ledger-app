@@ -1,3 +1,6 @@
+import { Capacitor } from "@capacitor/core";
+import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { BIOMETRIC_GRACE_OPTIONS } from "./biometricLock";
 import { parseHolidayDateToIso, sortIsoDatesAsc } from "./holidayDates";
 import { isValidIsoDate } from "./startWeekMarker";
@@ -73,6 +76,14 @@ function normalizeStartWeekMarker(value) {
   return isValidIsoDate(trimmed) ? trimmed : "";
 }
 
+export function buildSettingsBackupFileName() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const uuid =
+    globalThis.crypto?.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `ledger-settings-${stamp}-${uuid}.json`;
+}
+
 export function exportSettingsPayload() {
   const rawPureIos = safeParseJson(
     localStorage.getItem(PURE_IOS_SETTINGS_KEY),
@@ -101,6 +112,7 @@ export function exportSettingsPayload() {
   );
 
   return {
+    app: "ledger",
     schema: "com.nyi.ledger.settings",
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -115,30 +127,58 @@ export function exportSettingsPayload() {
   };
 }
 
-export function downloadSettingsJson(filename = "ledger-settings.json") {
+export async function exportSettingsJsonFile() {
   const payload = exportSettingsPayload();
-  const json = JSON.stringify(payload, null, 2);
-  const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const fileName = buildSettingsBackupFileName();
 
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  if (Capacitor.isNativePlatform()) {
+    await Filesystem.writeFile({
+      path: fileName,
+      data: jsonStr,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+    });
 
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return payload;
+    const { uri } = await Filesystem.getUri({
+      path: fileName,
+      directory: Directory.Cache,
+    });
+
+    await Share.share({
+      title: fileName,
+      text: `Ledger settings (${fileName})`,
+      url: uri,
+      dialogTitle: "Save or Share Ledger Settings",
+    });
+
+    return { payload, jsonStr, fileName, uri };
+  }
+
+  if (typeof document !== "undefined") {
+    const blob = new Blob([jsonStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return { payload, jsonStr, fileName };
 }
 
 export function importSettingsFromObject(rawData) {
-  if (!rawData || typeof rawData !== "object") {
+  if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
     throw new Error("Invalid settings JSON structure");
   }
 
   const source =
-    rawData.settings && typeof rawData.settings === "object"
+    rawData.settings &&
+    typeof rawData.settings === "object" &&
+    !Array.isArray(rawData.settings)
       ? rawData.settings
       : rawData;
 

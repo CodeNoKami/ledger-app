@@ -22,7 +22,7 @@ import {
   parseAndValidateBackupJson,
 } from "../../utils/backupLedger";
 import {
-  downloadSettingsJson,
+  exportSettingsJsonFile,
   importSettingsFromFile,
 } from "../../utils/settingsBackup";
 import {
@@ -189,13 +189,18 @@ export default function BackupSecuritySection({
     setBusyBackup(true);
     try {
       await haptic("light");
-      downloadSettingsJson("ledger-settings.json");
+      const { fileName } = await exportSettingsJsonFile();
       await haptic("success");
-      onToast?.("Exported ledger-settings.json");
+      onToast?.(`Exported ${fileName}`);
     } catch (error) {
-      console.error("Settings export error:", error);
-      await haptic("error");
-      onToast?.(error?.message || "Settings export failed");
+      const msg = String(error?.message || "").toLowerCase();
+      if (msg.includes("cancel") || msg.includes("dismiss")) {
+        onToast?.("Export cancelled");
+      } else {
+        console.error("Settings export error:", error);
+        await haptic("error");
+        onToast?.(error?.message || "Settings export failed");
+      }
     } finally {
       setBusyBackup(false);
     }
