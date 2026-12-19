@@ -5,7 +5,7 @@ import { getTodayISO } from "../utils/ledgerCalc";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const BATCH_CHUNK_SIZE = 500;
 
 const WEB_KEYS = {
@@ -158,6 +158,7 @@ async function ensureColumnsAndIndexes(db) {
 		{ name: "round_x_3d", ddl: "round_x_3d REAL NOT NULL DEFAULT 0" },
 		{ name: "updated_at", ddl: "updated_at TEXT DEFAULT ''" },
 		{ name: "deleted_at", ddl: "deleted_at TEXT" },
+		{ name: "sync_version", ddl: "sync_version TEXT" },
 	]);
 
 	await addMissingColumns(db, "entries", [
@@ -165,6 +166,7 @@ async function ensureColumnsAndIndexes(db) {
 		{ name: "created_at", ddl: "created_at TEXT DEFAULT ''" },
 		{ name: "updated_at", ddl: "updated_at TEXT DEFAULT ''" },
 		{ name: "deleted_at", ddl: "deleted_at TEXT" },
+		{ name: "sync_version", ddl: "sync_version TEXT" },
 	]);
 
 	await addMissingColumns(db, "entries_3d", [
@@ -172,6 +174,7 @@ async function ensureColumnsAndIndexes(db) {
 		{ name: "created_at", ddl: "created_at TEXT DEFAULT ''" },
 		{ name: "updated_at", ddl: "updated_at TEXT DEFAULT ''" },
 		{ name: "deleted_at", ddl: "deleted_at TEXT" },
+		{ name: "sync_version", ddl: "sync_version TEXT" },
 		{ name: "sale_3d", ddl: "sale_3d REAL NOT NULL DEFAULT 0" },
 		{ name: "direct_win_3d", ddl: "direct_win_3d REAL NOT NULL DEFAULT 0" },
 		{ name: "round_win_3d", ddl: "round_win_3d REAL NOT NULL DEFAULT 0" },
@@ -208,6 +211,7 @@ function normalizeCustomer(customer = {}) {
 		phoneNo: customer.phoneNo || "",
 		updatedAt: customer.updatedAt || customer.updated_at || ts,
 		deletedAt: customer.deletedAt ?? customer.deleted_at ?? null,
+		syncVersion: customer.syncVersion ?? customer.sync_version ?? null,
 	};
 }
 
@@ -235,6 +239,7 @@ function normalizeEntry(entry = {}) {
 		advance: Number(entry.advance) || 0,
 		edited: Boolean(entry.edited),
 		editedAt: entry.editedAt || null,
+		syncVersion: entry.syncVersion ?? entry.sync_version ?? null,
 	};
 }
 
@@ -261,6 +266,7 @@ function normalize3dEntry(entry = {}) {
 		roundX3d: Number(entry.roundX3d) || 0,
 		edited: Boolean(entry.edited),
 		editedAt: entry.editedAt || null,
+		syncVersion: entry.syncVersion ?? entry.sync_version ?? null,
 	};
 }
 
@@ -277,6 +283,7 @@ function customerToValues(item) {
 		item.phoneNo,
 		item.updatedAt,
 		item.deletedAt,
+		item.syncVersion,
 	];
 }
 
@@ -300,6 +307,7 @@ function entryToValues(item) {
 		item.advance,
 		item.edited ? 1 : 0,
 		item.editedAt,
+		item.syncVersion,
 	];
 }
 
@@ -322,6 +330,7 @@ function entry3dToValues(item) {
 		item.roundX3d,
 		item.edited ? 1 : 0,
 		item.editedAt,
+		item.syncVersion,
 	];
 }
 
@@ -370,10 +379,22 @@ export async function initLedgerDB() {
 	if (consistency.result && isConn) {
 		dbConn = await sqlite.retrieveConnection(DB_NAME, false);
 	} else {
+		const secretStored = await sqlite.isSecretStored();
+		if (!secretStored.result) {
+			const passphrase = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+			await sqlite.setEncryptionSecret(passphrase);
+		}
+
+		const databaseExists = await sqlite.isDatabase(DB_NAME);
+		let mode = "encryption";
+		if (databaseExists.result) {
+			const encrypted = await sqlite.isDatabaseEncrypted(DB_NAME);
+			mode = encrypted.result ? "secret" : "encryption";
+		}
 		dbConn = await sqlite.createConnection(
 			DB_NAME,
-			false,
-			"no-encryption",
+			true,
+			mode,
 			DB_VERSION,
 			false,
 		);
@@ -393,7 +414,8 @@ export async function initLedgerDB() {
 			telegram TEXT DEFAULT '',
 			phone_no TEXT DEFAULT '',
 			updated_at TEXT DEFAULT '',
-			deleted_at TEXT
+			deleted_at TEXT,
+			sync_version TEXT
 		);
 
 		CREATE TABLE IF NOT EXISTS entries (
@@ -414,7 +436,8 @@ export async function initLedgerDB() {
 			commission REAL NOT NULL DEFAULT 0,
 			advance REAL NOT NULL DEFAULT 0,
 			edited INTEGER NOT NULL DEFAULT 0,
-			edited_at TEXT
+			edited_at TEXT,
+			sync_version TEXT
 		);
 
 		CREATE TABLE IF NOT EXISTS entries_3d (
@@ -434,7 +457,8 @@ export async function initLedgerDB() {
 			game_x_3d REAL NOT NULL DEFAULT 0,
 			round_x_3d REAL NOT NULL DEFAULT 0,
 			edited INTEGER NOT NULL DEFAULT 0,
-			edited_at TEXT
+			edited_at TEXT,
+			sync_version TEXT
 		);
 	`;
 
@@ -447,8 +471,8 @@ export async function initLedgerDB() {
 		await runChunkedSet(
 			dbConn,
 			`INSERT OR REPLACE INTO customers (
-				id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			DEFAULT_CUSTOMERS.map(normalizeCustomer),
 			customerToValues,
 		);
@@ -482,6 +506,7 @@ export async function getCustomers({ includeDeleted = false } = {}) {
 			phoneNo: row.phone_no,
 			updatedAt: row.updated_at,
 			deletedAt: row.deleted_at,
+			syncVersion: row.sync_version,
 		}),
 	);
 }
@@ -504,8 +529,8 @@ export async function upsertCustomer(customer) {
 	const db = await initLedgerDB();
 	await db.run(
 		`INSERT OR REPLACE INTO customers (
-			id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		customerToValues(item),
 	);
 	return item;
@@ -573,6 +598,7 @@ export async function getEntries({ includeDeleted = false } = {}) {
 			createdAt: row.created_at || row.original_date,
 			updatedAt: row.updated_at || row.created_at || row.original_date,
 			deletedAt: row.deleted_at,
+			syncVersion: row.sync_version,
 			morning: row.morning,
 			evening: row.evening,
 			morningWin: row.morning_win,
@@ -607,8 +633,8 @@ export async function upsertEntry(entry) {
 			id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
 			morning, evening, morning_win, evening_win,
 			game_x, commission, advance,
-			edited, edited_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			edited, edited_at, sync_version
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		entryToValues(item),
 	);
 	return item;
@@ -676,6 +702,7 @@ export async function get3dEntries({ includeDeleted = false } = {}) {
 			createdAt: row.created_at || row.original_date,
 			updatedAt: row.updated_at || row.created_at || row.original_date,
 			deletedAt: row.deleted_at,
+			syncVersion: row.sync_version,
 			sale3d: row.sale_3d,
 			directWin3d: row.direct_win_3d,
 			roundWin3d: row.round_win_3d,
@@ -708,8 +735,8 @@ export async function upsert3dEntry(entry) {
 		`INSERT OR REPLACE INTO entries_3d (
 			id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
 			sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
-			edited, edited_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			edited, edited_at, sync_version
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		entry3dToValues(item),
 	);
 	return item;
@@ -755,18 +782,31 @@ export async function deleteAll3dEntries() {
 	await db.execute("DELETE FROM entries_3d;");
 }
 
-function mergeByUpdatedAt(existingList, incomingList, normalizeFn) {
+function mergeByUpdatedAt(
+	existingList,
+	incomingList,
+	normalizeFn,
+	incomingSyncVersion = null,
+) {
 	const map = new Map(existingList.map((item) => [item.id, item]));
 	for (const raw of incomingList) {
 		const next = normalizeFn(raw);
+		if (incomingSyncVersion) {
+			next.syncVersion = incomingSyncVersion;
+		}
 		const prev = map.get(next.id);
 		if (!prev) {
 			map.set(next.id, next);
 			continue;
 		}
+		const prevSyncTime = Date.parse(prev.syncVersion || 0) || 0;
+		const nextSyncTime = Date.parse(next.syncVersion || 0) || 0;
 		const prevTime = Date.parse(prev.updatedAt || 0) || 0;
 		const nextTime = Date.parse(next.updatedAt || 0) || 0;
-		if (nextTime >= prevTime) {
+		const nextWins =
+			nextSyncTime > prevSyncTime ||
+			(nextSyncTime === prevSyncTime && nextTime >= prevTime);
+		if (nextWins) {
 			map.set(next.id, next);
 		}
 	}
@@ -781,15 +821,30 @@ export async function restoreLedgerData({
 	hasEntries = true,
 	hasEntries3d = false,
 	mode = "replace",
+	incomingSyncVersion = null,
+	batchJobs = null,
 }) {
+	if (batchJobs) {
+		return restoreLedgerDataBatchInternal({ jobs: batchJobs });
+	}
+
 	const safeCustomers = (Array.isArray(customers) ? customers : []).map(
-		normalizeCustomer,
+		(customer) => ({
+			...normalizeCustomer(customer),
+			syncVersion: incomingSyncVersion || customer.syncVersion || null,
+		}),
 	);
 	const safeEntries = (Array.isArray(entries) ? entries : []).map(
-		normalizeEntry,
+		(entry) => ({
+			...normalizeEntry(entry),
+			syncVersion: incomingSyncVersion || entry.syncVersion || null,
+		}),
 	);
 	const safeEntries3d = (Array.isArray(entries3d) ? entries3d : []).map(
-		normalize3dEntry,
+		(entry) => ({
+			...normalize3dEntry(entry),
+			syncVersion: incomingSyncVersion || entry.syncVersion || null,
+		}),
 	);
 	const shouldApplyCustomers = Boolean(hasCustomers);
 	const shouldApplyEntries = Boolean(hasEntries);
@@ -805,7 +860,12 @@ export async function restoreLedgerData({
 				);
 				writeWeb(
 					WEB_KEYS.CUSTOMERS,
-					mergeByUpdatedAt(existingCust, safeCustomers, normalizeCustomer),
+					mergeByUpdatedAt(
+						existingCust,
+						safeCustomers,
+						normalizeCustomer,
+						incomingSyncVersion,
+					),
 				);
 			}
 		}
@@ -819,7 +879,12 @@ export async function restoreLedgerData({
 				);
 				writeWeb(
 					WEB_KEYS.ENTRIES,
-					mergeByUpdatedAt(existingEntries, safeEntries, normalizeEntry),
+					mergeByUpdatedAt(
+						existingEntries,
+						safeEntries,
+						normalizeEntry,
+						incomingSyncVersion,
+					),
 				);
 			}
 		}
@@ -833,7 +898,12 @@ export async function restoreLedgerData({
 				);
 				writeWeb(
 					WEB_KEYS.ENTRIES_3D,
-					mergeByUpdatedAt(existing3d, safeEntries3d, normalize3dEntry),
+					mergeByUpdatedAt(
+						existing3d,
+						safeEntries3d,
+						normalize3dEntry,
+						incomingSyncVersion,
+					),
 				);
 			}
 		}
@@ -845,69 +915,251 @@ export async function restoreLedgerData({
 		};
 	}
 
+	async function restoreLedgerDataBatchInternal({ jobs = [] } = {}) {
+		if (!Array.isArray(jobs) || jobs.length === 0) {
+			throw new Error("At least one restore job is required");
+		}
+
+		if (!isNativeSQLiteAvailable()) {
+			let restored = null;
+			for (const job of jobs) {
+				restored = await restoreLedgerData(job);
+			}
+			return {
+				...restored,
+				allCustomers: await getCustomers({ includeDeleted: true }),
+				allEntries: await getEntries({ includeDeleted: true }),
+				allEntries3d: await get3dEntries({ includeDeleted: true }),
+			};
+		}
+
+		const db = await initLedgerDB();
+		await db.beginTransaction();
+		try {
+			for (const job of jobs) {
+				const {
+					customers = [],
+					entries = [],
+					entries3d = [],
+					hasCustomers = true,
+					hasEntries = true,
+					hasEntries3d = false,
+					mode = "replace",
+					incomingSyncVersion = null,
+				} = job || {};
+				const safeCustomers = (Array.isArray(customers) ? customers : []).map(
+					(customer) => ({
+						...normalizeCustomer(customer),
+						syncVersion:
+							incomingSyncVersion || customer.syncVersion || null,
+					}),
+				);
+				const safeEntries = (Array.isArray(entries) ? entries : []).map(
+					(entry) => ({
+						...normalizeEntry(entry),
+						syncVersion:
+							incomingSyncVersion || entry.syncVersion || null,
+					}),
+				);
+				const safeEntries3d = (Array.isArray(entries3d) ? entries3d : []).map(
+					(entry) => ({
+						...normalize3dEntry(entry),
+						syncVersion:
+							incomingSyncVersion || entry.syncVersion || null,
+					}),
+				);
+				const shouldApplyCustomers = Boolean(hasCustomers);
+				const shouldApplyEntries = Boolean(hasEntries);
+				const shouldApply3d = Boolean(
+					hasEntries3d || entries3d.length > 0,
+				);
+
+				if (mode === "replace") {
+					if (shouldApply3d) {
+						await db.execute("DELETE FROM entries_3d;", false);
+					}
+					if (shouldApplyEntries) {
+						await db.execute("DELETE FROM entries;", false);
+					}
+					if (shouldApplyCustomers) {
+						await db.execute("DELETE FROM customers;", false);
+					}
+					if (shouldApplyCustomers && safeCustomers.length > 0) {
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO customers (
+								id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							safeCustomers,
+							customerToValues,
+						);
+					}
+					if (shouldApplyEntries && safeEntries.length > 0) {
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO entries (
+								id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+								morning, evening, morning_win, evening_win,
+								game_x, commission, advance,
+								edited, edited_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							safeEntries,
+							entryToValues,
+						);
+					}
+					if (shouldApply3d && safeEntries3d.length > 0) {
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO entries_3d (
+								id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+								sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
+								edited, edited_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							safeEntries3d,
+							entry3dToValues,
+						);
+					}
+				} else {
+					if (shouldApplyCustomers && safeCustomers.length > 0) {
+						const existing = await getCustomers({ includeDeleted: true });
+						const merged = mergeByUpdatedAt(
+							existing,
+							safeCustomers,
+							normalizeCustomer,
+							incomingSyncVersion,
+						);
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO customers (
+								id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							merged,
+							customerToValues,
+						);
+					}
+					if (shouldApplyEntries && safeEntries.length > 0) {
+						const existing = await getEntries({ includeDeleted: true });
+						const merged = mergeByUpdatedAt(
+							existing,
+							safeEntries,
+							normalizeEntry,
+							incomingSyncVersion,
+						);
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO entries (
+								id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+								morning, evening, morning_win, evening_win,
+								game_x, commission, advance,
+								edited, edited_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							merged,
+							entryToValues,
+						);
+					}
+					if (shouldApply3d && safeEntries3d.length > 0) {
+						const existing = await get3dEntries({ includeDeleted: true });
+						const merged = mergeByUpdatedAt(
+							existing,
+							safeEntries3d,
+							normalize3dEntry,
+							incomingSyncVersion,
+						);
+						await runChunkedSet(
+							db,
+							`INSERT OR REPLACE INTO entries_3d (
+								id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+								sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
+								edited, edited_at, sync_version
+							) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+							merged,
+							entry3dToValues,
+						);
+					}
+				}
+			}
+			await db.commitTransaction();
+		} catch (error) {
+			await db.rollbackTransaction();
+			throw error;
+		}
+
+		return {
+			customers: await getCustomers(),
+			entries: await getEntries(),
+			entries3d: await get3dEntries(),
+			allCustomers: await getCustomers({ includeDeleted: true }),
+			allEntries: await getEntries({ includeDeleted: true }),
+			allEntries3d: await get3dEntries({ includeDeleted: true }),
+		};
+	}
+
 	const db = await initLedgerDB();
 
-	if (mode === "replace") {
-		if (shouldApply3d) {
-			await db.execute("DELETE FROM entries_3d;");
-		}
-		if (shouldApplyEntries) {
-			await db.execute("DELETE FROM entries;");
-		}
-		if (shouldApplyCustomers) {
-			await db.execute("DELETE FROM customers;");
-		}
+	await db.beginTransaction();
+	try {
+		if (mode === "replace") {
+			if (shouldApply3d) {
+				await db.execute("DELETE FROM entries_3d;", false);
+			}
+			if (shouldApplyEntries) {
+				await db.execute("DELETE FROM entries;", false);
+			}
+			if (shouldApplyCustomers) {
+				await db.execute("DELETE FROM customers;", false);
+			}
 
-		if (shouldApplyCustomers && safeCustomers.length > 0) {
-			await runChunkedSet(
-				db,
-				`INSERT OR REPLACE INTO customers (
-					id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				safeCustomers,
-				customerToValues,
-			);
-		}
+			if (shouldApplyCustomers && safeCustomers.length > 0) {
+				await runChunkedSet(
+					db,
+					`INSERT OR REPLACE INTO customers (
+						id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+					) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					safeCustomers,
+					customerToValues,
+				);
+			}
 
-		if (shouldApplyEntries && safeEntries.length > 0) {
-			await runChunkedSet(
-				db,
-				`INSERT OR REPLACE INTO entries (
-					id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
-					morning, evening, morning_win, evening_win,
-					game_x, commission, advance,
-					edited, edited_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				safeEntries,
-				entryToValues,
-			);
-		}
+			if (shouldApplyEntries && safeEntries.length > 0) {
+				await runChunkedSet(
+					db,
+					`INSERT OR REPLACE INTO entries (
+						id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+						morning, evening, morning_win, evening_win,
+						game_x, commission, advance,
+						edited, edited_at, sync_version
+					) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					safeEntries,
+					entryToValues,
+				);
+			}
 
-		if (shouldApply3d && safeEntries3d.length > 0) {
-			await runChunkedSet(
-				db,
-				`INSERT OR REPLACE INTO entries_3d (
-					id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
-					sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
-					edited, edited_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				safeEntries3d,
-				entry3dToValues,
-			);
-		}
-	} else {
+			if (shouldApply3d && safeEntries3d.length > 0) {
+				await runChunkedSet(
+					db,
+					`INSERT OR REPLACE INTO entries_3d (
+						id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
+						sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
+						edited, edited_at, sync_version
+					) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					safeEntries3d,
+					entry3dToValues,
+				);
+			}
+		} else {
 		if (shouldApplyCustomers && safeCustomers.length > 0) {
 			const existing = await getCustomers({ includeDeleted: true });
 			const merged = mergeByUpdatedAt(
 				existing,
 				safeCustomers,
 				normalizeCustomer,
+				incomingSyncVersion,
 			);
 			await runChunkedSet(
 				db,
 				`INSERT OR REPLACE INTO customers (
-					id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				merged,
 				customerToValues,
 			);
@@ -915,15 +1167,20 @@ export async function restoreLedgerData({
 
 		if (shouldApplyEntries && safeEntries.length > 0) {
 			const existing = await getEntries({ includeDeleted: true });
-			const merged = mergeByUpdatedAt(existing, safeEntries, normalizeEntry);
+			const merged = mergeByUpdatedAt(
+				existing,
+				safeEntries,
+				normalizeEntry,
+				incomingSyncVersion,
+			);
 			await runChunkedSet(
 				db,
 				`INSERT OR REPLACE INTO entries (
 					id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
 					morning, evening, morning_win, evening_win,
 					game_x, commission, advance,
-					edited, edited_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					edited, edited_at, sync_version
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				merged,
 				entryToValues,
 			);
@@ -935,18 +1192,24 @@ export async function restoreLedgerData({
 				existing,
 				safeEntries3d,
 				normalize3dEntry,
+				incomingSyncVersion,
 			);
 			await runChunkedSet(
 				db,
 				`INSERT OR REPLACE INTO entries_3d (
 					id, customer_id, customer_name, telegram, phone_no, original_date, created_at, updated_at, deleted_at,
 					sale_3d, direct_win_3d, round_win_3d, commission_3d, game_x_3d, round_x_3d,
-					edited, edited_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					edited, edited_at, sync_version
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				merged,
 				entry3dToValues,
 			);
+			}
 		}
+		await db.commitTransaction();
+	} catch (error) {
+		await db.rollbackTransaction();
+		throw error;
 	}
 
 	return {
@@ -954,6 +1217,13 @@ export async function restoreLedgerData({
 		entries: await getEntries(),
 		entries3d: await get3dEntries(),
 	};
+}
+
+export async function restoreLedgerDataBatch({ jobs = [] } = {}) {
+	if (!Array.isArray(jobs) || jobs.length === 0) {
+		throw new Error("At least one restore job is required");
+	}
+	return restoreLedgerData({ batchJobs: jobs });
 }
 
 export function loadPrefs() {

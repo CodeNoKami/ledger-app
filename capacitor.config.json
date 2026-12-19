@@ -3,6 +3,9 @@
 	"appName": "Ledger",
 	"webDir": "dist",
 	"plugins": {
+		"CapacitorSQLite": {
+			"androidIsEncryption": true
+		},
 		"SplashScreen": {
 			"launchShowDuration": 0,
 			"launchAutoHide": false,

@@ -437,6 +437,9 @@ export default function BackupSecuritySection({
 
 		const settingsRes =
 			settingsResult.status === "fulfilled" ? settingsResult.value : null;
+		if (settingsResult.status === "rejected") {
+			throw settingsResult.reason;
+		}
 
 		const syncedAt =
 			backupRes?.payload?.exportedAt ||
@@ -541,6 +544,7 @@ export default function BackupSecuritySection({
 			const backupRes = await downloadLatestBackupFromDrive(token, {
 				localExportedAt: localStamp,
 				mode: "merge",
+				applyRestore: true,
 			});
 			const settingsRes = await downloadLatestSettingsFromDrive(token, {
 				localExportedAt: localStamp,
@@ -550,20 +554,11 @@ export default function BackupSecuritySection({
 			let appliedAnything = false;
 			let latestStamp = localStamp;
 
-			if (backupRes.status === "ready") {
-				const restored = await restoreLedgerData({
-					customers: backupRes.parsed.customers,
-					entries: backupRes.parsed.entries,
-					entries3d: backupRes.parsed.entries3d,
-					hasCustomers: backupRes.parsed.hasCustomers,
-					hasEntries: backupRes.parsed.hasEntries,
-					hasEntries3d: backupRes.parsed.hasEntries3d,
-					mode: "merge",
-				});
-				onRestoreComplete?.(restored);
+			if (backupRes.status === "ready" && backupRes.restored) {
+				onRestoreComplete?.(backupRes.restored);
 				appliedAnything = true;
-				if (backupRes.parsed.exportedAt) {
-					latestStamp = backupRes.parsed.exportedAt;
+				if (backupRes.latestServerModifiedTime) {
+					latestStamp = backupRes.latestServerModifiedTime;
 				}
 			}
 

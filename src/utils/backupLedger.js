@@ -3,7 +3,7 @@ import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { getTodayISO } from "./ledgerCalc";
 
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 
 function normalizeCustomer(c = {}, idx = 0) {
 	const telegram = String(c.telegram ?? c.handle ?? "").trim();
@@ -19,6 +19,9 @@ function normalizeCustomer(c = {}, idx = 0) {
 		roundX3d: Number(c.roundX3d) || 0,
 		telegram,
 		phoneNo,
+		syncVersion: c.syncVersion ?? c.sync_version ?? null,
+		updatedAt: c.updatedAt || c.updated_at || new Date().toISOString(),
+		deletedAt: c.deletedAt ?? c.deleted_at ?? null,
 	};
 }
 
@@ -45,6 +48,10 @@ function normalizeEntry(e = {}, idx = 0) {
 		edited: Boolean(e.edited),
 		editedAt: e.editedAt || null,
 		createdAt: e.createdAt || new Date().toISOString(),
+		updatedAt:
+			e.updatedAt || e.updated_at || e.editedAt || new Date().toISOString(),
+		deletedAt: e.deletedAt ?? e.deleted_at ?? null,
+		syncVersion: e.syncVersion ?? e.sync_version ?? null,
 	};
 }
 
@@ -70,6 +77,10 @@ function normalize3dEntry(e = {}, idx = 0) {
 		edited: Boolean(e.edited),
 		editedAt: e.editedAt || null,
 		createdAt: e.createdAt || new Date().toISOString(),
+		updatedAt:
+			e.updatedAt || e.updated_at || e.editedAt || new Date().toISOString(),
+		deletedAt: e.deletedAt ?? e.deleted_at ?? null,
+		syncVersion: e.syncVersion ?? e.sync_version ?? null,
 	};
 }
 
@@ -362,7 +373,10 @@ export async function parseAndValidateBackupJson(rawText) {
 	}
 
 	const version = Number(parsed.schemaVersion);
-	if (!Number.isInteger(version) || version !== BACKUP_SCHEMA_VERSION) {
+	if (
+		!Number.isInteger(version) ||
+		(version !== 2 && version !== BACKUP_SCHEMA_VERSION)
+	) {
 		throw new Error(
 			`Unsupported backup schema version: ${
 				parsed.schemaVersion ?? "unknown"
@@ -402,8 +416,6 @@ export async function parseAndValidateBackupJson(rawText) {
 	const hasCustomers = Array.isArray(parsed.customers);
 	const hasEntries = Array.isArray(parsed.entries);
 	const hasEntries3d = Array.isArray(parsed.entries3d);
-
-	console.log(parsed);
 
 	if (!hasCustomers && !hasEntries && !hasEntries3d) {
 		throw new Error("Backup must contain customers or entries data");
