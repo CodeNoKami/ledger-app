@@ -1,5 +1,12 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { Check, Copy, Pencil, Share2, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  MoreVertical,
+  Pencil,
+  Share2,
+  Trash2,
+} from "lucide-react";
 import {
   calcEntryResult,
   formatNumber,
@@ -10,11 +17,33 @@ import {
 } from "../utils/ledgerCalc";
 import { shareLedgerText } from "../utils/shareLedger";
 
-const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
+const COPY_FEEDBACK_MS = 1500;
 
-function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
+function Card({
+  entry,
+  onCopySuccess,
+  onEdit,
+  onDelete,
+  showActions = true,
+  isMenuOpen,
+  onToggleMenu,
+}) {
   const [copied, setCopied] = useState(false);
+  const [internalMenuOpen, setInternalMenuOpen] = useState(false);
   const copyTimerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const isControlled = typeof isMenuOpen === "boolean";
+  const menuOpen = isControlled ? isMenuOpen : internalMenuOpen;
+
+  const setMenuOpen = (next) => {
+    const resolved = typeof next === "function" ? next(menuOpen) : next;
+    if (isControlled) {
+      onToggleMenu?.(entry?.id, resolved);
+    } else {
+      setInternalMenuOpen(resolved);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -23,6 +52,42 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const closeMenu = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleScroll = () => setMenuOpen(false);
+
+    document.addEventListener("pointerdown", closeMenu, true);
+    document.addEventListener("touchstart", closeMenu, {
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+      capture: true,
+    });
+
+    return () => {
+      document.removeEventListener("pointerdown", closeMenu, true);
+      document.removeEventListener("touchstart", closeMenu, true);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [menuOpen]);
 
   if (!entry) return null;
 
@@ -55,6 +120,7 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
   };
 
   const handleCopy = async () => {
+    setMenuOpen(false);
     const text = buildEntryCopyText(entry);
     try {
       await copyPlainText(text);
@@ -66,6 +132,7 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
   };
 
   const handleShare = async () => {
+    setMenuOpen(false);
     const text = buildEntryCopyText(entry);
     try {
       const res = await shareLedgerText({
@@ -83,6 +150,16 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
         onCopySuccess?.("Share failed");
       }
     }
+  };
+
+  const handleEditClick = () => {
+    setMenuOpen(false);
+    onEdit?.(entry.id);
+  };
+
+  const handleDeleteClick = () => {
+    setMenuOpen(false);
+    onDelete?.(entry);
   };
 
   return (
@@ -137,30 +214,51 @@ function Card({ entry, onCopySuccess, onEdit, onDelete, showActions = true }) {
                 )}
               </span>
             </button>
-            <button
-              type="button"
-              className="ios-pill-btn"
-              aria-label="Share calculation"
-              onClick={handleShare}
-            >
-              <Share2 size={14} />
-            </button>
-            <button
-              type="button"
-              className="ios-pill-btn"
-              aria-label="Edit calculation"
-              onClick={() => onEdit?.(entry.id)}
-            >
-              <Pencil size={14} />
-            </button>
-            <button
-              type="button"
-              className="ios-pill-btn ios-pill-btn--danger"
-              aria-label="Delete calculation"
-              onClick={() => onDelete?.(entry)}
-            >
-              <Trash2 size={14} />
-            </button>
+
+            <div className="ios-more-menu-wrap" ref={menuRef}>
+              <button
+                type="button"
+                className="ios-pill-btn"
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((prev) => !prev)}
+              >
+                <MoreVertical size={14} />
+              </button>
+
+              {menuOpen && (
+                <div className="ios-more-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ios-more-menu__item"
+                    onClick={handleShare}
+                  >
+                    <Share2 size={14} />
+                    <span>Share</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ios-more-menu__item"
+                    onClick={handleEditClick}
+                  >
+                    <Pencil size={14} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="ios-more-menu__item ios-more-menu__item--danger"
+                    onClick={handleDeleteClick}
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

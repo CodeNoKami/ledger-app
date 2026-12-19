@@ -695,6 +695,93 @@ body {
   margin-inline: 0.45rem;
 }
 
+@keyframes moreMenuIn {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, -8px, 0) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ios-group:has(.ios-more-menu) {
+  overflow: visible;
+  position: relative;
+  z-index: 10;
+}
+
+.ios-more-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.ios-more-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 50;
+  min-width: 8.75rem;
+  padding: 0.35rem;
+  border-radius: var(--ios-radius-item);
+  background: var(--ios-bg-elevated);
+  border: none;
+  backdrop-filter: blur(14px) saturate(1.8);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transform-origin: top right;
+  will-change: transform, opacity;
+  animation: moreMenuIn 0.4s var(--ios-ease-spring) both;
+  box-shadow:
+    rgba(255, 255, 255, 0.1) 0px 1px 1px 0px inset,
+    rgba(50, 50, 93, 0.25) 0px 50px 100px -20px,
+    rgba(0, 0, 0, 0.3) 0px 30px 60px -30px;
+}
+
+.ios-more-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 9px;
+  background: var(--ios-card-2);
+  color: var(--ios-label);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.14s var(--ios-ease),
+    border-color 0.14s var(--ios-ease);
+}
+
+.ios-more-menu__item:hover {
+  background: var(--ios-card-hover);
+  border-color: var(--ios-border);
+}
+
+.ios-more-menu__item:active {
+  background: var(--ios-accent-soft);
+  border-color: var(--ios-accent);
+}
+
+.ios-more-menu__item--danger {
+  background: var(--ios-red-soft);
+  border-color: color-mix(in srgb, var(--ios-red) 28%, transparent);
+  color: var(--ios-red);
+}
+
+.ios-more-menu__item--danger:hover,
+.ios-more-menu__item--danger:active {
+  background: color-mix(in srgb, var(--ios-red) 24%, transparent);
+  border-color: var(--ios-red);
+}
+
 /* Filter chips & date */
 .ios-chip {
   display: inline-flex;

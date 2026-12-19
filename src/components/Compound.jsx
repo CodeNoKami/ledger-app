@@ -7,6 +7,7 @@ import {
   formatNumber,
   formatSlashDate,
   getUSign,
+  roundNearest100,
 } from "../utils/ledgerCalc";
 import {
   getStartWeekMarker,
@@ -255,7 +256,7 @@ export default function Compound({
         acc.eveningWin += Number(item.eveningWin) || 0;
         acc.advance += Number(item.advance) || 0;
         acc.netTotal += calcEntryResult(item);
-        acc.afterCommission += calculateEntry(item).step2;
+        acc.afterCommission += roundNearest100(calculateEntry(item).step2);
         acc.prizePool += calculateEntry(item).step1;
         acc.netNoAdvance += calcNetWithoutAdvance(item);
         return acc;

@@ -1,0 +1,206 @@
+import { BIOMETRIC_GRACE_OPTIONS } from "./biometricLock";
+import { parseHolidayDateToIso, sortIsoDatesAsc } from "./holidayDates";
+import { isValidIsoDate } from "./startWeekMarker";
+
+export const PURE_IOS_SETTINGS_KEY = "pure_ios_ledger_settings_v2";
+export const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
+export const BIOMETRIC_STORAGE_KEY = "ledger_biometric_enabled";
+export const BIOMETRIC_GRACE_STORAGE_KEY = "ledger_biometric_grace_ms";
+export const HOLIDAY_DATES_STORAGE_KEY = "ledger_holiday_dates";
+export const START_WEEK_MARKER_STORAGE_KEY = "ledger_start_week_marker";
+
+const DEFAULT_PURE_IOS_SETTINGS = {
+  accent: "indigo",
+  theme: "dark",
+};
+
+const DEFAULT_GRACE_MS = 10000;
+const ALLOWED_GRACE_VALUES = new Set(
+  (BIOMETRIC_GRACE_OPTIONS || []).map((opt) => Number(opt.value)),
+);
+if (ALLOWED_GRACE_VALUES.size === 0) {
+  [0, 10000, 30000, 60000, 300000].forEach((v) => ALLOWED_GRACE_VALUES.add(v));
+}
+
+function safeParseJson(raw, fallback) {
+  if (typeof raw !== "string" || !raw.trim()) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizePureIosSettings(value) {
+  const obj = value && typeof value === "object" ? value : {};
+  return {
+    accent:
+      typeof obj.accent === "string" && obj.accent.trim()
+        ? obj.accent.trim()
+        : DEFAULT_PURE_IOS_SETTINGS.accent,
+    theme:
+      typeof obj.theme === "string" && obj.theme.trim()
+        ? obj.theme.trim()
+        : DEFAULT_PURE_IOS_SETTINGS.theme,
+  };
+}
+
+function normalizeBoolean(value, fallback) {
+  if (typeof value === "boolean") return value;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return fallback;
+}
+
+function normalizeGraceMs(value) {
+  const num = Number(value);
+  return ALLOWED_GRACE_VALUES.has(num) ? num : DEFAULT_GRACE_MS;
+}
+
+function normalizeHolidayDates(list) {
+  if (!Array.isArray(list)) return [];
+  const unique = new Set();
+  for (const item of list) {
+    const iso = parseHolidayDateToIso(String(item || ""));
+    if (iso) unique.add(iso);
+  }
+  return sortIsoDatesAsc(Array.from(unique));
+}
+
+function normalizeStartWeekMarker(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  return isValidIsoDate(trimmed) ? trimmed : "";
+}
+
+export function exportSettingsPayload() {
+  const rawPureIos = safeParseJson(
+    localStorage.getItem(PURE_IOS_SETTINGS_KEY),
+    DEFAULT_PURE_IOS_SETTINGS,
+  );
+  const rawHolidays = safeParseJson(
+    localStorage.getItem(HOLIDAY_DATES_STORAGE_KEY),
+    [],
+  );
+
+  const rawHaptic = localStorage.getItem(HAPTIC_STORAGE_KEY);
+  const hapticEnabled =
+    rawHaptic === null ? true : normalizeBoolean(rawHaptic, true);
+
+  const biometricEnabled = normalizeBoolean(
+    localStorage.getItem(BIOMETRIC_STORAGE_KEY),
+    false,
+  );
+
+  const biometricGraceMs = normalizeGraceMs(
+    localStorage.getItem(BIOMETRIC_GRACE_STORAGE_KEY),
+  );
+
+  const startWeekMarker = normalizeStartWeekMarker(
+    localStorage.getItem(START_WEEK_MARKER_STORAGE_KEY) || "",
+  );
+
+  return {
+    schema: "com.nyi.ledger.settings",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: {
+      [PURE_IOS_SETTINGS_KEY]: normalizePureIosSettings(rawPureIos),
+      [HAPTIC_STORAGE_KEY]: hapticEnabled,
+      [BIOMETRIC_STORAGE_KEY]: biometricEnabled,
+      [BIOMETRIC_GRACE_STORAGE_KEY]: biometricGraceMs,
+      [HOLIDAY_DATES_STORAGE_KEY]: normalizeHolidayDates(rawHolidays),
+      [START_WEEK_MARKER_STORAGE_KEY]: startWeekMarker,
+    },
+  };
+}
+
+export function downloadSettingsJson(filename = "ledger-settings.json") {
+  const payload = exportSettingsPayload();
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return payload;
+}
+
+export function importSettingsFromObject(rawData) {
+  if (!rawData || typeof rawData !== "object") {
+    throw new Error("Invalid settings JSON structure");
+  }
+
+  const source =
+    rawData.settings && typeof rawData.settings === "object"
+      ? rawData.settings
+      : rawData;
+
+  const importedKeys = [];
+
+  if (PURE_IOS_SETTINGS_KEY in source) {
+    const normalized = normalizePureIosSettings(source[PURE_IOS_SETTINGS_KEY]);
+    localStorage.setItem(PURE_IOS_SETTINGS_KEY, JSON.stringify(normalized));
+    importedKeys.push(PURE_IOS_SETTINGS_KEY);
+  }
+
+  if (HAPTIC_STORAGE_KEY in source) {
+    const enabled = normalizeBoolean(source[HAPTIC_STORAGE_KEY], true);
+    localStorage.setItem(HAPTIC_STORAGE_KEY, String(enabled));
+    importedKeys.push(HAPTIC_STORAGE_KEY);
+  }
+
+  if (BIOMETRIC_STORAGE_KEY in source) {
+    const enabled = normalizeBoolean(source[BIOMETRIC_STORAGE_KEY], false);
+    localStorage.setItem(BIOMETRIC_STORAGE_KEY, String(enabled));
+    importedKeys.push(BIOMETRIC_STORAGE_KEY);
+  }
+
+  if (BIOMETRIC_GRACE_STORAGE_KEY in source) {
+    const graceMs = normalizeGraceMs(source[BIOMETRIC_GRACE_STORAGE_KEY]);
+    localStorage.setItem(BIOMETRIC_GRACE_STORAGE_KEY, String(graceMs));
+    importedKeys.push(BIOMETRIC_GRACE_STORAGE_KEY);
+  }
+
+  if (HOLIDAY_DATES_STORAGE_KEY in source) {
+    const holidays = normalizeHolidayDates(source[HOLIDAY_DATES_STORAGE_KEY]);
+    localStorage.setItem(HOLIDAY_DATES_STORAGE_KEY, JSON.stringify(holidays));
+    importedKeys.push(HOLIDAY_DATES_STORAGE_KEY);
+  }
+
+  if (START_WEEK_MARKER_STORAGE_KEY in source) {
+    const marker = normalizeStartWeekMarker(
+      source[START_WEEK_MARKER_STORAGE_KEY],
+    );
+    if (marker) {
+      localStorage.setItem(START_WEEK_MARKER_STORAGE_KEY, marker);
+    } else {
+      localStorage.removeItem(START_WEEK_MARKER_STORAGE_KEY);
+    }
+    importedKeys.push(START_WEEK_MARKER_STORAGE_KEY);
+  }
+
+  if (importedKeys.length === 0) {
+    throw new Error("No recognized Ledger settings keys found in file");
+  }
+
+  return { importedKeys };
+}
+
+export async function importSettingsFromFile(file) {
+  if (!file) throw new Error("No file selected");
+  const text = await file.text();
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("Invalid JSON file");
+  }
+  return importSettingsFromObject(parsed);
+}

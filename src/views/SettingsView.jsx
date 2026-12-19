@@ -10,100 +10,100 @@ import AppVersionSection from "../components/settings/AppVersionSection";
 import Disclaimer from "../components/settings/Disclaimer";
 
 const DANGER_CONFIGS = {
-	entries: {
-		modalKey: "entries-modal",
-		title: "Delete All Calculation Entries?",
-		description:
-			"This action cannot be undone. All calculation entries will be permanently deleted.",
-		toastMessage: "All calculation entries have been deleted.",
-		handlerKey: "onDeleteAllCalculations",
-	},
-	customers: {
-		modalKey: "customers-modal",
-		title: "Delete All Customer?",
-		description:
-			"This action cannot be undone. All customer records will be permanently deleted.",
-		toastMessage: "All customers have been deleted.",
-		handlerKey: "onDeleteAllCustomers",
-	},
+  entries: {
+    modalKey: "entries-modal",
+    title: "Delete All Calculation Entries?",
+    description:
+      "This action cannot be undone. All calculation entries will be permanently deleted.",
+    toastMessage: "All calculation entries have been deleted.",
+    handlerKey: "onDeleteAllCalculations",
+  },
+  customers: {
+    modalKey: "customers-modal",
+    title: "Delete All Customer?",
+    description:
+      "This action cannot be undone. All customer records will be permanently deleted.",
+    toastMessage: "All customers have been deleted.",
+    handlerKey: "onDeleteAllCustomers",
+  },
 };
 
 export default function SettingsView({
-	theme,
-	accent,
-	startWeekMarker,
-	onChangeStartWeekMarker,
-	holidayDates,
-	onChangeHolidayDates,
-	customersCount,
-	entriesCount,
-	onToggleTheme,
-	onSelectAccent,
-	onDeleteAllCalculations,
-	onDeleteAllCustomers,
-	onRestoreComplete,
-	onToast,
-	isScrolled,
+  theme,
+  accent,
+  startWeekMarker,
+  onChangeStartWeekMarker,
+  holidayDates,
+  onChangeHolidayDates,
+  customersCount,
+  entriesCount,
+  onToggleTheme,
+  onSelectAccent,
+  onDeleteAllCalculations,
+  onDeleteAllCustomers,
+  onRestoreComplete,
+  onToast,
+  isScrolled,
 }) {
-	const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
+  const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
 
-	const activeDangerConfig = dangerModal ? DANGER_CONFIGS[dangerModal] : null;
-	const handlers = {
-		onDeleteAllCalculations,
-		onDeleteAllCustomers,
-	};
+  const activeDangerConfig = dangerModal ? DANGER_CONFIGS[dangerModal] : null;
+  const handlers = {
+    onDeleteAllCalculations,
+    onDeleteAllCustomers,
+  };
 
-	return (
-		<>
-			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
-				Settings
-			</h1>
-			<AppearanceSection
-				theme={theme}
-				accent={accent}
-				onToggleTheme={onToggleTheme}
-				onSelectAccent={onSelectAccent}
-				onToast={onToast}
-			/>
-			<CompoundScheduleSection
-				startWeekMarker={startWeekMarker}
-				onChangeStartWeekMarker={onChangeStartWeekMarker}
-				onToast={onToast}
-			/>
-			<HolidaySection
-				holidayDates={holidayDates}
-				onChangeHolidayDates={onChangeHolidayDates}
-				onToast={onToast}
-			/>
-			<BackupSecuritySection
-				customersCount={customersCount}
-				entriesCount={entriesCount}
-				onRestoreComplete={onRestoreComplete}
-				onToast={onToast}
-			/>
-			<AboutPrivacySection
-				customersCount={customersCount}
-				entriesCount={entriesCount}
-			/>
-			<DangerZoneSection onSelectDangerAction={setDangerModal} />
+  return (
+    <>
+      <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+        Settings
+      </h1>
+      <AppearanceSection
+        theme={theme}
+        accent={accent}
+        onToggleTheme={onToggleTheme}
+        onSelectAccent={onSelectAccent}
+        onToast={onToast}
+      />
+      <CompoundScheduleSection
+        startWeekMarker={startWeekMarker}
+        onChangeStartWeekMarker={onChangeStartWeekMarker}
+        onToast={onToast}
+      />
+      <HolidaySection
+        holidayDates={holidayDates}
+        onChangeHolidayDates={onChangeHolidayDates}
+        onToast={onToast}
+      />
+      <BackupSecuritySection
+        customersCount={customersCount}
+        entriesCount={entriesCount}
+        onRestoreComplete={onRestoreComplete}
+        onToast={onToast}
+      />
+      <AboutPrivacySection
+        customersCount={customersCount}
+        entriesCount={entriesCount}
+      />
+      <DangerZoneSection onSelectDangerAction={setDangerModal} />
 
-			<AppVersionSection appName="Ledger" />
+      <AppVersionSection appName="Ledger" />
 
-			<Disclaimer />
+      <Disclaimer />
 
-			<HardConfirmModal
-				open={Boolean(activeDangerConfig)}
-				modalKey={activeDangerConfig?.modalKey}
-				title={activeDangerConfig?.title}
-				description={activeDangerConfig?.description}
-				confirmWord="DELETE"
-				onClose={() => setDangerModal(null)}
-				onConfirm={async () => {
-					if (!activeDangerConfig) return;
-					await handlers[activeDangerConfig.handlerKey]?.();
-					onToast?.(activeDangerConfig.toastMessage);
-				}}
-			/>
-		</>
-	);
+      <HardConfirmModal
+        open={Boolean(activeDangerConfig)}
+        modalKey={activeDangerConfig?.modalKey}
+        title={activeDangerConfig?.title}
+        description={activeDangerConfig?.description}
+        confirmWord="DELETE"
+        onClose={() => setDangerModal(null)}
+        onConfirm={async () => {
+          if (!activeDangerConfig) return;
+          await handlers[activeDangerConfig.handlerKey]?.();
+          onToast?.(activeDangerConfig.toastMessage);
+        }}
+      />
+    </>
+  );
 }
