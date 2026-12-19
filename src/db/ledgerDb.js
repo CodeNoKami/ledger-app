@@ -137,6 +137,7 @@ function writeWeb(key, val) {
 		localStorage.setItem(key, JSON.stringify(val));
 	} catch (error) {
 		console.error(`Error writing to localStorage for key ${key}:`, error);
+		throw new Error(`Could not persist ${key}`, { cause: error });
 	}
 }
 
@@ -823,6 +824,7 @@ export async function restoreLedgerData({
 	mode = "replace",
 	incomingSyncVersion = null,
 	batchJobs = null,
+	force = false,
 }) {
 	if (batchJobs) {
 		return restoreLedgerDataBatchInternal({ jobs: batchJobs });
@@ -854,6 +856,8 @@ export async function restoreLedgerData({
 		if (shouldApplyCustomers) {
 			if (mode === "replace") {
 				writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
+			} else if (force) {
+				writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
 			} else {
 				const existingCust = readWeb(WEB_KEYS.CUSTOMERS, []).map(
 					normalizeCustomer,
@@ -873,6 +877,8 @@ export async function restoreLedgerData({
 		if (shouldApplyEntries) {
 			if (mode === "replace") {
 				writeWeb(WEB_KEYS.ENTRIES, safeEntries);
+			} else if (force) {
+				writeWeb(WEB_KEYS.ENTRIES, safeEntries);
 			} else {
 				const existingEntries = readWeb(WEB_KEYS.ENTRIES, []).map(
 					normalizeEntry,
@@ -891,6 +897,8 @@ export async function restoreLedgerData({
 
 		if (shouldApply3d) {
 			if (mode === "replace") {
+				writeWeb(WEB_KEYS.ENTRIES_3D, safeEntries3d);
+			} else if (force) {
 				writeWeb(WEB_KEYS.ENTRIES_3D, safeEntries3d);
 			} else {
 				const existing3d = readWeb(WEB_KEYS.ENTRIES_3D, []).map(
@@ -946,6 +954,7 @@ export async function restoreLedgerData({
 					hasEntries3d = false,
 					mode = "replace",
 					incomingSyncVersion = null,
+					force = false,
 				} = job || {};
 				const safeCustomers = (Array.isArray(customers) ? customers : []).map(
 					(customer) => ({
@@ -1021,13 +1030,14 @@ export async function restoreLedgerData({
 					}
 				} else {
 					if (shouldApplyCustomers && safeCustomers.length > 0) {
-						const existing = await getCustomers({ includeDeleted: true });
-						const merged = mergeByUpdatedAt(
-							existing,
-							safeCustomers,
-							normalizeCustomer,
-							incomingSyncVersion,
-						);
+						const merged = force
+							? safeCustomers
+							: mergeByUpdatedAt(
+									await getCustomers({ includeDeleted: true }),
+									safeCustomers,
+									normalizeCustomer,
+									incomingSyncVersion,
+							  );
 						await runChunkedSet(
 							db,
 							`INSERT OR REPLACE INTO customers (
@@ -1038,13 +1048,14 @@ export async function restoreLedgerData({
 						);
 					}
 					if (shouldApplyEntries && safeEntries.length > 0) {
-						const existing = await getEntries({ includeDeleted: true });
-						const merged = mergeByUpdatedAt(
-							existing,
-							safeEntries,
-							normalizeEntry,
-							incomingSyncVersion,
-						);
+						const merged = force
+							? safeEntries
+							: mergeByUpdatedAt(
+									await getEntries({ includeDeleted: true }),
+									safeEntries,
+									normalizeEntry,
+									incomingSyncVersion,
+							  );
 						await runChunkedSet(
 							db,
 							`INSERT OR REPLACE INTO entries (
@@ -1058,13 +1069,14 @@ export async function restoreLedgerData({
 						);
 					}
 					if (shouldApply3d && safeEntries3d.length > 0) {
-						const existing = await get3dEntries({ includeDeleted: true });
-						const merged = mergeByUpdatedAt(
-							existing,
-							safeEntries3d,
-							normalize3dEntry,
-							incomingSyncVersion,
-						);
+						const merged = force
+							? safeEntries3d
+							: mergeByUpdatedAt(
+									await get3dEntries({ includeDeleted: true }),
+									safeEntries3d,
+									normalize3dEntry,
+									incomingSyncVersion,
+							  );
 						await runChunkedSet(
 							db,
 							`INSERT OR REPLACE INTO entries_3d (

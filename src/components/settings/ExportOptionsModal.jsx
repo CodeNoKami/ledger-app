@@ -5,6 +5,7 @@ import { filterEntriesForExport } from "../../utils/backupLedger";
 import CustomDatePicker from "../CustomDatePicker";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
+import LoadingIndicator from "../LoadingIndicator";
 
 const MODE_3D_OPTIONS = [
   { value: "include", label: "2D + 3D" },
@@ -415,7 +416,14 @@ function ExportOptionsModalBody({
             disabled={submitting}
             onClick={handleDone}
           >
-            {submitting ? "Exporting..." : "Done"}
+            {submitting ? (
+              <>
+                <LoadingIndicator label="Exporting" />
+                <span>Exporting...</span>
+              </>
+            ) : (
+              "Done"
+            )}
           </button>
         </div>
       </div>

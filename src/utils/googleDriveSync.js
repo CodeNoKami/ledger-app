@@ -13,6 +13,10 @@ import {
 	getStoredGoogleAccount,
 } from "./googleAuthDrive";
 import {
+	exportSettingsPayload,
+	validateSettingsPayload,
+} from "./settingsBackup";
+import {
 	BIOMETRIC_STORAGE_KEY,
 	BIOMETRIC_GRACE_STORAGE_KEY,
 } from "./settingsBackup";
@@ -322,9 +326,8 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 	const { forceOverwrite = false, data = null } = opts;
 	const localMeta = readSyncMeta() || {};
 	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
-	const existingFile = await findBackupFile(token);
+	const existingDeltaFiles = await findDeltaFiles(token);
 	let remoteManifest = null;
-
 	if (manifestFile) {
 		const rawManifest = await driveRequest(
 			`${DRIVE_API_BASE}/files/${encodeURIComponent(
@@ -335,6 +338,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		remoteManifest =
 			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
 	}
+	const existingFile = await findBackupFile(token);
 
 	if (
 		remoteManifest &&
@@ -430,6 +434,17 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		fullSnapshotFileId: useFullSnapshot ? uploaded.id : existingFile?.id || null,
 		deltaFileId: deltaFile?.id || null,
 		deltaFileName: deltaFile?.name || null,
+		deltaFileIds:
+			useFullSnapshot
+				? []
+				: remoteManifest?.fullSnapshot === true
+					? [deltaFile?.id].filter(Boolean)
+					: [
+							...(Array.isArray(remoteManifest?.deltaFileIds)
+								? remoteManifest.deltaFileIds
+								: existingDeltaFiles.map((delta) => delta.id)),
+							deltaFile?.id,
+					  ].filter(Boolean),
 		snapshotSha256: snapshot.sha256,
 		deltaSha256: deltaPayload?.sha256 || null,
 	};
@@ -499,8 +514,29 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 	} = opts;
 
 	const localMeta = readSyncMeta() || {};
+	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
+	let remoteManifest = null;
+	if (manifestFile) {
+		const rawManifest = await driveRequest(
+			`${DRIVE_API_BASE}/files/${encodeURIComponent(
+				manifestFile.id,
+			)}?alt=media`,
+			token,
+		);
+		remoteManifest =
+			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
+	}
 	const file = await findBackupFile(token);
-	const deltaFiles = await findDeltaFiles(token);
+	const allDeltaFiles = await findDeltaFiles(token);
+	const allowedDeltaIds = Array.isArray(remoteManifest?.deltaFileIds)
+		? new Set(remoteManifest.deltaFileIds)
+		: null;
+	const deltaFiles =
+		remoteManifest?.fullSnapshot === true
+			? []
+			: allowedDeltaIds
+				? allDeltaFiles.filter((delta) => allowedDeltaIds.has(delta.id))
+				: allDeltaFiles;
 	const appliedDeltaIds = new Set(localMeta.appliedDeltaIds || []);
 	const deltas = [];
 
@@ -650,7 +686,6 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 	const nextAppliedDeltaIds = applyRestore
 		? [...appliedDeltaIds, ...deltas.map((delta) => delta.fileId)]
 		: [...appliedDeltaIds];
-	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
 	let manifestRevision = localMeta.lastManifestRevision || 0;
 	if (manifestFile) {
 		const rawManifest = await driveRequest(
@@ -714,14 +749,7 @@ export async function downloadLatestBackupFromDrive(tokenOrOpts, opts = {}) {
 export async function uploadLatestSettingsToDrive(tokenOverride) {
 	const token = await resolveToken(tokenOverride);
 	const existingFile = await findFileInAppData(token, SETTINGS_FILE_NAME);
-	const prefs = loadPrefs();
-	const exportedAt = new Date().toISOString();
-
-	const payload = {
-		version: 1,
-		exportedAt,
-		settings: prefs,
-	};
+	const payload = await exportSettingsPayload();
 
 	const uploaded = await uploadMultipartJson(
 		token,
@@ -764,7 +792,7 @@ export async function downloadLatestSettingsFromDrive(tokenOrOpts, opts = {}) {
 		}
 	}
 
-	const incoming = parsed?.settings || parsed || {};
+	const incoming = await validateSettingsPayload(parsed);
 	const current = loadPrefs();
 	const mergedPrefs = { ...current, ...incoming };
 	const preservedBiometricValues = {};

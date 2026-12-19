@@ -1,14 +1,24 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import LoadingIndicator from "./LoadingIndicator";
 
 export default function Modal({ modal, onClose }) {
+	const [submitting, setSubmitting] = useState(false);
+	const [actionError, setActionError] = useState("");
+
+	const handleClose = useCallback(() => {
+		setActionError("");
+		setSubmitting(false);
+		onClose();
+	}, [onClose]);
+
 	useEffect(() => {
 		if (!modal) return;
 		const handleKeyDown = (e) => {
-			if (e.key === "Escape") onClose();
+			if (e.key === "Escape") handleClose();
 		};
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [modal, onClose]);
+	}, [modal, handleClose]);
 
 	if (!modal) return null;
 
@@ -18,7 +28,7 @@ export default function Modal({ modal, onClose }) {
 			id="iosModalBackdrop"
 			aria-hidden="false"
 			onClick={(e) => {
-				if (e.target === e.currentTarget) onClose();
+				if (e.target === e.currentTarget) handleClose();
 			}}
 		>
 			<div className="ios-modal" role="dialog" aria-modal="true">
@@ -37,13 +47,19 @@ export default function Modal({ modal, onClose }) {
 					) : (
 						<p className="ios-modal__confirm-text">{modal.message}</p>
 					)}
+					{actionError ? (
+						<p role="alert" className="ios-modal__confirm-text">
+							{actionError}
+						</p>
+					) : null}
 				</div>
 
 				<div className="ios-modal__foot">
 					<button
 						type="button"
 						className="ios-modal__btn"
-						onClick={onClose}
+						disabled={submitting}
+						onClick={handleClose}
 					>
 						Cancel
 					</button>
@@ -54,13 +70,35 @@ export default function Modal({ modal, onClose }) {
 								? "ios-modal__btn--danger"
 								: "ios-modal__btn--primary"
 						}`}
-						onClick={() => {
+						disabled={submitting}
+						onClick={async () => {
 							const fn = modal.onConfirm;
-							onClose();
-							if (typeof fn === "function") fn();
+							if (typeof fn !== "function") {
+								handleClose();
+								return;
+							}
+							setSubmitting(true);
+							setActionError("");
+							try {
+								await fn();
+								handleClose();
+							} catch (error) {
+								setActionError(
+									error?.message || "The action could not be completed",
+								);
+							} finally {
+								setSubmitting(false);
+							}
 						}}
 					>
-						{modal.confirmLabel || "Confirm"}
+						{submitting ? (
+							<>
+								<LoadingIndicator label="Processing" />
+								<span>Please wait...</span>
+							</>
+						) : (
+							modal.confirmLabel || "Confirm"
+						)}
 					</button>
 				</div>
 			</div>

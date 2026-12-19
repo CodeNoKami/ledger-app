@@ -1,4 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  CalendarDays,
+  ChevronRight,
+  Info,
+  Palette,
+  Search,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import AppearanceSection from "../components/settings/AppearanceSection";
 import CompoundScheduleSection from "../components/settings/CompoundScheduleSection";
 import HolidaySection from "../components/settings/HolidaySection";
@@ -19,7 +29,7 @@ const DANGER_CONFIGS = {
     modalKey: "entries-modal",
     title: "Delete All Calculation Entries?",
     description:
-      "This action cannot be undone. All calculation entries will be permanently deleted.",
+      "All calculation entries will be deleted. You can undo this action for 5 seconds.",
     toastMessage: "All calculation entries have been deleted.",
     handlerKey: "onDeleteAllCalculations",
   },
@@ -27,7 +37,7 @@ const DANGER_CONFIGS = {
     modalKey: "customers-modal",
     title: "Delete All Customer?",
     description:
-      "This action cannot be undone. All customer records will be permanently deleted.",
+      "All customer records will be deleted. You can undo this action for 5 seconds.",
     toastMessage: "All customers have been deleted.",
     handlerKey: "onDeleteAllCustomers",
   },
@@ -52,6 +62,11 @@ export default function SettingsView({
   isScrolled,
 }) {
   const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const navigate = useNavigate();
+  const { category: categoryParam } = useParams();
+  const [searchParams] = useSearchParams();
+  const highlightSetting = searchParams.get("highlight") || "";
 
   const activeDangerConfig = dangerModal ? DANGER_CONFIGS[dangerModal] : null;
   const handlers = {
@@ -59,47 +74,338 @@ export default function SettingsView({
     onDeleteAllCustomers,
   };
 
+  const categories = [
+    {
+      key: "appearance",
+      title: "Appearance & Feedback",
+      description: "Theme, accent color, and haptic feedback",
+      icon: Palette,
+      color: "var(--ios-pink)",
+      keywords: "theme dark light haptic",
+      settings: [
+        { title: "Dark Mode", keywords: "theme dark light" },
+        { title: "Accent Color", keywords: "color tint theme" },
+        { title: "Haptic Feedback", keywords: "vibration haptic" },
+      ],
+    },
+    {
+      key: "calendar",
+      title: "Calendar & Schedule",
+      description: "Start week marker and holiday dates",
+      icon: CalendarDays,
+      color: "var(--ios-orange)",
+      keywords: "week holiday dates schedule",
+      settings: [
+        { title: "Start Week Marker", keywords: "compound week start date" },
+        { title: "Add Holiday Date", keywords: "calendar holiday" },
+        { title: "Quick List", keywords: "bulk dates dd/mm/yyyy" },
+        { title: "Saved Holidays", keywords: "holiday list remove" },
+      ],
+    },
+    {
+      key: "security",
+      title: "Security & Backup",
+      description: "App lock, JSON backup, and Google Drive",
+      icon: ShieldCheck,
+      color: "var(--ios-green)",
+      keywords: "biometric lock backup json google drive sync",
+      settings: [
+        { title: "Biometric App Lock", keywords: "fingerprint pin security" },
+        { title: "Lock After Background", keywords: "grace delay timeout" },
+        { title: "Export JSON Backup", keywords: "download backup entries" },
+        { title: "Import JSON Backup", keywords: "restore upload entries" },
+        { title: "Export Settings", keywords: "download theme preferences" },
+        { title: "Import Settings", keywords: "restore preferences" },
+        { title: "Google Drive Account", keywords: "sign in account cloud" },
+        { title: "Push to Google Drive", keywords: "upload sync cloud" },
+        { title: "Pull from Google Drive", keywords: "download merge sync" },
+      ],
+    },
+    {
+      key: "about",
+      title: "About & Support",
+      description: "App details, updates, and privacy information",
+      icon: Info,
+      color: "var(--ios-blue)",
+      keywords: "privacy update version support",
+      settings: [
+        { title: "Application", keywords: "app ledger technology" },
+        { title: "What's New", keywords: "release features" },
+        { title: "Check for Updates", keywords: "github release update" },
+        { title: "Saved Customers", keywords: "customer count" },
+        { title: "Calculation Entries", keywords: "entry count" },
+        { title: "Calculation Formula", keywords: "2d formula" },
+        { title: "Local Storage Only", keywords: "privacy storage" },
+        { title: "App Version & Build", keywords: "version build" },
+      ],
+    },
+    {
+      key: "danger",
+      title: "Data Management",
+      description: "Delete all entries or customers",
+      icon: Trash2,
+      color: "var(--ios-red)",
+      danger: true,
+      keywords: "delete remove clear entries customers",
+      settings: [
+        {
+          title: "Delete All Calculation Entries",
+          keywords: "remove clear 2d 3d entries",
+        },
+        {
+          title: "Delete All Customers",
+          keywords: "remove clear customers",
+        },
+      ],
+    },
+  ];
+
+  const activeConfig =
+    categories.find((category) => category.key === categoryParam) || null;
+  const normalizedSearch = settingsSearch.trim().toLowerCase();
+  const searchResults = normalizedSearch
+    ? categories.flatMap((category) => {
+        const matchingSettings = category.settings.filter((setting) =>
+          `${setting.title} ${setting.keywords}`.toLowerCase().includes(normalizedSearch),
+        );
+        if (matchingSettings.length > 0) {
+          return matchingSettings.map((setting) => ({ category, setting }));
+        }
+        const categoryText =
+          `${category.title} ${category.description} ${category.keywords}`.toLowerCase();
+        return categoryText.includes(normalizedSearch)
+          ? [{ category, setting: null }]
+          : [];
+      })
+    : categories.map((category) => ({ category, setting: null }));
+
+  const renderCategoryContent = (categoryKey) => {
+    if (categoryKey === "appearance") {
+      return (
+        <AppearanceSection
+          theme={theme}
+          accent={accent}
+          onToggleTheme={onToggleTheme}
+          onSelectAccent={onSelectAccent}
+          onToast={onToast}
+        />
+      );
+    }
+    if (categoryKey === "calendar") {
+      return (
+        <>
+          <CompoundScheduleSection
+            startWeekMarker={startWeekMarker}
+            onChangeStartWeekMarker={onChangeStartWeekMarker}
+            onToast={onToast}
+          />
+          <HolidaySection
+            holidayDates={holidayDates}
+            onChangeHolidayDates={onChangeHolidayDates}
+            onToast={onToast}
+          />
+        </>
+      );
+    }
+    if (categoryKey === "security") {
+      return (
+        <BackupSecuritySection
+          customersCount={customersCount}
+          entriesCount={entriesCount}
+          entries3dCount={entries3dCount}
+          getDriveAccessToken={getDriveAccessToken}
+          signInGoogleDrive={signInGoogleDrive}
+          clearDriveAccessToken={clearDriveAccessToken}
+          onRestoreComplete={onRestoreComplete}
+          onToast={onToast}
+        />
+      );
+    }
+    if (categoryKey === "about") {
+      return (
+        <>
+          <AboutPrivacySection
+            customersCount={customersCount}
+            entriesCount={entriesCount}
+          />
+          <AppVersionSection appName="Ledger" />
+          <Disclaimer />
+        </>
+      );
+    }
+    if (categoryKey === "danger") {
+      return <DangerZoneSection onSelectDangerAction={setDangerModal} />;
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (!categoryParam || !highlightSetting) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.querySelector(
+        `[data-setting-title="${CSS.escape(highlightSetting)}"]`,
+      );
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("settings-search-highlight");
+      setTimeout(
+        () => target.classList.remove("settings-search-highlight"),
+        1800,
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [categoryParam, highlightSetting]);
+
+  if (categoryParam) {
+    if (!activeConfig) {
+      return (
+        <section className="settings-not-found">
+          <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+            Setting not found
+          </h1>
+          <p className="settings-not-found__description">
+            This Settings category does not exist.
+          </p>
+          <button
+            type="button"
+            className="ios-primary-cta"
+            onClick={() => navigate("/settings")}
+          >
+            Back to Settings
+          </button>
+        </section>
+      );
+    }
+
+    return (
+      <>
+        <header className="settings-category-page__header">
+          <h1
+            className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}
+          >
+            {activeConfig.title}
+          </h1>
+          <p className="settings-category-page__subtitle">
+            {activeConfig.description}
+          </p>
+        </header>
+        <div
+          className="settings-category-page__content"
+          data-highlight-setting={highlightSetting}
+        >
+          {renderCategoryContent(activeConfig.key)}
+        </div>
+        <HardConfirmModal
+          open={Boolean(activeDangerConfig)}
+          modalKey={activeDangerConfig?.modalKey}
+          title={activeDangerConfig?.title}
+          description={activeDangerConfig?.description}
+          confirmWord="DELETE"
+          onClose={() => setDangerModal(null)}
+          onConfirm={async () => {
+            if (!activeDangerConfig) return;
+            await handlers[activeDangerConfig.handlerKey]?.();
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
         Settings
       </h1>
-      <AppearanceSection
-        theme={theme}
-        accent={accent}
-        onToggleTheme={onToggleTheme}
-        onSelectAccent={onSelectAccent}
-        onToast={onToast}
-      />
-      <CompoundScheduleSection
-        startWeekMarker={startWeekMarker}
-        onChangeStartWeekMarker={onChangeStartWeekMarker}
-        onToast={onToast}
-      />
-      <HolidaySection
-        holidayDates={holidayDates}
-        onChangeHolidayDates={onChangeHolidayDates}
-        onToast={onToast}
-      />
-      <BackupSecuritySection
-        customersCount={customersCount}
-        entriesCount={entriesCount}
-        entries3dCount={entries3dCount}
-        getDriveAccessToken={getDriveAccessToken}
-        signInGoogleDrive={signInGoogleDrive}
-        clearDriveAccessToken={clearDriveAccessToken}
-        onRestoreComplete={onRestoreComplete}
-        onToast={onToast}
-      />
-      <AboutPrivacySection
-        customersCount={customersCount}
-        entriesCount={entriesCount}
-      />
-      <DangerZoneSection onSelectDangerAction={setDangerModal} />
 
-      <AppVersionSection appName="Ledger" />
+      <section className="settings-overview" aria-labelledby="settings-overview-title">
+        <div className="settings-overview__header">
+          <div>
+            <h2 id="settings-overview-title" className="settings-overview__title">
+              At a glance
+            </h2>
+            <p className="settings-overview__subtitle">
+              Your current Ledger data
+            </p>
+          </div>
+          <span className="settings-overview__status">Local</span>
+        </div>
+        <div className="settings-overview__metrics">
+          <div className="settings-overview__metric">
+            <strong>{customersCount}</strong>
+            <span>Customers</span>
+          </div>
+          <div className="settings-overview__metric">
+            <strong>{entriesCount}</strong>
+            <span>2D entries</span>
+          </div>
+          <div className="settings-overview__metric">
+            <strong>{entries3dCount}</strong>
+            <span>3D entries</span>
+          </div>
+        </div>
+      </section>
 
-      <Disclaimer />
+      <div className="ios-section-label">Settings Categories</div>
+      <label className="settings-search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          type="search"
+          value={settingsSearch}
+          onChange={(event) => setSettingsSearch(event.target.value)}
+          placeholder="Search settings"
+          aria-label="Search settings"
+        />
+      </label>
+      <div className="settings-category-list">
+        {searchResults.map(({ category, setting }) => {
+          const Icon = category.icon;
+          return (
+            <button
+              key={`${category.key}-${setting?.title || "category"}`}
+              type="button"
+              className={`settings-category-row ${
+                category.danger ? "settings-category-row--danger" : ""
+              }`}
+              onClick={() =>
+                navigate(
+                  `/settings/${category.key}${
+                    setting
+                      ? `?highlight=${encodeURIComponent(setting.title)}`
+                      : ""
+                  }`,
+                )
+              }
+            >
+              <span
+                className="ios-icon"
+                style={{ backgroundColor: category.color }}
+              >
+                <Icon size={17} />
+              </span>
+              <span className="settings-category-row__copy">
+                <span className="settings-category-row__title">
+                  {setting?.title || category.title}
+                </span>
+                <span className="settings-category-row__description">
+                  {setting
+                    ? `${category.title} · ${setting.keywords}`
+                    : category.description}
+                </span>
+              </span>
+              <ChevronRight
+                size={17}
+                className="settings-category-row__chevron"
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      {searchResults.length === 0 && (
+        <div className="settings-search__empty">
+          No settings match &ldquo;{settingsSearch.trim()}&rdquo;
+        </div>
+      )}
 
       <HardConfirmModal
         open={Boolean(activeDangerConfig)}
@@ -111,7 +417,6 @@ export default function SettingsView({
         onConfirm={async () => {
           if (!activeDangerConfig) return;
           await handlers[activeDangerConfig.handlerKey]?.();
-          onToast?.(activeDangerConfig.toastMessage);
         }}
       />
     </>

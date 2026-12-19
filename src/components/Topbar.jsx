@@ -10,9 +10,19 @@ export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 		>
 			<button
 				type="button"
-				className="ios-pill-btn ios-pill-btn--tint"
-				onClick={isHome ? undefined : () => onNavigate("/")}
-				style={isHome ? { cursor: "default" } : undefined}
+				className={`ios-pill-btn ios-pill-btn--tint ${
+					isHome ? "ios-pill-btn--static" : ""
+				}`}
+				onClick={
+					isHome
+						? undefined
+						: () =>
+								onNavigate(
+									path.startsWith("/settings/")
+										? "/settings"
+										: "/",
+								)
+				}
 			>
 				{!isHome && <ChevronLeft size={16} strokeWidth={2.2} />}
 				<span>{isHome ? "Ledger" : "Back"}</span>
@@ -38,10 +48,18 @@ export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 
 				<button
 					type="button"
-					className={`ios-pill-btn ${path === "/settings" ? "is-active" : ""}`}
+					className={`ios-pill-btn ${
+						path.startsWith("/settings") ? "is-active" : ""
+					}`}
 					aria-label="Settings"
 					onClick={() =>
-						onNavigate(path === "/settings" ? "/" : "/settings")
+						onNavigate(
+							path === "/settings"
+								? "/"
+								: path.startsWith("/settings/")
+									? "/settings"
+									: "/settings",
+						)
 					}
 				>
 					<Settings size={16} />

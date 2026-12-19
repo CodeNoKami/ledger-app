@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SunMoon, Palette, Vibrate } from "lucide-react";
 import {
 	getHapticSetting,
@@ -6,6 +6,7 @@ import {
 	haptic,
 } from "../../utils/haptics";
 import IosSwitch from "../IosSwitch";
+import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 
 const ACCENTS = [
 	{ key: "blue", label: "Blue", color: "var(--ios-blue)" },
@@ -27,6 +28,13 @@ export default function AppearanceSection({
 	const [hapticEnabled, setHapticEnabled] = useState(() => getHapticSetting());
 	const isDark = theme === "dark";
 
+	useEffect(() => {
+		const refresh = () => setHapticEnabled(getHapticSetting());
+		window.addEventListener(SETTINGS_RESTORED_EVENT, refresh);
+		return () =>
+			window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
+	}, []);
+
 	const handleThemeSwitch = async () => {
 		await haptic("light");
 		onToggleTheme?.();
@@ -34,12 +42,19 @@ export default function AppearanceSection({
 
 	const handleHapticToggle = async (e) => {
 		const next = e.target.checked;
-		setHapticEnabled(next);
-		saveHapticSetting(next);
-		if (next) {
-			await haptic("light");
+		try {
+			saveHapticSetting(next);
+			setHapticEnabled(next);
+			if (next) {
+				await haptic("light");
+			}
+			onToast?.(
+				next ? "Haptic Feedback enabled" : "Haptic Feedback disabled",
+			);
+		} catch (error) {
+			setHapticEnabled(getHapticSetting());
+			onToast?.(error?.message || "Could not save haptic setting");
 		}
-		onToast?.(next ? "Haptic Feedback enabled" : "Haptic Feedback disabled");
 	};
 
 	return (
@@ -62,7 +77,12 @@ export default function AppearanceSection({
 							<SunMoon size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Dark Mode</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Dark Mode"
+							>
+								Dark Mode
+							</div>
 							<div className="ios-setting-desc">
 								{isDark
 									? "Dark surface is active"
@@ -93,7 +113,12 @@ export default function AppearanceSection({
 							<Palette size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Accent Color</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Accent Color"
+							>
+								Accent Color
+							</div>
 							<div className="ios-setting-desc">
 								Tint for primary actions, highlights, and controls
 							</div>
@@ -165,7 +190,12 @@ export default function AppearanceSection({
 							<Vibrate size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Haptic Feedback</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Haptic Feedback"
+							>
+								Haptic Feedback
+							</div>
 							<div className="ios-setting-desc">
 								Enable or disable haptic feedback for button presses and
 								notifications

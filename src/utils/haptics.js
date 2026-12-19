@@ -4,12 +4,20 @@ import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 const HAPTIC_KEY = "ledger_haptic_enabled";
 
 export function getHapticSetting() {
-	const raw = localStorage.getItem(HAPTIC_KEY);
-	return raw === null ? true : raw === "true";
+	try {
+		const raw = localStorage.getItem(HAPTIC_KEY);
+		return raw === null ? true : raw === "true";
+	} catch {
+		return true;
+	}
 }
 
 export function saveHapticSetting(enabled) {
-	localStorage.setItem(HAPTIC_KEY, String(Boolean(enabled)));
+	try {
+		localStorage.setItem(HAPTIC_KEY, String(Boolean(enabled)));
+	} catch (error) {
+		throw new Error("Could not save haptic setting", { cause: error });
+	}
 }
 
 export async function haptic(mode = "light") {

@@ -59,12 +59,17 @@ export default function AppVersionSection({ appName = "Ledger" }) {
 					>
 						<span
 							className="ios-icon"
-							style={{ "--icon-bg": "var(--ios-accent)" }}
+							style={{ backgroundColor: "var(--ios-accent)" }}
 						>
 							<Info size={17} strokeWidth={2.2} />
 						</span>
 						<div>
-							<div className="ios-setting-title">{appName}</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="App Version & Build"
+							>
+								{appName}
+							</div>
 							<div className="ios-setting-desc">
 								App Version &amp; Build
 							</div>

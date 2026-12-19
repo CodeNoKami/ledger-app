@@ -8,33 +8,20 @@ export default function BiometricLockOverlay({
 	if (!isLocked) return null;
 
 	return (
-		<div className="ios-modal-backdrop is-open" style={{ zIndex: 9999 }}>
+		<div className="ios-modal-backdrop ios-lock-backdrop is-open">
 			<div
-				className="ios-modal"
-				style={{ textAlign: "center", padding: "1.5rem" }}
+				className="ios-modal ios-lock-modal"
 			>
-				<div
-					style={{
-						width: 48,
-						height: 48,
-						borderRadius: "999px",
-						margin: "0 auto 0.75rem",
-						display: "grid",
-						placeItems: "center",
-						background: "var(--ios-accent-soft)",
-						color: "var(--ios-accent)",
-					}}
-				>
+				<div className="ios-lock-icon">
 					<Lock size={22} />
 				</div>
 				<h3 className="ios-modal__title">Ledger Locked</h3>
-				<p className="ios-modal__sub" style={{ marginTop: "0.35rem" }}>
+				<p className="ios-modal__sub ios-lock-sub">
 					Authenticate with biometrics to continue
 				</p>
 				<button
 					type="button"
-					className="ios-chip is-active"
-					style={{ marginTop: "1rem", justifyContent: "center" }}
+					className="ios-chip is-active ios-lock-button"
 					disabled={unlocking}
 					onClick={onUnlock}
 				>

@@ -26,6 +26,7 @@ import {
   isGitHubRepoConfigured,
   isReleaseNewer,
 } from "../../utils/appUpdate";
+import LoadingIndicator from "../LoadingIndicator";
 
 const WHATS_NEW_RELEASE = {
   date: "December 2026",
@@ -207,11 +208,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-blue)" }}
+              style={{ backgroundColor: "var(--ios-blue)" }}
             >
               <Smartphone size={16} />
             </span>
-            <span className="ios-setting-title">Application</span>
+            <span
+              className="ios-setting-title"
+              data-setting-title="Application"
+            >
+              Application
+            </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
             Ledger HIG (React + Capacitor)
@@ -232,11 +238,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-pink)" }}
+              style={{ backgroundColor: "var(--ios-pink)" }}
             >
               <Sparkles size={16} />
             </span>
-            <span className="ios-setting-title">What&apos;s New</span>
+            <span
+              className="ios-setting-title"
+              data-setting-title="What's New"
+            >
+              What&apos;s New
+            </span>
           </div>
 
           <div
@@ -269,19 +280,19 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-indigo)" }}
+              style={{ backgroundColor: "var(--ios-indigo)" }}
             >
-              <RefreshCw
-                size={16}
-                style={
-                  checkingUpdate
-                    ? { animation: "spin 0.9s linear infinite" }
-                    : undefined
-                }
-              />
+              {checkingUpdate ? (
+                <LoadingIndicator label="Checking for updates" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
             </span>
             <div>
-              <div className="ios-setting-title">
+              <div
+                className="ios-setting-title"
+                data-setting-title="Check for Updates"
+              >
                 {checkingUpdate ? "Checking..." : "Check for Updates"}
               </div>
               {statusNote && (
@@ -303,11 +314,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-purple)" }}
+              style={{ backgroundColor: "var(--ios-purple)" }}
             >
               <Users size={16} />
             </span>
-            <span className="ios-setting-title">Saved Customers</span>
+            <span
+              className="ios-setting-title"
+              data-setting-title="Saved Customers"
+            >
+              Saved Customers
+            </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
             {customersCount}
@@ -324,11 +340,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-teal)" }}
+              style={{ backgroundColor: "var(--ios-teal)" }}
             >
               <CalculatorIcon size={16} />
             </span>
-            <span className="ios-setting-title">Calculation Entries</span>
+            <span
+              className="ios-setting-title"
+              data-setting-title="Calculation Entries"
+            >
+              Calculation Entries
+            </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
             {entriesCount}
@@ -345,11 +366,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-orange)" }}
+              style={{ backgroundColor: "var(--ios-orange)" }}
             >
               <Sigma size={16} />
             </span>
-            <div className="ios-setting-title">Calculation Formula</div>
+            <div
+              className="ios-setting-title"
+              data-setting-title="Calculation Formula"
+            >
+              Calculation Formula
+            </div>
           </div>
           <div className="ios-setting-desc tabular ios-formula-box">
             <strong
@@ -388,11 +414,16 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-blue)" }}
+              style={{ backgroundColor: "var(--ios-blue)" }}
             >
               <HardDrive size={16} />
             </span>
-            <div className="ios-setting-title">Local Storage Only</div>
+            <div
+              className="ios-setting-title"
+              data-setting-title="Local Storage Only"
+            >
+              Local Storage Only
+            </div>
           </div>
           <div className="ios-setting-desc">
             All customer profiles, calculation entries, and appearance
@@ -411,7 +442,7 @@ export default function AboutPrivacySection({
           >
             <span
               className="ios-icon"
-              style={{ "--icon-bg": "var(--ios-green)" }}
+              style={{ backgroundColor: "var(--ios-green)" }}
             >
               <History size={16} />
             </span>
@@ -468,7 +499,7 @@ export default function AboutPrivacySection({
                     <div key={item.title} className="about-feature-item">
                       <span
                         className="ios-icon about-feature-item__icon"
-                        style={{ "--icon-bg": item.color }}
+                        style={{ backgroundColor: item.color }}
                       >
                         <Icon size={16} />
                       </span>
@@ -517,7 +548,7 @@ export default function AboutPrivacySection({
                 >
                   <span
                     className="ios-icon"
-                    style={{ "--icon-bg": "var(--ios-blue)" }}
+                    style={{ backgroundColor: "var(--ios-blue)" }}
                   >
                     <Sparkles size={16} />
                   </span>

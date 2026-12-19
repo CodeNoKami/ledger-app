@@ -121,7 +121,7 @@ export default function UpdatePromptModal({
 					>
 						<span
 							className="ios-icon"
-							style={{ "--icon-bg": "var(--ios-blue)" }}
+							style={{ backgroundColor: "var(--ios-blue)" }}
 						>
 							<Sparkles size={16} />
 						</span>

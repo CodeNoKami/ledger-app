@@ -1,100 +1,201 @@
 <div align="center">
 
-# 📒 Ledger
+# Ledger
 
-**Fast, Offline-First Personal Ledger & Calculation Manager**
+**A private, offline-first Android ledger for 2D and 3D settlement tracking**
 
-_Clean, private, and effortless 2D & 3D calculation tracking designed with iOS Human Interface Guidelines in mind._
+Ledger combines fast calculation workflows, local SQLite storage, Google Drive
+backup/sync, and an iOS-inspired interface designed for one-handed mobile use.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
-[![Offline First](https://img.shields.io/badge/Storage-100%25%20Offline%20%26%20Local-0A84FF?style=flat-square)](#)
-[![Biometric Lock](https://img.shields.io/badge/Security-Biometric%20%26%20PIN%20Lock-30D158?style=flat-square)](#)
+[![Storage](https://img.shields.io/badge/Storage-Encrypted%20SQLite-0A84FF?style=flat-square)](#)
+[![Google Drive](https://img.shields.io/badge/Sync-Google%20Drive-4285F4?style=flat-square&logo=googledrive&logoColor=white)](#)
+[![Security](https://img.shields.io/badge/Security-Biometric%20%26%20PIN-30D158?style=flat-square)](#)
 
 </div>
 
 ---
 
-## ✨ What You Can Do With Ledger
+## What Ledger Does
 
-Ledger is built to replace messy notebooks and manual calculator checks with a fast, structured, and private mobile workflow for both **2D** and **3D** settlement tracking:
+Ledger replaces notebook and calculator workflows with a structured mobile
+ledger for customer records, 2D entries, 3D entries, and compound summaries.
 
--  **Track Daily 2D Customer Balances:** Record Morning & Evening entries, commissions, wins, and advances for each customer in seconds.
--  **Dedicated Lottery 3D Ledger:** Manage 3D entries independently with Sale, Direct Win, Round Win, 3D Commission %, Direct (`gameX3d`), and Round (`roundX3d`) multipliers.
--  **Instant Net Calculation:** Automatically computes rounded net totals (`u+` / `u-`) without manual math errors.
--  **Multi-Day Compound Summaries:** Combine records across any custom date range to settle weekly or monthly balances in one tap.
--  **One-Tap Receipt Sharing:** Copy or share clean, formatted 2D/3D calculation cards and summaries directly to Telegram, Viber, Messenger, or SMS.
--  **100% Private & Offline:** Every record stays strictly on your phone—no accounts, no cloud sync, and no internet connection required.
-
----
-
-## 🚀 Key Features
-
-### 🧮 Smart Calculation & Ledger Entries (2D & 3D)
-
--  **Per-Customer Entries:** Create, edit, and delete daily 2D and 3D records linked directly to each customer.
--  **Independent 3D Workflow:** Dedicated **Lottery 3D** tab, form (`Calc3dFormView`), card (`Card3D`), and ledger view (`Ledger3D`) with search, date filtering, and pagination.
--  **Customer-Perspective Copy Formatting:** Cards show raw settlement results from the operator's view, while 3D copy output flips signs (`u-` / `u+`) to match the customer's perspective.
--  **Edit History Tracking:** Keeps the original creation date intact when modifying an entry while clearly displaying an `Edited` badge and timestamp.
--  **Flexible Date Filtering:** Jump straight to **Today**, filter by a **specific date**, or browse **All Dates** effortlessly.
--  **Quick Share Cards:** Copy or send individual 2D or 3D entry breakdowns using the native mobile share sheet.
-
-### 📊 Compound Summary & Date-Range Reporting
-
--  **Custom Date Ranges:** Aggregate any customer's records between a chosen **Start Date** and **End Date**.
--  **Complete Breakdown:** Automatically totals Morning/Evening sales, Morning/Evening wins, Advances, and final Net balance (`u+` / `u-`).
--  **Share-Ready Summaries:** Generates clean, advance-excluded text summaries formatted for quick customer confirmation.
-
-### 👥 Customer Directory
-
--  **Organized Profiles:** Store customer names alongside contact details (Phone / Telegram) and calculation settings in one central directory.
--  **Fast Selection:** Instantly filter and pick customers when adding new 2D or 3D entries or generating compound reports.
-
-### 🔒 Security & Data Backup
-
--  **100% Local Storage:** All customer profiles, 2D & 3D ledger entries, and app settings remain stored locally on your device.
--  **Biometric & PIN Lock:** Protect sensitive financial records with Fingerprint, Face Unlock, or device PIN.
--  **Custom Auto-Lock Delay:** Choose your preferred lock grace period (**Immediate**, **10s**, **30s**, **1m**, or **5m**) when switching apps.
--  **Flexible JSON Backup & Restore:** Export backups with **No Customer** toggle, **3D Entries** mode (**2D + 3D**, **No 3D**, **3D Only**), and scope options (**Customers Only**, **Export Today**, **Export in Date Range**, **Export All**), verified with SHA-256 checksums on restore.
-
-### 🎨 Clean iOS-Inspired Experience
-
--  **Dynamic Tab & Topbar Sync:** Topbar titles and tab state stay aligned across **Daily** (`Calculations`), **Compound**, and **Lottery 3D** views.
--  **Customizable Themes:** Switch between **Light** and **Dark** modes with 7 accent color options (**Blue**, **Green**, **Orange**, **Purple**, **Pink**, **Indigo**, **Fuchsia**).
--  **Smooth & Responsive:** Built for fast one-handed mobile use with subtle haptic feedback, custom 2D/3D icons, and clean grouped layouts.
+- Record Morning, Evening, wins, commission, and advance values for 2D entries.
+- Manage independent 3D Sale, Direct Win, Round Win, commission, and multiplier values.
+- Calculate and round net balances automatically.
+- Create customer profiles with Telegram and phone contact details.
+- Generate compound summaries across custom date ranges.
+- Copy or share formatted 2D, 3D, and compound summaries.
+- Search and filter entries, then browse large histories with pagination.
+- Protect records with biometric or device-PIN lock.
+- Export/import JSON backups and settings.
+- Push/pull encrypted app-data backups through Google Drive.
 
 ---
 
-## 📐 How Calculation Works
+## Current App Experience
 
-### 2D Calculation
+### 2D and 3D Ledger
 
-Every 2D entry automatically calculates the net balance using the following formula (rounded to the nearest `100`):
+- Dedicated Daily and Lottery 3D workflows.
+- Customer-linked entries with original date, edit timestamp, and soft-delete tombstones.
+- Automatic `u+` / `u-` net-result formatting.
+- Search, date filtering, pagination, copy, share, edit, delete, and 5-second Undo.
+- Delete All supports exact-snapshot batch Undo.
+
+### Compound Reports
+
+- Select a customer and custom start/end dates.
+- Aggregate sales, wins, advances, commission, and net totals.
+- Copy or share a formatted weekly/customer summary.
+
+### Customer Directory
+
+- Store customer names, Telegram handles, phone numbers, 2D gameX/commission,
+  and 3D commission/multipliers.
+- Customer records are used by both 2D and 3D forms.
+
+### Settings
+
+- Full-page Settings hub with a live customer/2D/3D overview.
+- Search by category or exact sub-setting.
+- Search results open the full category page and highlight the matched setting.
+- Appearance, calendar, security, backup, about, and data-management pages.
+- Theme, accent color, haptic feedback, start-week marker, holidays,
+  biometric lock, lock grace period, JSON backup, and Google Drive controls.
+
+### Security and Storage
+
+- Android uses native encrypted SQLite through SQLCipher.
+- Web fallback uses browser localStorage.
+- Sensitive records remain in app-private storage.
+- Manual JSON backups use schema validation and SHA-256 checksums.
+- Google Drive sync uses the private `appDataFolder`.
+- Drive sync includes revision/manifest checks, incremental delta files,
+  checksum verification, and conflict protection.
+
+---
+
+## Calculation Rules
+
+### 2D
 
 ```text
-Net Result = ((Morning + Evening) - Commission %) - ((Morning Win + Evening Win) × gameX) ± Advance
+Net Result =
+((Morning + Evening) - Commission %)
+- ((Morning Win + Evening Win) × gameX)
 ```
 
-### 3D Calculation
+The result is rounded to the nearest `100`. Advance is applied separately in
+the displayed total.
 
-Every 3D entry automatically calculates the net result using the following formula (rounded to the nearest `100`):
+### 3D
 
 ```text
-3D Net Result = ((Sale - 3D Commission %) - ((Direct Win × directX3d) + (Round Win × roundX3d)))
+3D Net Result =
+(Sale - 3D Commission %)
+- ((Direct Win × DirectX) + (Round Win × RoundX))
 ```
 
-| Indicator | Meaning              |
-| --------- | -------------------- |
-| u+        | Positive net balance |
-| u-        | Negative net balance |
+The result is rounded to the nearest `100`.
+
+| Indicator | Meaning |
+| --- | --- |
+| `u+` | Positive net balance |
+| `u-` | Negative net balance |
 
 ---
 
-## 📥 Download & Install
+## Technology
 
--  Open the **[Releases](https://github.com/CodeNoKami/ledger-app/releases)** page of this repository.
--  Download the latest `app-x.x.x.apk` file onto your Android device.
--  Open the downloaded file and allow installation from your browser/file manager if prompted.
+- React 19
+- Vite 8
+- Capacitor 9
+- Android native app
+- `@capacitor-community/sqlite` with SQLCipher encryption
+- Google Sign-In plugin
+- Google Drive `appDataFolder` API
+- Local JSON backup and settings export
+- iOS-inspired CSS, controls, motion, and safe-area handling
 
-## 📄 License
+---
+
+## Stress Test Results
+
+The following results were collected on the current development build.
+
+### Browser/localStorage fallback
+
+This test measures the web fallback path, not the encrypted Android SQLite path.
+
+| Entries | Browser reload | Stored JSON size |
+| ---: | ---: | ---: |
+| 1,000 | 788 ms | 0.37 MB |
+| 5,000 | 658 ms | 1.85 MB |
+| 10,000 | 641 ms | 3.71 MB |
+| 20,000 | 692 ms | 7.45 MB |
+| 50,000 | 1.085 s | 18.62 MB |
+| 100,000 | 1.460 s | 37.27 MB |
+
+- 150,000 entries failed with `QuotaExceededError`.
+- 100,000 entries created a 39.17 MB backup JSON in 549.5 ms.
+- Validating that 100,000-entry backup took 683 ms.
+- Merging 100,000 entries took 1.164 s.
+- 100,000 customers wrote 21.07 MB in 242 ms.
+- A 50,000-customer table render timed out after 60 seconds; the customer table
+  currently renders every customer and should be paginated for very large directories.
+
+### Native SQLite-style approximation
+
+This benchmark used plain in-memory SQLite, not the app's SQLCipher-encrypted
+Android database. SQLCipher will add encryption overhead.
+
+| Rows | Insert | Full query |
+| ---: | ---: | ---: |
+| 100,000 | 0.335 s | 0.350 s |
+| 500,000 | 1.733 s | 2.079 s |
+| 1,000,000 | 3.312 s | 4.763 s |
+
+### Practical Guidance
+
+- **Android native storage:** designed for hundreds of thousands of ledger rows.
+- **Comfortable everyday range:** tens of thousands of entries.
+- **Browser fallback:** practical limit is roughly 100,000 entries in this test
+  environment because localStorage quota is the constraint.
+- **Customer directory:** should remain below roughly 10,000 rows until customer
+  table pagination is added.
+- **Google Drive:** full snapshots are used for initial/baseline sync, while
+  incremental deltas are used for later changes.
+
+---
+
+## Install
+
+1. Open the [Releases](https://github.com/CodeNoKami/ledger-app/releases) page.
+2. Download the latest `app-x.x.x.apk`.
+3. Open the APK on Android and allow installation from your browser/file manager.
+
+---
+
+## Development
+
+```powershell
+npm ci
+npm run dev
+npm run build
+npx cap sync android
+```
+
+Android debug build:
+
+```powershell
+Set-Location android
+.\gradlew.bat assembleDebug
+```
+
+---
+
+## License
 
 Intended for personal and private ledger management.

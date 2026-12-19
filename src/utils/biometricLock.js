@@ -24,8 +24,8 @@ export function getBiometricSetting() {
 export function saveBiometricSetting(enabled) {
 	try {
 		localStorage.setItem(BIOMETRIC_STORAGE_KEY, String(Boolean(enabled)));
-	} catch {
-		// ignore storage error
+	} catch (error) {
+		throw new Error("Could not save biometric setting", { cause: error });
 	}
 }
 
@@ -53,8 +53,8 @@ export function saveBiometricGraceMs(ms) {
 			BIOMETRIC_GRACE_STORAGE_KEY,
 			String(isValid ? numeric : DEFAULT_BIOMETRIC_GRACE_MS),
 		);
-	} catch {
-		// ignore storage error
+	} catch (error) {
+		throw new Error("Could not save biometric lock delay", { cause: error });
 	}
 }
 
@@ -99,7 +99,7 @@ export async function promptBiometricUnlock({
 	);
 
 	if (!canUseBiometry && !canUseCredential) {
-		return { unlocked: true, reason: "unavailable" };
+		return { unlocked: false, reason: "unavailable" };
 	}
 
 	try {

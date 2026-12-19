@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -39,14 +39,14 @@ function Card3D({
   const isControlled = typeof isMenuOpen === "boolean";
   const menuOpen = isControlled ? isMenuOpen : internalMenuOpen;
 
-  const setMenuOpen = (next) => {
+  const setMenuOpen = useCallback((next) => {
     const resolved = typeof next === "function" ? next(menuOpen) : next;
     if (isControlled) {
       onToggleMenu?.(entry?.id, resolved);
     } else {
       setInternalMenuOpen(resolved);
     }
-  };
+  }, [entry?.id, isControlled, menuOpen, onToggleMenu]);
 
   useEffect(() => {
     return () => {
@@ -90,7 +90,7 @@ function Card3D({
       document.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll, true);
     };
-  }, [menuOpen]);
+  }, [menuOpen, setMenuOpen]);
 
   if (!entry) return null;
 

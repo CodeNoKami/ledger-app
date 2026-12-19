@@ -47,6 +47,8 @@ import {
 import ExportOptionsModal from "./ExportOptionsModal";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
+import LoadingIndicator from "../LoadingIndicator";
+import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 
 const DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
@@ -150,6 +152,16 @@ export default function BackupSecuritySection({
 		};
 	}, [driveAccessToken, driveEmail]);
 
+	useEffect(() => {
+		const refresh = () => {
+			setBiometricEnabled(getBiometricSetting());
+			setGraceMs(getBiometricGraceMs());
+		};
+		window.addEventListener(SETTINGS_RESTORED_EVENT, refresh);
+		return () =>
+			window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
+	}, []);
+
 	const resolveDriveToken = async ({ interactive = true } = {}) => {
 		const rawResult =
 			typeof getDriveAccessToken === "function"
@@ -247,20 +259,32 @@ export default function BackupSecuritySection({
 			}
 		}
 
-		setBiometricEnabled(next);
-		saveBiometricSetting(next);
-		onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
+		try {
+			saveBiometricSetting(next);
+			setBiometricEnabled(next);
+			onToast?.(
+				next ? "Biometric Lock enabled" : "Biometric Lock disabled",
+			);
+		} catch (error) {
+			setBiometricEnabled(getBiometricSetting());
+			onToast?.(error?.message || "Could not save biometric setting");
+		}
 	};
 
 	const handleSelectGrace = async (nextMs) => {
 		if (nextMs === graceMs) return;
-		setGraceMs(nextMs);
-		saveBiometricGraceMs(nextMs);
-		await haptic("light");
-		const matched = BIOMETRIC_GRACE_OPTIONS.find(
-			(opt) => opt.value === nextMs,
-		);
-		onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
+		try {
+			saveBiometricGraceMs(nextMs);
+			setGraceMs(nextMs);
+			await haptic("light");
+			const matched = BIOMETRIC_GRACE_OPTIONS.find(
+				(opt) => opt.value === nextMs,
+			);
+			onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
+		} catch (error) {
+			setGraceMs(getBiometricGraceMs());
+			onToast?.(error?.message || "Could not save lock delay");
+		}
 	};
 
 	const handleOpenExportModal = async () => {
@@ -601,7 +625,7 @@ export default function BackupSecuritySection({
 	return (
 		<>
 			<div className="ios-section-label">Security &amp; Backup</div>
-			<div className="ios-group">
+			<div className="ios-group" aria-busy={busyBackup}>
 				{Capacitor.isNativePlatform() && (
 					<div className="ios-group-row">
 						<div
@@ -619,7 +643,10 @@ export default function BackupSecuritySection({
 								<Fingerprint size={16} />
 							</span>
 							<div>
-								<div className="ios-setting-title">
+								<div
+									className="ios-setting-title"
+									data-setting-title="Biometric App Lock"
+								>
 									Biometric App Lock
 								</div>
 								<div className="ios-setting-desc">
@@ -652,7 +679,10 @@ export default function BackupSecuritySection({
 								<Clock size={16} />
 							</span>
 							<div>
-								<div className="ios-setting-title">
+								<div
+									className="ios-setting-title"
+									data-setting-title="Lock After Background"
+								>
 									Lock After Background
 								</div>
 								<div className="ios-setting-desc">
@@ -686,7 +716,12 @@ export default function BackupSecuritySection({
 							<FileJson size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Export JSON Backup</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Export JSON Backup"
+							>
+								Export JSON Backup
+							</div>
 							<div className="ios-setting-desc tabular">
 								Save {customersCount} customers, {entriesCount} 2D &amp;{" "}
 								{entries3dCount} 3D entries as JSON
@@ -699,7 +734,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handleOpenExportModal}
 					>
-						<Download size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Download size={14} />
+						)}
 						<span>Export</span>
 					</button>
 				</div>
@@ -720,7 +759,12 @@ export default function BackupSecuritySection({
 							<Upload size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Import JSON Backup</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Import JSON Backup"
+							>
+								Import JSON Backup
+							</div>
 							<div className="ios-setting-desc">
 								Restore customers, 2D &amp; 3D entries from a JSON
 								backup file
@@ -733,7 +777,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePickBackupFile}
 					>
-						<Upload size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Upload size={14} />
+						)}
 						<span>Import</span>
 					</button>
 					<input
@@ -761,7 +809,12 @@ export default function BackupSecuritySection({
 							<SlidersHorizontal size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Export Settings</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Export Settings"
+							>
+								Export Settings
+							</div>
 							<div className="ios-setting-desc">
 								Save theme, accent, holidays, week marker &amp; lock
 								prefs as settings.json
@@ -774,7 +827,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handleExportSettingsJson}
 					>
-						<Download size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Download size={14} />
+						)}
 						<span>Export</span>
 					</button>
 				</div>
@@ -795,7 +852,12 @@ export default function BackupSecuritySection({
 							<SlidersHorizontal size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Import Settings</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Import Settings"
+							>
+								Import Settings
+							</div>
 							<div className="ios-setting-desc">
 								Restore app settings from a settings.json file
 							</div>
@@ -807,7 +869,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePickSettingsFile}
 					>
-						<Upload size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Upload size={14} />
+						)}
 						<span>Import</span>
 					</button>
 					<input
@@ -839,7 +905,10 @@ export default function BackupSecuritySection({
 							<Cloud size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">
+							<div
+								className="ios-setting-title"
+								data-setting-title="Google Drive Account"
+							>
 								Google Drive Account
 							</div>
 							<div className="ios-setting-desc">
@@ -858,7 +927,11 @@ export default function BackupSecuritySection({
 							disabled={busyBackup}
 							onClick={handleSignOutDrive}
 						>
-							<LogOut size={14} />
+							{busyBackup ? (
+								<LoadingIndicator label="Working" />
+							) : (
+								<LogOut size={14} />
+							)}
 							<span>Sign Out</span>
 						</button>
 					) : (
@@ -868,7 +941,11 @@ export default function BackupSecuritySection({
 							disabled={busyBackup}
 							onClick={handleSignInDrive}
 						>
-							<Cloud size={14} />
+							{busyBackup ? (
+								<LoadingIndicator label="Working" />
+							) : (
+								<Cloud size={14} />
+							)}
 							<span>Sign In</span>
 						</button>
 					)}
@@ -890,7 +967,10 @@ export default function BackupSecuritySection({
 							<CloudUpload size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">
+							<div
+								className="ios-setting-title"
+								data-setting-title="Push to Google Drive"
+							>
 								Push to Google Drive
 							</div>
 							<div className="ios-setting-desc tabular">
@@ -908,7 +988,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePushToDrive}
 					>
-						<CloudUpload size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<CloudUpload size={14} />
+						)}
 						<span>Push</span>
 					</button>
 				</div>
@@ -929,7 +1013,10 @@ export default function BackupSecuritySection({
 							<CloudDownload size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">
+							<div
+								className="ios-setting-title"
+								data-setting-title="Pull from Google Drive"
+							>
 								Pull from Google Drive
 							</div>
 							<div className="ios-setting-desc">
@@ -943,7 +1030,11 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePullFromDrive}
 					>
-						<CloudDownload size={14} />
+						{busyBackup ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<CloudDownload size={14} />
+						)}
 						<span>Pull</span>
 					</button>
 				</div>
@@ -1066,7 +1157,11 @@ export default function BackupSecuritySection({
 								disabled={busyBackup}
 								onClick={handleConfirmForcePush}
 							>
-								<CloudUpload size={14} />
+								{busyBackup ? (
+									<LoadingIndicator label="Working" />
+								) : (
+									<CloudUpload size={14} />
+								)}
 								<span>Force Push</span>
 							</button>
 						</div>

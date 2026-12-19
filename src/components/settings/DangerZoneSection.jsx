@@ -24,12 +24,13 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						<div>
 							<div
 								className="ios-setting-title"
+								data-setting-title="Delete All Calculation Entries"
 								style={{ color: "var(--ios-red)" }}
 							>
 								Delete All Calculation Entries
 							</div>
 							<div className="ios-setting-desc">
-								All calculation entries will be permanently deleted.
+								Delete all entries. Undo is available for 5 seconds.
 							</div>
 						</div>
 					</div>
@@ -64,12 +65,13 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						<div>
 							<div
 								className="ios-setting-title"
+								data-setting-title="Delete All Customers"
 								style={{ color: "var(--ios-red)" }}
 							>
 								Delete All Customer
 							</div>
 							<div className="ios-setting-desc">
-								All customer records will be permanently deleted.
+								Delete all customers. Undo is available for 5 seconds.
 							</div>
 						</div>
 					</div>

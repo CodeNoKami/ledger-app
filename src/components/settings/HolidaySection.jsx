@@ -160,7 +160,12 @@ export default function HolidaySection({
 							<CalendarOff size={16} />
 						</span>
 						<div>
-							<div className="ios-setting-title">Add Holiday Date</div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Add Holiday Date"
+							>
+								Add Holiday Date
+							</div>
 							<div className="ios-setting-desc">
 								Marked with ✕ inside Date Picker (
 								{activeHolidays.length} total)
@@ -184,7 +189,12 @@ export default function HolidaySection({
 					className="ios-group-row ios-group-row--col"
 					onSubmit={handleBulkAdd}
 				>
-					<div className="ios-setting-title">Quick List (DD/MM/YYYY)</div>
+					<div
+						className="ios-setting-title"
+						data-setting-title="Quick List"
+					>
+						Quick List (DD/MM/YYYY)
+					</div>
 					<div className="ios-setting-desc">
 						Example: 1/1/2026, 5/1/2026, 31/1/2026, 7/2/2026
 					</div>
@@ -261,7 +271,10 @@ export default function HolidaySection({
 							fontFamily: "inherit",
 						}}
 					>
-						<span className="ios-setting-title tabular">
+						<span
+							className="ios-setting-title tabular"
+							data-setting-title="Saved Holidays"
+						>
 							Saved Holidays ({filteredHolidays.length})
 						</span>
 						<span

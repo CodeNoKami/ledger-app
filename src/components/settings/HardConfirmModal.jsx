@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { haptic } from "../../utils/haptics";
+import LoadingIndicator from "../LoadingIndicator";
 
 function HardConfirmModalBody({
 	title,
@@ -10,16 +11,22 @@ function HardConfirmModalBody({
 }) {
 	const [typedWord, setTypedWord] = useState("");
 	const [submitting, setSubmitting] = useState(false);
+	const [actionError, setActionError] = useState("");
 
 	const isMatched = typedWord.trim() === confirmWord;
 
 	const handleConfirm = async () => {
 		if (!isMatched || submitting) return;
 		setSubmitting(true);
+		setActionError("");
 		try {
 			await haptic("error");
 			await onConfirm?.();
 			onClose?.();
+		} catch (error) {
+			setActionError(
+				error?.message || "The action could not be completed",
+			);
 		} finally {
 			setSubmitting(false);
 		}
@@ -59,6 +66,11 @@ function HardConfirmModalBody({
 						onChange={(e) => setTypedWord(e.target.value)}
 						autoFocus
 					/>
+					{actionError ? (
+						<p role="alert" className="ios-modal__confirm-text">
+							{actionError}
+						</p>
+					) : null}
 				</div>
 
 				<div className="ios-modal__foot">
@@ -80,7 +92,14 @@ function HardConfirmModalBody({
 						style={{ opacity: isMatched && !submitting ? 1 : 0.4 }}
 						onClick={handleConfirm}
 					>
-						{submitting ? "Deleting..." : "Delete All"}
+						{submitting ? (
+							<>
+								<LoadingIndicator label="Deleting" />
+								<span>Deleting...</span>
+							</>
+						) : (
+							"Delete All"
+						)}
 					</button>
 				</div>
 			</div>

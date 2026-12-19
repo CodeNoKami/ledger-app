@@ -85,7 +85,10 @@ export default function CompoundScheduleSection({
 								<CalendarRange size={16} />
 							</span>
 							<div>
-								<div className="ios-setting-title">
+								<div
+									className="ios-setting-title"
+									data-setting-title="Start Week Marker"
+								>
 									Start Week Marker
 								</div>
 								<div className="ios-setting-desc">

@@ -50,8 +50,13 @@
 	font-family: inherit;
 	font-size: 0.92rem;
 	cursor: pointer;
-	transition: border-color 0.16s var(--ios-ease),
-		background-color 0.16s var(--ios-ease);
+	transition: border-color var(--ios-motion-fast) var(--ios-ease),
+		background-color var(--ios-motion-fast) var(--ios-ease),
+		transform var(--ios-motion-fast) var(--ios-ease-spring);
+}
+
+.ios-custom-select__trigger:active {
+	transform: scale(0.985);
 }
 
 .ios-custom-select--block .ios-custom-select__trigger {
@@ -115,13 +120,16 @@
 .ios-custom-select__menu {
 	overflow-y: auto;
 	padding: 0.35rem;
-	border-radius: 16px;
+	border-radius: var(--ios-radius-item);
 	border: 1px solid var(--ios-border);
 	background: var(--ios-card);
+	-webkit-backdrop-filter: blur(30px) saturate(1.8);
 	backdrop-filter: blur(30px) saturate(1.8);
 	color: var(--ios-label);
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
 	z-index: 999;
+	transform-origin: top right;
+	animation: ios-popover-in var(--ios-motion-base) var(--ios-ease-spring) both;
 }
 
 :root[data-ios-theme="light"] .ios-custom-select__menu {
@@ -222,9 +230,9 @@
 	line-height: 1.2;
 	cursor: pointer;
 	white-space: nowrap;
-	transition: border-color 0.16s var(--ios-ease),
-		background-color 0.16s var(--ios-ease),
-		transform 0.16s var(--ios-ease-spring);
+	transition: border-color var(--ios-motion-fast) var(--ios-ease),
+		background-color var(--ios-motion-fast) var(--ios-ease),
+		transform var(--ios-motion-fast) var(--ios-ease-spring);
 }
 
 .ios-datepicker.is-full-width .ios-datepicker__trigger {
@@ -269,12 +277,21 @@
 /* Portal Calendar Popover */
 .ios-datepicker__popover {
 	padding: 0.75rem;
-	border-radius: 18px;
+	border-radius: var(--ios-radius-modal);
 	border: 1px solid var(--ios-border);
 	background: var(--ios-card);
 	color: var(--ios-label);
+	max-height: calc(100vh - 24px);
+	max-height: calc(100dvh - 24px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	-webkit-backdrop-filter: blur(30px) saturate(1.8);
+	backdrop-filter: blur(30px) saturate(1.8);
 	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
 	z-index: 9999;
+	transform-origin: top center;
+	animation: ios-popover-in var(--ios-motion-base) var(--ios-ease-spring) both;
 }
 
 :root[data-ios-theme="light"] .ios-datepicker__popover {
@@ -518,6 +535,7 @@
 		opacity: 0.25;
 		transform: scale(0.72);
 	}
+
 	65% {
 		opacity: 1;
 		transform: scale(1.14);
@@ -528,8 +546,24 @@
 	}
 }
 
+@keyframes ios-popover-in {
+	from {
+		opacity: 0;
+		transform: translate3d(0, -4px, 0) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.ios-copy-icon-wrap {
+		animation: none;
+	}
+
+	.ios-custom-select__menu,
+	.ios-datepicker__popover {
 		animation: none;
 	}
 }

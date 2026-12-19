@@ -33,6 +33,7 @@ import {
 	upsert3dEntry,
 	delete3dEntryById,
 	restoreLedgerData,
+	restoreLedgerDataBatch,
 	loadPrefs,
 	savePrefs,
 } from "./db/ledgerDb";
@@ -42,6 +43,8 @@ import {
 	promptBiometricUnlock,
 } from "./utils/biometricLock";
 import { getStartWeekMarker } from "./utils/startWeekMarker";
+import { getHolidayDates } from "./utils/holidayDates";
+import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 
@@ -61,6 +64,14 @@ const HOME_TAB_TITLES = {
 	"3d": "Lottery 3D",
 };
 
+const SETTINGS_CATEGORY_TITLES = {
+	appearance: "Appearance & Feedback",
+	calendar: "Calendar & Schedule",
+	security: "Security & Backup",
+	about: "About & Support",
+	danger: "Data Management",
+};
+
 function isHapticSettingEnabled() {
 	try {
 		const raw = localStorage.getItem(HAPTIC_STORAGE_KEY);
@@ -71,6 +82,10 @@ function isHapticSettingEnabled() {
 }
 
 function getPageTitle(path, tab) {
+	if (path.startsWith("/settings/")) {
+		const categoryKey = path.split("/")[2];
+		return SETTINGS_CATEGORY_TITLES[categoryKey] || "Settings";
+	}
 	if (path.startsWith("/edit/")) return "Edit 2D Calculation";
 	if (path.startsWith("/edit3d/")) return "Edit 3D Calculation";
 	if (ROUTE_TITLES[path]) return ROUTE_TITLES[path];
@@ -94,6 +109,7 @@ function LedgerShell() {
 	const [startWeekMarker, setStartWeekMarker] = useState(() =>
 		getStartWeekMarker(),
 	);
+	const [holidayDates, setHolidayDates] = useState(() => getHolidayDates());
 	const [customers, setCustomers] = useState([]);
 	const [entries, setEntries] = useState([]);
 	const [entries3d, setEntries3d] = useState([]);
@@ -105,6 +121,7 @@ function LedgerShell() {
 	const [modal, setModal] = useState(null);
 	const [toastMsg, setToastMsg] = useState("");
 	const [undoAction, setUndoAction] = useState(null);
+	const [undoSeconds, setUndoSeconds] = useState(0);
 	const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
 	const [unlocking, setUnlocking] = useState(false);
 	const [updateModalOpen, setUpdateModalOpen] = useState(false);
@@ -129,11 +146,14 @@ function LedgerShell() {
 			setToastMsg(msg);
 			setUndoAction(nextUndo);
 			if (nextUndo) {
+				setUndoSeconds(Math.ceil(UNDO_TIMEOUT_MS / 1000));
 				undoTimerRef.current = setTimeout(() => {
 					setUndoAction(null);
 					setToastMsg("");
 					undoTimerRef.current = null;
 				}, UNDO_TIMEOUT_MS);
+			} else {
+				setUndoSeconds(0);
 			}
 		},
 		[clearUndoTimer],
@@ -142,6 +162,14 @@ function LedgerShell() {
 	useEffect(() => {
 		return () => clearUndoTimer();
 	}, [clearUndoTimer]);
+
+	useEffect(() => {
+		if (!undoAction) return;
+		const interval = setInterval(() => {
+			setUndoSeconds((seconds) => Math.max(0, seconds - 1));
+		}, 1000);
+		return () => clearInterval(interval);
+	}, [undoAction]);
 
 	useEffect(() => {
 		if (!isAnyModalOpen) return;
@@ -248,9 +276,16 @@ function LedgerShell() {
 	useEffect(() => {
 		document.documentElement.setAttribute("data-ios-theme", theme);
 		document.documentElement.setAttribute("data-ios-accent", accent);
-		savePrefs({ theme, accent });
+		try {
+			savePrefs({ theme, accent });
+		} catch (error) {
+			console.error("Failed to persist appearance settings:", error);
+			queueMicrotask(() =>
+				showToast("Could not save appearance settings"),
+			);
+		}
 		syncStatusBar({ theme, accent });
-	}, [theme, accent]);
+	}, [theme, accent, showToast]);
 
 	const triggerUnlock = useCallback(async () => {
 		if (unlockingRef.current) return;
@@ -291,6 +326,9 @@ function LedgerShell() {
 				setCustomers(custList);
 				setEntries(entryList);
 				setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
+			} catch (error) {
+				console.error("Ledger initialization failed:", error);
+				showToast("Could not load ledger data");
 			} finally {
 				if (Capacitor.isNativePlatform()) {
 					try {
@@ -313,10 +351,12 @@ function LedgerShell() {
 		if (!Capacitor.isNativePlatform()) return;
 
 		let stateListenerHandle;
+		let cancelled = false;
 		(async () => {
-			stateListenerHandle = await CapacitorApp.addListener(
-				"appStateChange",
-				async ({ isActive }) => {
+			try {
+				const handle = await CapacitorApp.addListener(
+					"appStateChange",
+					async ({ isActive }) => {
 					if (!getBiometricSetting()) {
 						backgroundAtRef.current = null;
 						setIsLocked(false);
@@ -347,11 +387,20 @@ function LedgerShell() {
 							await triggerUnlock();
 						}
 					}
-				},
-			);
+					},
+				);
+				if (cancelled) {
+					handle.remove();
+				} else {
+					stateListenerHandle = handle;
+				}
+			} catch (error) {
+				console.error("Failed to register app-state listener:", error);
+			}
 		})();
 
 		return () => {
+			cancelled = true;
 			stateListenerHandle?.remove();
 		};
 	}, [triggerUnlock]);
@@ -387,8 +436,10 @@ function LedgerShell() {
 		if (!Capacitor.isNativePlatform()) return;
 
 		let listenerHandle;
+		let cancelled = false;
 		(async () => {
-			listenerHandle = await CapacitorApp.addListener("backButton", () => {
+			try {
+				const handle = await CapacitorApp.addListener("backButton", () => {
 				if (isLocked) return;
 
 				if (modal) {
@@ -412,10 +463,19 @@ function LedgerShell() {
 					haptic("light");
 					showToast("Press back again to exit");
 				}
-			});
+				});
+				if (cancelled) {
+					handle.remove();
+				} else {
+					listenerHandle = handle;
+				}
+			} catch (error) {
+				console.error("Failed to register back-button listener:", error);
+			}
 		})();
 
 		return () => {
+			cancelled = true;
 			listenerHandle?.remove();
 		};
 	}, [path, modal, isLocked, haptic, navigate, showToast]);
@@ -462,6 +522,38 @@ function LedgerShell() {
 						: [...list, saved];
 				});
 				showToast("Customer restored");
+			} else if (currentUndo.type === "all-calculations") {
+				const restored = await restoreLedgerDataBatch({
+					jobs: [
+						{
+							entries: currentUndo.entries,
+							entries3d: currentUndo.entries3d,
+							hasCustomers: false,
+							hasEntries: true,
+							hasEntries3d: true,
+							mode: "merge",
+							force: true,
+						},
+					],
+				});
+				setEntries(restored.entries);
+				setEntries3d(restored.entries3d);
+				showToast("All calculations restored");
+			} else if (currentUndo.type === "all-customers") {
+				const restored = await restoreLedgerDataBatch({
+					jobs: [
+						{
+							customers: currentUndo.customers,
+							hasCustomers: true,
+							hasEntries: false,
+							hasEntries3d: false,
+							mode: "merge",
+							force: true,
+						},
+					],
+				});
+				setCustomers(restored.customers);
+				showToast("All customers restored");
 			}
 		} catch (error) {
 			console.error("Undo restore error:", error);
@@ -677,7 +769,11 @@ function LedgerShell() {
 		});
 		setEntries([]);
 		setEntries3d([]);
-		showToast("All calculations marked deleted");
+		showToast("All calculations marked deleted", {
+			type: "all-calculations",
+			entries: current2d,
+			entries3d: current3d,
+		});
 	};
 
 	const handleDeleteAllCustomers = async () => {
@@ -696,11 +792,23 @@ function LedgerShell() {
 		});
 		setCustomers([]);
 		setEditingCustomerId(null);
-		showToast("All customers marked deleted");
+		showToast("All customers marked deleted", {
+			type: "all-customers",
+			customers: current,
+		});
 	};
 
 	const handleRestoreComplete = useCallback((restored) => {
 		if (!restored) return;
+		if (restored.type === "settings") {
+			const prefs = loadPrefs();
+			setTheme(prefs.theme || "dark");
+			setAccent(prefs.accent || "blue");
+			setStartWeekMarker(getStartWeekMarker());
+			setHolidayDates(getHolidayDates());
+			window.dispatchEvent(new Event(SETTINGS_RESTORED_EVENT));
+			return;
+		}
 		if (Array.isArray(restored.customers)) {
 			setCustomers(restored.customers);
 		}
@@ -871,11 +979,46 @@ function LedgerShell() {
 								accent={accent}
 								startWeekMarker={startWeekMarker}
 								onChangeStartWeekMarker={setStartWeekMarker}
+								holidayDates={holidayDates}
+								onChangeHolidayDates={setHolidayDates}
 								customersCount={customers.length}
 								entriesCount={entries.length}
+								entries3dCount={entries3d.length}
 								onToggleTheme={() => {
 									haptic("selection");
 									setTheme((t) => (t === "dark" ? "light" : "dark"));
+								}}
+								onSelectAccent={(c) => {
+									haptic("light");
+									setAccent(c);
+								}}
+								onDeleteAllCalculations={handleDeleteAllCalculations}
+								onDeleteAllCustomers={handleDeleteAllCustomers}
+								onRestoreComplete={handleRestoreComplete}
+								onToast={showToast}
+								isScrolled={isScrolled}
+							/>
+						}
+					/>
+
+					<Route
+						path="/settings/:category"
+						element={
+							<SettingsView
+								theme={theme}
+								accent={accent}
+								startWeekMarker={startWeekMarker}
+								onChangeStartWeekMarker={setStartWeekMarker}
+								holidayDates={holidayDates}
+								onChangeHolidayDates={setHolidayDates}
+								customersCount={customers.length}
+								entriesCount={entries.length}
+								entries3dCount={entries3d.length}
+								onToggleTheme={() => {
+									haptic("selection");
+									setTheme((t) =>
+										t === "dark" ? "light" : "dark",
+									);
 								}}
 								onSelectAccent={(c) => {
 									haptic("light");
@@ -911,24 +1054,11 @@ function LedgerShell() {
 
 			{undoAction && (
 				<div
-					style={{
-						position: "fixed",
-						left: "50%",
-						bottom: "1.15rem",
-						transform: "translateX(-50%)",
-						zIndex: 9998,
-						display: "flex",
-						alignItems: "center",
-						gap: "0.75rem",
-						padding: "0.55rem 0.9rem",
-						borderRadius: "999px",
-						backgroundColor: "rgba(24, 24, 27, 0.92)",
-						backdropFilter: "blur(14px)",
-						border: "1px solid rgba(255, 255, 255, 0.14)",
-						boxShadow: "0 12px 30px rgba(0, 0, 0, 0.4)",
-					}}
+					className="ios-undo-toast"
+					role="status"
+					aria-live="polite"
 				>
-					<span className="ios-setting-desc" style={{ color: "#fff" }}>
+					<span className="ios-undo-toast__message">
 						{toastMsg || "Deleted"}
 					</span>
 					<button
@@ -936,7 +1066,13 @@ function LedgerShell() {
 						className="ios-pill-btn ios-pill-btn--tint"
 						onClick={handleUndoDelete}
 					>
-						Undo
+						<span>Undo</span>
+						<span
+							className="ios-undo-countdown"
+							aria-label={`${undoSeconds} seconds remaining`}
+						>
+							{undoSeconds}s
+						</span>
 					</button>
 				</div>
 			)}

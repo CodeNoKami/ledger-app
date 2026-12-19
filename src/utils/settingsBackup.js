@@ -11,6 +11,8 @@ export const BIOMETRIC_STORAGE_KEY = "ledger_biometric_enabled";
 export const BIOMETRIC_GRACE_STORAGE_KEY = "ledger_biometric_grace_ms";
 export const HOLIDAY_DATES_STORAGE_KEY = "ledger_holiday_dates";
 export const START_WEEK_MARKER_STORAGE_KEY = "ledger_start_week_marker";
+export const SETTINGS_RESTORED_EVENT = "ledger-settings-restored";
+export const SETTINGS_SCHEMA_VERSION = 2;
 
 const DEFAULT_PURE_IOS_SETTINGS = {
   accent: "indigo",
@@ -76,6 +78,32 @@ function normalizeStartWeekMarker(value) {
   return isValidIsoDate(trimmed) ? trimmed : "";
 }
 
+function sortKeysDeep(value) {
+  if (Array.isArray(value)) return value.map(sortKeysDeep);
+  if (value && typeof value === "object") {
+    return Object.keys(value)
+      .sort()
+      .reduce((acc, key) => {
+        acc[key] = sortKeysDeep(value[key]);
+        return acc;
+      }, {});
+  }
+  return value;
+}
+
+async function computeSettingsChecksum(payloadWithoutChecksum) {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("Secure settings checksum verification is unavailable");
+  }
+  const bytes = new TextEncoder().encode(
+    JSON.stringify(sortKeysDeep(payloadWithoutChecksum)),
+  );
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export function buildSettingsBackupFileName() {
   const stamp = new Date().toISOString().slice(0, 10);
   const uuid =
@@ -84,7 +112,7 @@ export function buildSettingsBackupFileName() {
   return `ledger-settings-${stamp}-${uuid}.json`;
 }
 
-export function exportSettingsPayload() {
+export async function exportSettingsPayload() {
   const rawPureIos = safeParseJson(
     localStorage.getItem(PURE_IOS_SETTINGS_KEY),
     DEFAULT_PURE_IOS_SETTINGS,
@@ -111,10 +139,10 @@ export function exportSettingsPayload() {
     localStorage.getItem(START_WEEK_MARKER_STORAGE_KEY) || "",
   );
 
-  return {
+  const payload = {
     app: "ledger",
     schema: "com.nyi.ledger.settings",
-    version: 1,
+    version: SETTINGS_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     settings: {
       [PURE_IOS_SETTINGS_KEY]: normalizePureIosSettings(rawPureIos),
@@ -125,10 +153,12 @@ export function exportSettingsPayload() {
       [START_WEEK_MARKER_STORAGE_KEY]: startWeekMarker,
     },
   };
+  payload.checksum = await computeSettingsChecksum(payload);
+  return payload;
 }
 
 export async function exportSettingsJsonFile() {
-  const payload = exportSettingsPayload();
+  const payload = await exportSettingsPayload();
   const jsonStr = JSON.stringify(payload, null, 2);
   const fileName = buildSettingsBackupFileName();
 
@@ -170,18 +200,52 @@ export async function exportSettingsJsonFile() {
   return { payload, jsonStr, fileName };
 }
 
-export function importSettingsFromObject(rawData) {
+export async function validateSettingsPayload(rawData) {
+    if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
+      throw new Error("Invalid settings JSON structure");
+    }
+
+    const source =
+      rawData.settings &&
+      typeof rawData.settings === "object" &&
+      !Array.isArray(rawData.settings)
+        ? rawData.settings
+        : rawData;
+
+    if (!source || typeof source !== "object" || Array.isArray(source)) {
+      throw new Error("Invalid settings data");
+    }
+
+    const version = Number(rawData.version);
+    if (version === SETTINGS_SCHEMA_VERSION) {
+      if (
+        rawData.app !== "ledger" ||
+        rawData.schema !== "com.nyi.ledger.settings"
+      ) {
+        throw new Error("Invalid Ledger settings metadata");
+      }
+      if (
+        typeof rawData.checksum !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(rawData.checksum)
+      ) {
+        throw new Error("Settings checksum is missing or invalid");
+      }
+      const { checksum, ...payloadWithoutChecksum } = rawData;
+      const expected = await computeSettingsChecksum(payloadWithoutChecksum);
+      if (checksum.toLowerCase() !== expected) {
+        throw new Error("Settings file has been modified or corrupted");
+      }
+    }
+
+    return source;
+}
+
+export async function importSettingsFromObject(rawData) {
   if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
     throw new Error("Invalid settings JSON structure");
   }
 
-  const source =
-    rawData.settings &&
-    typeof rawData.settings === "object" &&
-    !Array.isArray(rawData.settings)
-      ? rawData.settings
-      : rawData;
-
+  const source = await validateSettingsPayload(rawData);
   const importedKeys = [];
 
   if (PURE_IOS_SETTINGS_KEY in source) {

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import sortCustomers from "../../utils/sortCustomers";
 import CustomSelect from "../CustomSelect";
 import CustomDatePicker from "../CustomDatePicker";
