@@ -1,5 +1,10 @@
+import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import CustomerRow from "./CustomerRow";
+import PaginationBar from "../PaginationBar";
 import sortCustomers from "../../utils/sortCustomers";
+
+const CUSTOMER_PAGE_SIZE = 10;
 
 const STICKY_NAME_TH_STYLE = {
 	position: "sticky",
@@ -14,19 +19,82 @@ export default function CustomerListSection({
 	onEditCustomer,
 	onDeleteCustomer,
 }) {
-	const sortedCustomers = sortCustomers(customers);
+	const [searchText, setSearchText] = useState("");
+	const [currentPage, setCurrentPage] = useState(1);
+	const normalizedSearch = searchText.trim().toLowerCase();
+	const sortedCustomers = useMemo(() => sortCustomers(customers), [customers]);
+	const filteredCustomers = useMemo(() => {
+		if (!normalizedSearch) return sortedCustomers;
+		return sortedCustomers.filter((customer) =>
+			[
+				customer.name,
+				customer.telegram,
+				customer.phoneNo,
+				customer.gameX,
+				customer.commission,
+				customer.commission3d,
+				customer.gameX3d,
+				customer.roundX3d,
+			].some((value) =>
+				String(value ?? "")
+					.toLowerCase()
+					.includes(normalizedSearch),
+			),
+		);
+	}, [normalizedSearch, sortedCustomers]);
+	const totalPages = Math.max(
+		1,
+		Math.ceil(filteredCustomers.length / CUSTOMER_PAGE_SIZE),
+	);
+	const safePage = Math.min(currentPage, totalPages);
+	const paginatedCustomers = useMemo(() => {
+		const start = (safePage - 1) * CUSTOMER_PAGE_SIZE;
+		return filteredCustomers.slice(start, start + CUSTOMER_PAGE_SIZE);
+	}, [safePage, filteredCustomers]);
+
+	const handleSearchChange = (event) => {
+		setSearchText(event.target.value);
+		setCurrentPage(1);
+	};
 
 	return (
 		<>
 			<div className="ios-section-label">
 				Customer List{" "}
-				{sortedCustomers.length > 0 ? `(${sortedCustomers.length})` : ""}
+				{filteredCustomers.length > 0
+					? `(${filteredCustomers.length})`
+					: ""}
 			</div>
+			<label className="customer-list-search">
+				<Search size={16} aria-hidden="true" />
+				<input
+					type="text"
+					value={searchText}
+					onChange={handleSearchChange}
+					placeholder="Search customers"
+					aria-label="Search customers"
+				/>
+				{searchText ? (
+					<button
+						type="button"
+						className="customer-list-search__clear"
+						onClick={() => {
+							setSearchText("");
+							setCurrentPage(1);
+						}}
+						aria-label="Clear customer search"
+					>
+						<X size={14} />
+					</button>
+				) : null}
+			</label>
 			<div className="ios-group">
-				{sortedCustomers.length === 0 ? (
+				{filteredCustomers.length === 0 ? (
 					<div className="ios-group-row">
 						<span className="ios-calc-sub" style={{ marginTop: 0 }}>
-							No customers yet.
+							{normalizedSearch
+								? `No customers match "${searchText.trim()}".`
+								: "No customers yet."}
 						</span>
 					</div>
 				) : (
@@ -52,7 +120,7 @@ export default function CustomerListSection({
 								</tr>
 							</thead>
 							<tbody>
-								{sortedCustomers.map((c) => (
+								{paginatedCustomers.map((c) => (
 									<CustomerRow
 										key={c.id}
 										customer={c}
@@ -65,6 +133,14 @@ export default function CustomerListSection({
 					</div>
 				)}
 			</div>
+			<PaginationBar
+				currentPage={safePage}
+				totalPages={totalPages}
+				totalItems={filteredCustomers.length}
+				pageSize={CUSTOMER_PAGE_SIZE}
+				onPageChange={setCurrentPage}
+				ariaLabel="Customer List Pagination"
+			/>
 		</>
 	);
 }

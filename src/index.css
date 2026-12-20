@@ -1990,6 +1990,48 @@ button:disabled,
 	gap: 0.35rem;
 }
 
+.customer-list-search {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	margin: 0 0 0.75rem;
+	padding: 0.62rem 0.78rem;
+	border: 0.5px solid var(--ios-separator);
+	border-radius: var(--ios-radius-item);
+	background: var(--ios-fill-3);
+	color: var(--ios-label-3);
+}
+
+.customer-list-search:focus-within {
+	border-color: var(--ios-accent);
+	background: var(--ios-fill-2);
+}
+
+.customer-list-search input {
+	width: 100%;
+	min-width: 0;
+	border: none;
+	outline: none;
+	background: transparent;
+	color: var(--ios-label);
+	font-family: inherit;
+	font-size: 0.92rem;
+}
+
+.customer-list-search__clear {
+	width: 1.55rem;
+	height: 1.55rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	border: none;
+	border-radius: var(--ios-radius-pill);
+	background: var(--ios-fill-2);
+	color: var(--ios-label-2);
+	cursor: pointer;
+}
+
 /* About & What's New Rows */
 .ios-group-row--btn {
 	width: 100%;
