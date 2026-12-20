@@ -52,6 +52,17 @@ import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 
 const DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
+const BACKUP_ACTION = {
+	signIn: "sign-in",
+	signOut: "sign-out",
+	exportBackup: "export-backup",
+	importBackup: "import-backup",
+	exportSettings: "export-settings",
+	importSettings: "import-settings",
+	push: "push",
+	pull: "pull",
+	forcePush: "force-push",
+};
 
 function getStoredDriveSyncAt() {
 	try {
@@ -119,7 +130,8 @@ export default function BackupSecuritySection({
 		getBiometricSetting(),
 	);
 	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
-	const [busyBackup, setBusyBackup] = useState(false);
+	const [busyAction, setBusyAction] = useState(null);
+	const busyBackup = busyAction !== null;
 	const [lastDriveSyncAt, setLastDriveSyncAt] = useState(() =>
 		getStoredDriveSyncAt(),
 	);
@@ -190,7 +202,7 @@ export default function BackupSecuritySection({
 
 	const handleSignInDrive = async () => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.signIn);
 		try {
 			await haptic("light");
 			if (typeof signInGoogleDrive === "function") {
@@ -207,13 +219,13 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive sign-in failed");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
 	const handleSignOutDrive = async () => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.signOut);
 		try {
 			await haptic("light");
 			if (typeof clearDriveAccessToken === "function") {
@@ -238,7 +250,7 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive sign-out failed");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -289,6 +301,7 @@ export default function BackupSecuritySection({
 
 	const handleOpenExportModal = async () => {
 		if (busyBackup) return;
+		setBusyAction(BACKUP_ACTION.exportBackup);
 		await haptic("light");
 		try {
 			const [currentEntries, current3dEntries] = await Promise.all([
@@ -305,6 +318,8 @@ export default function BackupSecuritySection({
 			console.error("Failed to load entries for export modal:", error);
 			setLatestEntriesForModal([]);
 			setLatest3dEntriesForModal([]);
+		} finally {
+			setBusyAction(null);
 		}
 		setExportModalKey((k) => k + 1);
 		setExportModalOpen(true);
@@ -312,7 +327,7 @@ export default function BackupSecuritySection({
 
 	const handleConfirmExport = async (exportConfig) => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.exportBackup);
 		try {
 			const [latestCustomers, latestEntries, latest3dEntries] =
 				await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
@@ -335,7 +350,7 @@ export default function BackupSecuritySection({
 				onToast?.("Export failed");
 			}
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -350,7 +365,7 @@ export default function BackupSecuritySection({
 		event.target.value = "";
 		if (!file || busyBackup) return;
 
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.importBackup);
 		try {
 			const text = await file.text();
 			const parsed = await parseAndValidateBackupJson(text);
@@ -382,13 +397,13 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Invalid backup file");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
 	const handleExportSettingsJson = async () => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.exportSettings);
 		try {
 			await haptic("light");
 			const { fileName } = await exportSettingsJsonFile();
@@ -404,7 +419,7 @@ export default function BackupSecuritySection({
 				onToast?.(error?.message || "Settings export failed");
 			}
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -419,7 +434,7 @@ export default function BackupSecuritySection({
 		event.target.value = "";
 		if (!file || busyBackup) return;
 
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.importSettings);
 		try {
 			const res = await importSettingsFromFile(file);
 			await onRestoreComplete?.({
@@ -433,7 +448,7 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Invalid settings file");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -482,7 +497,7 @@ export default function BackupSecuritySection({
 
 	const handlePushToDrive = async () => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.push);
 		try {
 			await haptic("light");
 			const token = await resolveDriveToken({ interactive: true });
@@ -524,7 +539,7 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive upload failed");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -539,7 +554,7 @@ export default function BackupSecuritySection({
 		const { token, dataPayload } = pendingForcePushRef.current;
 		pendingForcePushRef.current = null;
 		setConflictModal(null);
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.forcePush);
 		try {
 			await haptic("light");
 			const res = await executeDrivePush(token, dataPayload, true);
@@ -553,13 +568,13 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive force push failed");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
 	const handlePullFromDrive = async () => {
 		if (busyBackup) return;
-		setBusyBackup(true);
+		setBusyAction(BACKUP_ACTION.pull);
 		try {
 			await haptic("light");
 			const token = await resolveDriveToken({ interactive: true });
@@ -618,7 +633,7 @@ export default function BackupSecuritySection({
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive sync failed");
 		} finally {
-			setBusyBackup(false);
+			setBusyAction(null);
 		}
 	};
 
@@ -734,7 +749,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handleOpenExportModal}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.exportBackup ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<Download size={14} />
@@ -777,7 +792,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePickBackupFile}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.importBackup ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<Upload size={14} />
@@ -827,7 +842,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handleExportSettingsJson}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.exportSettings ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<Download size={14} />
@@ -869,7 +884,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePickSettingsFile}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.importSettings ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<Upload size={14} />
@@ -927,7 +942,7 @@ export default function BackupSecuritySection({
 							disabled={busyBackup}
 							onClick={handleSignOutDrive}
 						>
-							{busyBackup ? (
+							{busyAction === BACKUP_ACTION.signOut ? (
 								<LoadingIndicator label="Working" />
 							) : (
 								<LogOut size={14} />
@@ -941,7 +956,7 @@ export default function BackupSecuritySection({
 							disabled={busyBackup}
 							onClick={handleSignInDrive}
 						>
-							{busyBackup ? (
+							{busyAction === BACKUP_ACTION.signIn ? (
 								<LoadingIndicator label="Working" />
 							) : (
 								<Cloud size={14} />
@@ -988,7 +1003,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePushToDrive}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.push ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<CloudUpload size={14} />
@@ -1030,7 +1045,7 @@ export default function BackupSecuritySection({
 						disabled={busyBackup}
 						onClick={handlePullFromDrive}
 					>
-						{busyBackup ? (
+						{busyAction === BACKUP_ACTION.pull ? (
 							<LoadingIndicator label="Working" />
 						) : (
 							<CloudDownload size={14} />
@@ -1157,7 +1172,7 @@ export default function BackupSecuritySection({
 								disabled={busyBackup}
 								onClick={handleConfirmForcePush}
 							>
-								{busyBackup ? (
+								{busyAction === BACKUP_ACTION.forcePush ? (
 									<LoadingIndicator label="Working" />
 								) : (
 									<CloudUpload size={14} />
@@ -1175,7 +1190,7 @@ export default function BackupSecuritySection({
 				customersCount={customersCount}
 				entries={latestEntriesForModal}
 				entries3d={latest3dEntriesForModal}
-				submitting={busyBackup}
+				submitting={busyAction === BACKUP_ACTION.exportBackup}
 				onClose={() => setExportModalOpen(false)}
 				onDone={handleConfirmExport}
 			/>

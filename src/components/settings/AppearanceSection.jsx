@@ -199,7 +199,7 @@ export default function AppearanceSection({
 								className="ios-setting-title"
 								data-setting-title="Font"
 							>
-								Font
+								Fonts
 							</div>
 							<div className="ios-setting-desc">
 								Choose the typeface used throughout the app

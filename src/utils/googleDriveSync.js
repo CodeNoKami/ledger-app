@@ -170,7 +170,7 @@ export async function findFileInAppData(token, fileName) {
 	const params = new URLSearchParams({
 		spaces: "appDataFolder",
 		q: `name = '${fileName}' and trashed = false`,
-		fields: "files(id, name, modifiedTime, size, etag)",
+		fields: "files(id, name, modifiedTime, size)",
 		pageSize: "10",
 	});
 
@@ -196,7 +196,7 @@ export async function findDeltaFiles(token) {
 		const params = new URLSearchParams({
 			spaces: "appDataFolder",
 			q: `name contains '${DELTA_FILE_PREFIX}' and trashed = false`,
-			fields: "files(id, name, modifiedTime, size, etag), nextPageToken",
+			fields: "files(id, name, modifiedTime, size), nextPageToken",
 			pageSize: "100",
 		});
 		if (pageToken) params.set("pageToken", pageToken);
@@ -455,7 +455,6 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 			MANIFEST_FILE_NAME,
 			manifest,
 			manifestFile?.id || null,
-			manifestFile?.etag || null,
 		);
 	} catch (error) {
 		if (String(error?.message || "").includes("(412)")) {
