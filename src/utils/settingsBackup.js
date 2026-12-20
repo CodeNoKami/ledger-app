@@ -17,6 +17,7 @@ export const SETTINGS_SCHEMA_VERSION = 2;
 const DEFAULT_PURE_IOS_SETTINGS = {
   accent: "indigo",
   theme: "dark",
+  font: "nunito",
 };
 
 const DEFAULT_GRACE_MS = 10000;
@@ -47,6 +48,10 @@ function normalizePureIosSettings(value) {
       typeof obj.theme === "string" && obj.theme.trim()
         ? obj.theme.trim()
         : DEFAULT_PURE_IOS_SETTINGS.theme,
+    font:
+      obj.font === "dm-sans" || obj.font === "nunito"
+        ? obj.font
+        : DEFAULT_PURE_IOS_SETTINGS.font,
   };
 }
 

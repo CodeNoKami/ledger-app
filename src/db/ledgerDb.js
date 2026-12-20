@@ -1239,7 +1239,11 @@ export async function restoreLedgerDataBatch({ jobs = [] } = {}) {
 }
 
 export function loadPrefs() {
-	return readWeb(WEB_KEYS.SETTINGS, { theme: "dark", accent: "blue" });
+	return readWeb(WEB_KEYS.SETTINGS, {
+		theme: "dark",
+		accent: "blue",
+		font: "nunito",
+	});
 }
 
 export function savePrefs(prefs) {

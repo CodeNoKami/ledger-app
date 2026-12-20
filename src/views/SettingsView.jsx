@@ -46,6 +46,7 @@ const DANGER_CONFIGS = {
 export default function SettingsView({
   theme,
   accent,
+  font,
   startWeekMarker,
   onChangeStartWeekMarker,
   holidayDates,
@@ -55,6 +56,7 @@ export default function SettingsView({
   entries3dCount = 0,
   onToggleTheme,
   onSelectAccent,
+  onSelectFont,
   onDeleteAllCalculations,
   onDeleteAllCustomers,
   onRestoreComplete,
@@ -78,13 +80,14 @@ export default function SettingsView({
     {
       key: "appearance",
       title: "Appearance & Feedback",
-      description: "Theme, accent color, and haptic feedback",
+      description: "Theme, font, accent color, and haptic feedback",
       icon: Palette,
       color: "var(--ios-pink)",
-      keywords: "theme dark light haptic",
+      keywords: "theme dark light font nunito dm sans haptic",
       settings: [
         { title: "Dark Mode", keywords: "theme dark light" },
         { title: "Accent Color", keywords: "color tint theme" },
+        { title: "Font", keywords: "typeface typography nunito dm sans" },
         { title: "Haptic Feedback", keywords: "vibration haptic" },
       ],
     },
@@ -185,8 +188,10 @@ export default function SettingsView({
         <AppearanceSection
           theme={theme}
           accent={accent}
+          font={font}
           onToggleTheme={onToggleTheme}
           onSelectAccent={onSelectAccent}
+          onSelectFont={onSelectFont}
           onToast={onToast}
         />
       );

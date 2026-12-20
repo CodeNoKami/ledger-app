@@ -1,4 +1,11 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import {
+	useEffect,
+	useState,
+	useCallback,
+	useRef,
+	lazy,
+	Suspense,
+} from "react";
 import {
 	HashRouter,
 	Routes,
@@ -15,12 +22,8 @@ import Modal from "./components/Modal";
 import Toast from "./components/Toast";
 import BiometricLockOverlay from "./components/BiometricLockOverlay";
 import UpdatePromptModal from "./components/common/UpdatePromptModal";
-import EditCalcRoute from "./components/EditCalcRoute";
+import LoadingIndicator from "./components/LoadingIndicator";
 import HomeView from "./views/HomeView";
-import CalcFormView from "./views/CalcFormView";
-import Calc3dFormView from "./views/Calc3dFormView";
-import CustomersView from "./views/CustomersView";
-import SettingsView from "./views/SettingsView";
 import {
 	initLedgerDB,
 	getCustomers,
@@ -47,6 +50,12 @@ import { getHolidayDates } from "./utils/holidayDates";
 import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
+
+const EditCalcRoute = lazy(() => import("./components/EditCalcRoute"));
+const CalcFormView = lazy(() => import("./views/CalcFormView"));
+const Calc3dFormView = lazy(() => import("./views/Calc3dFormView"));
+const CustomersView = lazy(() => import("./views/CustomersView"));
+const SettingsView = lazy(() => import("./views/SettingsView"));
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
@@ -106,6 +115,7 @@ function LedgerShell() {
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
 	const [accent, setAccent] = useState(initialPrefs.accent || "blue");
+	const [font, setFont] = useState(initialPrefs.font || "nunito");
 	const [startWeekMarker, setStartWeekMarker] = useState(() =>
 		getStartWeekMarker(),
 	);
@@ -215,6 +225,7 @@ function LedgerShell() {
 
 		const syncFontMode = async () => {
 			const isOnline = typeof navigator !== "undefined" && navigator.onLine;
+			root.setAttribute("data-ios-font", font);
 
 			if (!isOnline) {
 				root.classList.remove("font-online");
@@ -223,7 +234,7 @@ function LedgerShell() {
 			}
 
 			try {
-				if (document.fonts?.load) {
+				if (font === "dm-sans" && document.fonts?.load) {
 					await document.fonts.load('400 16px "DM Sans"');
 				}
 			} catch {
@@ -243,7 +254,7 @@ function LedgerShell() {
 			window.removeEventListener("online", syncFontMode);
 			window.removeEventListener("offline", syncFontMode);
 		};
-	}, []);
+	}, [font]);
 
 	useEffect(() => {
 		if (!toastMsg || undoAction) return;
@@ -277,7 +288,7 @@ function LedgerShell() {
 		document.documentElement.setAttribute("data-ios-theme", theme);
 		document.documentElement.setAttribute("data-ios-accent", accent);
 		try {
-			savePrefs({ theme, accent });
+			savePrefs({ theme, accent, font });
 		} catch (error) {
 			console.error("Failed to persist appearance settings:", error);
 			queueMicrotask(() =>
@@ -285,7 +296,7 @@ function LedgerShell() {
 			);
 		}
 		syncStatusBar({ theme, accent });
-	}, [theme, accent, showToast]);
+	}, [theme, accent, font, showToast]);
 
 	const triggerUnlock = useCallback(async () => {
 		if (unlockingRef.current) return;
@@ -804,6 +815,7 @@ function LedgerShell() {
 			const prefs = loadPrefs();
 			setTheme(prefs.theme || "dark");
 			setAccent(prefs.accent || "blue");
+			setFont(prefs.font || "nunito");
 			setStartWeekMarker(getStartWeekMarker());
 			setHolidayDates(getHolidayDates());
 			window.dispatchEvent(new Event(SETTINGS_RESTORED_EVENT));
@@ -885,22 +897,35 @@ function LedgerShell() {
 			/>
 
 			<main className="ios-container" id="appRoot" ref={appRootRef}>
-				<Routes>
-					<Route path="/" element={renderHomeView()} />
+				<Suspense
+					fallback={
+						<div
+							style={{
+								display: "grid",
+								minHeight: "40vh",
+								placeItems: "center",
+							}}
+						>
+							<LoadingIndicator label="Loading page" size="medium" />
+						</div>
+					}
+				>
+					<Routes>
+						<Route path="/" element={renderHomeView()} />
 
-					<Route
-						path="/create"
-						element={
-							<CalcFormView
-								customers={customers}
-								editingEntry={null}
-								defaultDate={selectedDate}
-								onConfirmSave={handleConfirmCalcSave}
-								onToast={showToast}
-								isScrolled={isScrolled}
-							/>
-						}
-					/>
+						<Route
+							path="/create"
+							element={
+								<CalcFormView
+									customers={customers}
+									editingEntry={null}
+									defaultDate={selectedDate}
+									onConfirmSave={handleConfirmCalcSave}
+									onToast={showToast}
+									isScrolled={isScrolled}
+								/>
+							}
+						/>
 
 					<Route
 						path="/create3d"
@@ -977,6 +1002,7 @@ function LedgerShell() {
 							<SettingsView
 								theme={theme}
 								accent={accent}
+								font={font}
 								startWeekMarker={startWeekMarker}
 								onChangeStartWeekMarker={setStartWeekMarker}
 								holidayDates={holidayDates}
@@ -991,6 +1017,10 @@ function LedgerShell() {
 								onSelectAccent={(c) => {
 									haptic("light");
 									setAccent(c);
+								}}
+								onSelectFont={(f) => {
+									haptic("light");
+									setFont(f);
 								}}
 								onDeleteAllCalculations={handleDeleteAllCalculations}
 								onDeleteAllCustomers={handleDeleteAllCustomers}
@@ -1007,6 +1037,7 @@ function LedgerShell() {
 							<SettingsView
 								theme={theme}
 								accent={accent}
+								font={font}
 								startWeekMarker={startWeekMarker}
 								onChangeStartWeekMarker={setStartWeekMarker}
 								holidayDates={holidayDates}
@@ -1024,6 +1055,10 @@ function LedgerShell() {
 									haptic("light");
 									setAccent(c);
 								}}
+								onSelectFont={(f) => {
+									haptic("light");
+									setFont(f);
+								}}
 								onDeleteAllCalculations={handleDeleteAllCalculations}
 								onDeleteAllCustomers={handleDeleteAllCustomers}
 								onRestoreComplete={handleRestoreComplete}
@@ -1034,7 +1069,8 @@ function LedgerShell() {
 					/>
 
 					<Route path="*" element={renderHomeView()} />
-				</Routes>
+					</Routes>
+				</Suspense>
 			</main>
 
 			{Capacitor.isNativePlatform() && (

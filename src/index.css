@@ -437,7 +437,7 @@ textarea::-webkit-input-placeholder {
 	color: var(--ios-placeholder);
 }
 
-html.font-online {
+html.font-online[data-ios-font="dm-sans"] {
 	--ios-font: "DM Sans", var(--ios-system-font);
 	--ios-font-rounded: "DM Sans", var(--ios-system-rounded);
 }

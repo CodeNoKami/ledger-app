@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SunMoon, Palette, Vibrate } from "lucide-react";
+import { SunMoon, Palette, Type, Vibrate } from "lucide-react";
 import {
 	getHapticSetting,
 	saveHapticSetting,
@@ -18,11 +18,18 @@ const ACCENTS = [
 	{ key: "fuchsia", label: "Fuchsia", color: "var(--ios-fuchsia)" },
 ];
 
+const FONTS = [
+	{ key: "nunito", label: "Nunito", fontFamily: "Nunito, sans-serif" },
+	{ key: "dm-sans", label: "DM Sans", fontFamily: "DM Sans, sans-serif" },
+];
+
 export default function AppearanceSection({
 	theme,
 	accent,
+	font,
 	onToggleTheme,
 	onSelectAccent,
+	onSelectFont,
 	onToast,
 }) {
 	const [hapticEnabled, setHapticEnabled] = useState(() => getHapticSetting());
@@ -31,8 +38,7 @@ export default function AppearanceSection({
 	useEffect(() => {
 		const refresh = () => setHapticEnabled(getHapticSetting());
 		window.addEventListener(SETTINGS_RESTORED_EVENT, refresh);
-		return () =>
-			window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
+		return () => window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
 	}, []);
 
 	const handleThemeSwitch = async () => {
@@ -169,6 +175,80 @@ export default function AppearanceSection({
 											"transform 0.16s var(--ios-ease-spring), outline-offset 0.16s var(--ios-ease)",
 									}}
 								/>
+							);
+						})}
+					</div>
+				</div>
+
+				<div className="ios-group-row ios-group-row--col">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-blue)" }}
+						>
+							<Type size={16} />
+						</span>
+						<div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Font"
+							>
+								Font
+							</div>
+							<div className="ios-setting-desc">
+								Choose the typeface used throughout the app
+							</div>
+						</div>
+					</div>
+
+					<div
+						role="radiogroup"
+						aria-label="Font"
+						style={{
+							display: "grid",
+							gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+							gap: "0.65rem",
+							marginTop: "0.65rem",
+						}}
+					>
+						{FONTS.map((item) => {
+							const active = font === item.key;
+							return (
+								<button
+									key={item.key}
+									type="button"
+									role="radio"
+									aria-checked={active}
+									onClick={async () => {
+										await haptic("light");
+										onSelectFont?.(item.key);
+									}}
+									style={{
+										minHeight: "fit-content",
+										borderRadius: "var(--ios-radius-item)",
+										border: active
+											? "2px solid var(--ios-accent)"
+											: "1px solid var(--ios-separator)",
+										backgroundColor: active
+											? "var(--ios-accent-soft)"
+											: "var(--ios-bg-elevated)",
+										color: "var(--ios-label)",
+										cursor: "pointer",
+										fontFamily: item.fontFamily,
+										fontSize: "1rem",
+										fontWeight: 600,
+										touchAction: "manipulation",
+										padding: "5px 10px",
+									}}
+								>
+									{item.label}
+								</button>
 							);
 						})}
 					</div>

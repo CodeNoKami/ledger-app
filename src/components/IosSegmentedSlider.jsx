@@ -37,6 +37,7 @@ export default function IosSegmentedSlider({
 		isDragging: false,
 		startX: 0,
 		thumbStartLeft: 0,
+		thumbStartWidth: 0,
 		targetLeft: 0,
 		targetWidth: 0,
 		renderedLeft: 0,
@@ -185,7 +186,8 @@ export default function IosSegmentedSlider({
 
 			if (!d.isDragging) return;
 
-			const approxCenter = d.thumbStartLeft + deltaX + d.renderedWidth / 2;
+			const approxCenter =
+				d.thumbStartLeft + deltaX + d.thumbStartWidth / 2;
 			const closestIdx = findClosestIndexByX(approxCenter);
 			const closestOpt = options[closestIdx];
 			const targetBounds = getBoundsForIndex(closestIdx);
@@ -202,7 +204,12 @@ export default function IosSegmentedSlider({
 			d.targetWidth = targetBounds.width;
 			d.targetLeft = Math.max(
 				minLeft,
-				Math.min(d.thumbStartLeft + deltaX, maxLeft),
+				Math.min(
+					d.thumbStartLeft +
+						deltaX +
+						(d.thumbStartWidth - targetBounds.width) / 2,
+					maxLeft,
+				),
 			);
 
 			if (d.latestPreviewValue !== closestOpt.value) {
@@ -290,6 +297,7 @@ export default function IosSegmentedSlider({
 		d.isDragging = false;
 		d.startX = e.clientX;
 		d.thumbStartLeft = bounds.left;
+		d.thumbStartWidth = bounds.width;
 		d.targetLeft = bounds.left;
 		d.targetWidth = bounds.width;
 		d.renderedLeft = bounds.left;
