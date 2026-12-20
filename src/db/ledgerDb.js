@@ -481,30 +481,31 @@ async function createNativeLedgerConnection() {
 	const isConn = (await sqlite.isConnection(DB_NAME, false)).result;
 
 	if (consistency.result && isConn) {
-		dbConn = await sqlite.retrieveConnection(DB_NAME, false);
-	} else {
-		const secretStored = await sqlite.isSecretStored();
-		if (!secretStored.result) {
-			const passphrase = `${crypto.randomUUID()}${crypto.randomUUID()}`;
-			await sqlite.setEncryptionSecret(passphrase);
-		}
-
-		const databaseExists = await sqlite.isDatabase(DB_NAME);
-		let mode = "encryption";
-		if (databaseExists.result) {
-			const encrypted = await sqlite.isDatabaseEncrypted(DB_NAME);
-			mode = encrypted.result ? "secret" : "encryption";
-		}
-		dbConn = await sqlite.createConnection(
-			DB_NAME,
-			true,
-			mode,
-			DB_VERSION,
-			false,
-		);
+		return sqlite.retrieveConnection(DB_NAME, false);
+	}
+	if (isConn) {
+		await sqlite.closeConnection(DB_NAME, false);
 	}
 
-	return dbConn;
+	const secretStored = await sqlite.isSecretStored();
+	if (!secretStored.result) {
+		const passphrase = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+		await sqlite.setEncryptionSecret(passphrase);
+	}
+
+	const databaseExists = await sqlite.isDatabase(DB_NAME);
+	let mode = "encryption";
+	if (databaseExists.result) {
+		const encrypted = await sqlite.isDatabaseEncrypted(DB_NAME);
+		mode = encrypted.result ? "secret" : "encryption";
+	}
+	return sqlite.createConnection(
+		DB_NAME,
+		true,
+		mode,
+		DB_VERSION,
+		false,
+	);
 }
 
 async function openAndInitializeNativeSchema(conn) {
@@ -590,31 +591,75 @@ async function openAndInitializeNativeSchema(conn) {
 	return conn;
 }
 
-async function initializeNativeLedgerDB() {
-	if (dbConn && nativeSchemaReady) return dbConn;
+async function resetAndReopenNativeLedgerDB(error, stage) {
+	recordLedgerDiagnostic("NATIVE_DB_CONNECTION_RESET", stage, error);
+	const staleConn = dbConn;
+	dbConn = null;
+	nativeSchemaReady = false;
 
-	if (dbConn) {
+	try {
+		if (staleConn) await staleConn.close();
+	} catch (closeError) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
+			"reset_connection",
+			closeError,
+		);
+	}
+	try {
+		if ((await sqlite.isConnection(DB_NAME, false)).result) {
+			await sqlite.closeConnection(DB_NAME, false);
+		}
+	} catch (closeError) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
+			"reset_connection",
+			closeError,
+		);
+	}
+
+	try {
+		const freshConn = await createNativeLedgerConnection();
+		await openAndInitializeNativeSchema(freshConn);
+		dbConn = freshConn;
+		nativeSchemaReady = true;
+		return freshConn;
+	} catch (recoveryError) {
+		dbConn = null;
+		nativeSchemaReady = false;
+		recordLedgerDiagnostic(
+			"NATIVE_DB_RECOVERY_FAILED",
+			"reopen_connection",
+			recoveryError,
+		);
+		throw createLedgerDbError(
+			"NATIVE_DB_RECOVERY_FAILED",
+			"reopen_connection",
+			"Could not reopen the ledger database. Retry or restore from a backup.",
+			recoveryError,
+		);
+	}
+}
+
+async function initializeNativeLedgerDB() {
+	if (dbConn && nativeSchemaReady) {
 		try {
-			const initialized = await openAndInitializeNativeSchema(dbConn);
-			nativeSchemaReady = true;
-			return initialized;
+			await dbConn.query("SELECT 1 AS connection_ok");
+			return dbConn;
 		} catch (error) {
-			recordLedgerDiagnostic("NATIVE_DB_INIT_RETRY", "init_native", error);
-			try {
-				await sqlite.closeConnection(DB_NAME, false);
-			} catch {
-				// Closing failure is non-fatal before recreating the connection.
-			}
-			dbConn = null;
-			nativeSchemaReady = false;
+			return resetAndReopenNativeLedgerDB(error, "connection_health_check");
 		}
 	}
 
-	const conn = await createNativeLedgerConnection();
-	await openAndInitializeNativeSchema(conn);
-	dbConn = conn;
-	nativeSchemaReady = true;
-	return conn;
+	try {
+		const conn = dbConn || (await createNativeLedgerConnection());
+		await openAndInitializeNativeSchema(conn);
+		dbConn = conn;
+		nativeSchemaReady = true;
+		return conn;
+	} catch (error) {
+		return resetAndReopenNativeLedgerDB(error, "open_or_migrate");
+	}
 }
 
 export async function initLedgerDB() {
@@ -643,31 +688,19 @@ export async function initLedgerDB() {
 		try {
 			return await initializeNativeLedgerDB();
 		} catch (error) {
-			recordLedgerDiagnostic("NATIVE_DB_INIT_FAILED", "init_native", error);
-			try {
-				await sqlite.closeConnection(DB_NAME, false);
-			} catch {
-				dbConn = null;
-				nativeSchemaReady = false;
-			}
-
-			try {
-				return await initializeNativeLedgerDB();
-			} catch (retryError) {
-				dbConn = null;
-				nativeSchemaReady = false;
-				recordLedgerDiagnostic(
-					"NATIVE_DB_RECOVERY_FAILED",
-					"recover_native",
-					retryError,
-				);
-				throw createLedgerDbError(
-					"NATIVE_DB_RECOVERY_FAILED",
-					"recover_native",
-					"Could not open the ledger database. Restore your data from a backup.",
-					retryError,
-				);
-			}
+			const code = error?.code || "NATIVE_DB_INIT_FAILED";
+			const stage = error?.stage || "init_native";
+			recordLedgerDiagnostic(code, stage, error);
+			dbConn = null;
+			nativeSchemaReady = false;
+			throw error?.code
+				? error
+				: createLedgerDbError(
+						code,
+						stage,
+						"Could not open the ledger database. Retry or restore from a backup.",
+						error,
+				  );
 		}
 	})();
 

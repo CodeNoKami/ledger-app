@@ -130,6 +130,7 @@ function LedgerShell() {
 	const [editingCustomerId, setEditingCustomerId] = useState(null);
 	const [modal, setModal] = useState(null);
 	const [toastMsg, setToastMsg] = useState("");
+	const [ledgerLoadError, setLedgerLoadError] = useState(null);
 	const [undoAction, setUndoAction] = useState(null);
 	const [undoSeconds, setUndoSeconds] = useState(0);
 	const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
@@ -325,21 +326,44 @@ function LedgerShell() {
 		}
 	}, [haptic, showToast]);
 
+	const loadLedgerData = useCallback(async () => {
+		await initLedgerDB();
+		const [custList, entryList, entry3dList] = await Promise.all([
+			getCustomers(),
+			getEntries(),
+			typeof get3dEntries === "function" ? get3dEntries() : [],
+		]);
+		setCustomers(custList);
+		setEntries(entryList);
+		setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
+		setLedgerLoadError(null);
+	}, []);
+
+	const retryLedgerLoad = useCallback(async () => {
+		try {
+			await loadLedgerData();
+			showToast("Ledger data loaded");
+		} catch (error) {
+			const code = error?.code || "LEDGER_INIT_UNKNOWN";
+			const stage = error?.stage || "startup";
+			setLedgerLoadError({ code, stage });
+			console.error(`Ledger retry failed [${code}/${stage}]:`, error);
+			showToast(
+				import.meta.env.DEV
+					? `Could not load ledger data [${code}/${stage}]`
+					: "Could not load ledger data",
+			);
+		}
+	}, [loadLedgerData, showToast]);
+
 	useEffect(() => {
 		(async () => {
 			try {
-				await initLedgerDB();
-				const [custList, entryList, entry3dList] = await Promise.all([
-					getCustomers(),
-					getEntries(),
-					typeof get3dEntries === "function" ? get3dEntries() : [],
-				]);
-				setCustomers(custList);
-				setEntries(entryList);
-				setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
+				await loadLedgerData();
 			} catch (error) {
 				const code = error?.code || "LEDGER_INIT_UNKNOWN";
 				const stage = error?.stage || "startup";
+				setLedgerLoadError({ code, stage });
 				console.error(
 					`Ledger initialization failed [${code}/${stage}]:`,
 					error,
@@ -365,7 +389,7 @@ function LedgerShell() {
 			}
 		})();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [loadLedgerData, triggerUnlock]);
 
 	useEffect(() => {
 		if (!Capacitor.isNativePlatform()) return;
@@ -906,6 +930,42 @@ function LedgerShell() {
 			/>
 
 			<main className="ios-container" id="appRoot" ref={appRootRef}>
+				{ledgerLoadError && (
+					<div
+						role="alert"
+						className="ios-group"
+						style={{
+							display: "flex",
+							alignItems: "center",
+							justifyContent: "space-between",
+							gap: "0.75rem",
+							padding: "0.85rem",
+							marginBottom: "0.75rem",
+						}}
+					>
+						<div className="ios-setting-desc">
+							Ledger unavailable ({ledgerLoadError.code}/
+							{ledgerLoadError.stage}). Retry, or open Settings to
+							import a backup.
+						</div>
+						<div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								onClick={retryLedgerLoad}
+							>
+								Retry
+							</button>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								onClick={() => navigateTo("/settings")}
+							>
+								Settings
+							</button>
+						</div>
+					</div>
+				)}
 				<Suspense
 					fallback={
 						<div
