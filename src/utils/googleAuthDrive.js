@@ -248,20 +248,24 @@ export async function signInGoogleDrive({ clientId } = {}) {
 
 	await initializeGoogleDriveAuth(clientId);
 
-	if (typeof GoogleSignIn.signIn !== "function") {
+	if (typeof GoogleSignIn.authorize !== "function") {
 		throw new Error(
-			"Google Sign-In is unavailable. Rebuild and sync Android.",
+			"Google authorization is unavailable. Rebuild and sync Android.",
 		);
 	}
 
-	const result = await GoogleSignIn.signIn();
-
-	const record = extractTokenRecord(result);
-	if (!record) {
-		throw new Error(
-			"Google Sign-In did not return a drive.appdata accessToken",
-		);
-	}
+	const result = await GoogleSignIn.authorize({
+		scopes: [
+			"openid",
+			"email",
+			"profile",
+			DRIVE_APPDATA_SCOPE,
+		],
+	});
+	const record = await createProfileRecord({
+		access_token: result?.accessToken,
+		expires_in: 3500,
+	});
 
 	await saveStoredToken(record);
 	return record;
