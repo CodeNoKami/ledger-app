@@ -473,13 +473,19 @@ export default function BackupSecuritySection({
 
 		let settingsRes;
 		try {
-			settingsRes = await uploadLatestSettingsToDrive(token);
+			settingsRes = await uploadLatestSettingsToDrive(
+				token,
+				forceOverwrite,
+			);
 		} catch (error) {
 			return {
 				status: "partial",
 				backupResult: backupRes,
 				settingsError: error,
 			};
+		}
+		if (settingsRes?.status === "conflict") {
+			return settingsRes;
 		}
 
 		const backupSyncedAt =
@@ -579,6 +585,13 @@ export default function BackupSecuritySection({
 		pendingForcePushRef.current = null;
 		setConflictModal(null);
 		onToast?.("Push cancelled — pull first to merge changes");
+	};
+
+	const handlePullLatestPreview = async () => {
+		if (busyBackup) return;
+		pendingForcePushRef.current = null;
+		setConflictModal(null);
+		await handlePullFromDrive();
 	};
 
 	const handleConfirmForcePush = async () => {
@@ -696,6 +709,15 @@ export default function BackupSecuritySection({
 				applyRestore: false,
 				preview: true,
 			});
+
+			if (preview.status === "action_required") {
+				onToast?.(
+					preview.action === "REBASELINE_FULL_PUSH"
+						? "Drive base snapshot is missing or stale. Re-baseline full push required."
+						: preview.code || "Drive pull requires a sync action",
+				);
+				return;
+			}
 
 			if (preview.preview?.requiresConfirmation) {
 				pendingPullPreviewRef.current = {
@@ -1406,6 +1428,15 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handlePullLatestPreview}
+							>
+								<CloudDownload size={14} />
+								<span>Pull latest preview</span>
+							</button>
+							<button
+								type="button"
 								className="ios-pill-btn ios-pill-btn--tint"
 								style={{
 									backgroundColor: "var(--ios-orange)",
@@ -1419,7 +1450,7 @@ export default function BackupSecuritySection({
 								) : (
 									<CloudUpload size={14} />
 								)}
-								<span>Force Push</span>
+								<span>Re-baseline full push</span>
 							</button>
 						</div>
 					</div>

@@ -526,15 +526,13 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 				BACKUP_FILE_NAME,
 				snapshot,
 				existingFile?.id || null,
-				existingFile?.etag || null,
+				forceOverwrite ? null : existingFile?.etag || null,
 			);
 		} catch (error) {
 			if (error?.code === "DRIVE_PRECONDITION_CONFLICT") {
 				return {
 					status: "conflict",
-					message:
-						"Google Drive backup changed during this push. Pull and merge before retrying.",
-					remoteFile: existingFile,
+					code: "DRIVE_PRECONDITION_CONFLICT",
 				};
 			}
 			throw error;
@@ -609,18 +607,13 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 			MANIFEST_FILE_NAME,
 			manifest,
 			manifestFile?.id || null,
-			manifestFile?.etag || null,
+			forceOverwrite ? null : manifestFile?.etag || null,
 		);
 	} catch (error) {
-		if (
-			error?.code === "DRIVE_PRECONDITION_CONFLICT" ||
-			String(error?.message || "").includes("(412)")
-		) {
+		if (error?.code === "DRIVE_PRECONDITION_CONFLICT") {
 			return {
 				status: "conflict",
-				message:
-					"Drive sync changed during this push. Pull and merge before retrying.",
-				remoteFile: manifestFile,
+				code: "DRIVE_PRECONDITION_CONFLICT",
 			};
 		}
 		throw error;
@@ -816,15 +809,19 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 	}
 
 	if (!file && deltas.length > 0) {
-		throw new Error(
-			"Cannot apply Google Drive deltas without a valid base snapshot",
-		);
+		return {
+			status: "action_required",
+			code: "DRIVE_BASE_SNAPSHOT_MISSING",
+			action: "REBASELINE_FULL_PUSH",
+		};
 	}
 
 	if (deltas.length > 0 && snapshotStatus !== "ready") {
-		throw new Error(
-			"Cannot apply Google Drive deltas against a stale base snapshot",
-		);
+		return {
+			status: "action_required",
+			code: "DRIVE_BASE_SNAPSHOT_STALE",
+			action: "REBASELINE_FULL_PUSH",
+		};
 	}
 
 	const previewSummary = preview
@@ -940,18 +937,32 @@ export async function downloadLatestBackupFromDrive(tokenOrOpts, opts = {}) {
 	return pullBackupFromDrive(tokenOrOpts || {});
 }
 
-export async function uploadLatestSettingsToDrive(tokenOverride) {
+export async function uploadLatestSettingsToDrive(
+	tokenOverride,
+	forceOverwrite = false,
+) {
 	const token = await resolveToken(tokenOverride);
 	const existingFile = await findFileInAppData(token, SETTINGS_FILE_NAME);
 	const payload = await exportSettingsPayload();
 
-	const uploaded = await uploadMultipartJson(
-		token,
-		SETTINGS_FILE_NAME,
-		payload,
-		existingFile?.id || null,
-		existingFile?.etag || null,
-	);
+	let uploaded;
+	try {
+		uploaded = await uploadMultipartJson(
+			token,
+			SETTINGS_FILE_NAME,
+			payload,
+			existingFile?.id || null,
+			forceOverwrite ? null : existingFile?.etag || null,
+		);
+	} catch (error) {
+		if (error?.code === "DRIVE_PRECONDITION_CONFLICT") {
+			return {
+				status: "conflict",
+				code: "DRIVE_PRECONDITION_CONFLICT",
+			};
+		}
+		throw error;
+	}
 
 	return {
 		status: "pushed",
