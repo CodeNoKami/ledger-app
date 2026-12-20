@@ -88,7 +88,12 @@ async function readStoredDriveAccount() {
 		if (value) {
 			const parsed = JSON.parse(value);
 			if (parsed?.accessToken) {
-				return { connected: true, email: parsed.email || null };
+				return {
+					connected: true,
+					email: parsed.email || null,
+					displayName: parsed.displayName || null,
+					imageUrl: parsed.imageUrl || null,
+				};
 			}
 		}
 	} catch {
@@ -100,7 +105,12 @@ async function readStoredDriveAccount() {
 		if (raw) {
 			const parsed = JSON.parse(raw);
 			if (parsed?.accessToken) {
-				return { connected: true, email: parsed.email || null };
+				return {
+					connected: true,
+					email: parsed.email || null,
+					displayName: parsed.displayName || null,
+					imageUrl: parsed.imageUrl || null,
+				};
 			}
 		}
 	} catch {
@@ -138,6 +148,8 @@ export default function BackupSecuritySection({
 	const [driveAccount, setDriveAccount] = useState(() => ({
 		connected: Boolean(driveAccessToken),
 		email: driveEmail || null,
+		displayName: null,
+		imageUrl: null,
 	}));
 	const [exportModalOpen, setExportModalOpen] = useState(false);
 	const [exportModalKey, setExportModalKey] = useState(0);
@@ -154,6 +166,8 @@ export default function BackupSecuritySection({
 				setDriveAccount({
 					connected: true,
 					email: driveEmail || stored.email || null,
+					displayName: stored.displayName || null,
+					imageUrl: stored.imageUrl || null,
 				});
 			} else if (driveEmail) {
 				setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
@@ -196,6 +210,12 @@ export default function BackupSecuritySection({
 		setDriveAccount((prev) => ({
 			connected: true,
 			email: nextEmail || prev.email,
+			displayName:
+				(typeof rawResult === "object" && rawResult?.displayName) ||
+				prev.displayName,
+			imageUrl:
+				(typeof rawResult === "object" && rawResult?.imageUrl) ||
+				prev.imageUrl,
 		}));
 		return token;
 	};
@@ -208,7 +228,12 @@ export default function BackupSecuritySection({
 			if (typeof signInGoogleDrive === "function") {
 				const res = await signInGoogleDrive({ interactive: true });
 				const email = res?.email || driveEmail || null;
-				setDriveAccount({ connected: true, email });
+				setDriveAccount({
+					connected: true,
+					email,
+					displayName: res?.displayName || null,
+					imageUrl: res?.imageUrl || null,
+				});
 			} else {
 				await resolveDriveToken({ interactive: true });
 			}
@@ -242,7 +267,12 @@ export default function BackupSecuritySection({
 					// ignore storage errors
 				}
 			}
-			setDriveAccount({ connected: false, email: null });
+			setDriveAccount({
+				connected: false,
+				email: null,
+				displayName: null,
+				imageUrl: null,
+			});
 			await haptic("success");
 			onToast?.("Signed out of Google Drive");
 		} catch (error) {
@@ -915,9 +945,28 @@ export default function BackupSecuritySection({
 								backgroundColor: driveAccount.connected
 									? "var(--ios-green)"
 									: "var(--ios-pink)",
+								overflow: "hidden",
+								position: "relative",
 							}}
 						>
 							<Cloud size={16} />
+							{driveAccount.imageUrl ? (
+								<img
+									src={driveAccount.imageUrl}
+									alt=""
+									referrerPolicy="no-referrer"
+									onError={(e) => {
+										e.currentTarget.style.display = "none";
+									}}
+									style={{
+										position: "absolute",
+										inset: 0,
+										width: "100%",
+										height: "100%",
+										objectFit: "cover",
+									}}
+								/>
+							) : null}
 						</span>
 						<div>
 							<div
@@ -928,9 +977,11 @@ export default function BackupSecuritySection({
 							</div>
 							<div className="ios-setting-desc">
 								{driveAccount.connected
-									? driveAccount.email
-										? `Connected · ${driveAccount.email}`
-										: "Connected · appDataFolder ready"
+									? driveAccount.displayName
+										? `Connected · ${driveAccount.displayName}`
+										: driveAccount.email
+											? `Connected · ${driveAccount.email}`
+											: "Connected · appDataFolder ready"
 									: "Not signed in · Connect for 4–5 device sync"}
 							</div>
 						</div>

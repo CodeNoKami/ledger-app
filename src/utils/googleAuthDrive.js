@@ -86,13 +86,109 @@ function extractTokenRecord(authResult) {
 
 	const email =
 		authResult?.email || authResult?.user?.email || auth?.email || null;
+	const displayName =
+		authResult?.displayName ||
+		authResult?.user?.displayName ||
+		auth?.displayName ||
+		null;
+	const imageUrl =
+		authResult?.imageUrl ||
+		authResult?.user?.imageUrl ||
+		auth?.imageUrl ||
+		null;
 
 	return {
 		accessToken: String(accessToken).trim(),
 		expiresAt,
 		email,
+		displayName,
+		imageUrl,
 		updatedAt: new Date().toISOString(),
 	};
+}
+
+function resolveGoogleClientId(clientId) {
+	const resolvedClientId =
+		clientId || import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID;
+	if (!resolvedClientId) {
+		throw new Error(
+			"VITE_GOOGLE_DRIVE_CLIENT_ID is not configured. Use the Google Web client ID.",
+		);
+	}
+	return resolvedClientId;
+}
+
+function loadGoogleIdentityServices() {
+	if (window.google?.accounts?.oauth2) {
+		return Promise.resolve();
+	}
+
+	return new Promise((resolve, reject) => {
+		const existing = document.querySelector(
+			"script[data-google-identity-services]",
+		);
+		if (existing) {
+			existing.addEventListener("load", resolve, { once: true });
+			existing.addEventListener(
+				"error",
+				() => reject(new Error("Google Identity Services failed to load")),
+				{ once: true },
+			);
+			return;
+		}
+
+		const script = document.createElement("script");
+		script.src = "https://accounts.google.com/gsi/client";
+		script.async = true;
+		script.defer = true;
+		script.dataset.googleIdentityServices = "true";
+		script.addEventListener("load", resolve, { once: true });
+		script.addEventListener(
+			"error",
+			() => reject(new Error("Google Identity Services failed to load")),
+			{ once: true },
+		);
+		document.head.appendChild(script);
+	});
+}
+
+async function createProfileRecord(tokenResponse) {
+	if (!tokenResponse?.access_token) {
+		throw new Error(
+			tokenResponse?.error_description ||
+				tokenResponse?.error ||
+				"Google Sign-In did not return an access token",
+		);
+	}
+
+	const profileResponse = await fetch(
+		"https://openidconnect.googleapis.com/v1/userinfo",
+		{
+			headers: {
+				Authorization: `Bearer ${tokenResponse.access_token}`,
+			},
+		},
+	);
+
+	if (!profileResponse.ok) {
+		const errorText = await profileResponse.text();
+		throw new Error(
+			`Google profile request failed (${profileResponse.status}): ${errorText}`,
+		);
+	}
+
+	const profile = await profileResponse.json();
+	const record = extractTokenRecord({
+		accessToken: tokenResponse.access_token,
+		expiresIn: tokenResponse.expires_in,
+		email: profile.email,
+		displayName: profile.name,
+		imageUrl: profile.picture,
+	});
+	if (!record) {
+		throw new Error("Google Sign-In did not return a valid access token");
+	}
+	return record;
 }
 
 export async function getStoredGoogleAccount() {
@@ -101,6 +197,8 @@ export async function getStoredGoogleAccount() {
 
 	return {
 		email: record.email || null,
+		displayName: record.displayName || null,
+		imageUrl: record.imageUrl || null,
 		expiresAt: record.expiresAt || null,
 		updatedAt: record.updatedAt || null,
 		isValid: isTokenValid(record),
@@ -108,16 +206,9 @@ export async function getStoredGoogleAccount() {
 }
 
 export async function initializeGoogleDriveAuth(clientId) {
-	if (!Capacitor.isNativePlatform()) return false;
 	if (!GoogleSignIn?.initialize) return false;
 
-	const resolvedClientId =
-		clientId || import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID;
-	if (!resolvedClientId) {
-		throw new Error(
-			"VITE_GOOGLE_DRIVE_CLIENT_ID is not configured. Use the Google Web client ID.",
-		);
-	}
+	const resolvedClientId = resolveGoogleClientId(clientId);
 
 	await GoogleSignIn.initialize({
 		clientId: resolvedClientId,
@@ -127,23 +218,43 @@ export async function initializeGoogleDriveAuth(clientId) {
 }
 
 export async function signInGoogleDrive({ clientId } = {}) {
-	if (!Capacitor.isNativePlatform()) {
-		throw new Error(
-			"Manual or OAuth token provider is required outside Android native builds",
-		);
+	if (Capacitor.getPlatform() === "web") {
+		await loadGoogleIdentityServices();
+		return new Promise((resolve, reject) => {
+			const tokenClient = window.google.accounts.oauth2.initTokenClient({
+				client_id: resolveGoogleClientId(clientId),
+				scope: "email profile https://www.googleapis.com/auth/drive.appdata",
+				error_callback: (error) => {
+					reject(
+						new Error(
+							error?.message ||
+								error?.type ||
+								"Google Sign-In failed",
+						),
+					);
+				},
+				callback: (tokenResponse) => {
+					createProfileRecord(tokenResponse)
+						.then(async (record) => {
+							await saveStoredToken(record);
+							resolve(record);
+						})
+						.catch(reject);
+				},
+			});
+			tokenClient.requestAccessToken({ prompt: "select_account" });
+		});
 	}
 
 	await initializeGoogleDriveAuth(clientId);
 
-	if (typeof GoogleSignIn.authorize !== "function") {
+	if (typeof GoogleSignIn.signIn !== "function") {
 		throw new Error(
-			"Google Sign-In authorize is unavailable. Rebuild and sync Android.",
+			"Google Sign-In is unavailable. Rebuild and sync Android.",
 		);
 	}
 
-	const result = await GoogleSignIn.authorize({
-		scopes: [DRIVE_APPDATA_SCOPE],
-	});
+	const result = await GoogleSignIn.signIn();
 
 	const record = extractTokenRecord(result);
 	if (!record) {
