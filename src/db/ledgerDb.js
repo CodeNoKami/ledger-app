@@ -711,6 +711,66 @@ export async function initLedgerDB() {
 	}
 }
 
+export async function resetLedgerDatabase() {
+	if (!isNativeSQLiteAvailable()) {
+		try {
+			for (const key of [
+				WEB_KEYS.CUSTOMERS,
+				WEB_KEYS.ENTRIES,
+				WEB_KEYS.ENTRIES_3D,
+			]) {
+				localStorage.removeItem(key);
+			}
+		} catch (error) {
+			recordLedgerDiagnostic("WEB_DB_RESET_FAILED", "clear_web_data", error);
+			throw createLedgerDbError(
+				"WEB_DB_RESET_FAILED",
+				"clear_web_data",
+				"Could not clear local ledger data",
+				error,
+			);
+		}
+		return initLedgerDB();
+	}
+
+	const staleConn = dbConn;
+	dbConn = null;
+	nativeSchemaReady = false;
+	try {
+		if (staleConn) await staleConn.close();
+	} catch (error) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
+			"reset_database",
+			error,
+		);
+	}
+	try {
+		if ((await sqlite.isConnection(DB_NAME, false)).result) {
+			await sqlite.closeConnection(DB_NAME, false);
+		}
+	} catch (error) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
+			"reset_database",
+			error,
+		);
+	}
+
+	try {
+		await sqlite.deleteDatabase(DB_NAME);
+	} catch (error) {
+		recordLedgerDiagnostic("NATIVE_DB_RESET_FAILED", "delete_database", error);
+		throw createLedgerDbError(
+			"NATIVE_DB_RESET_FAILED",
+			"delete_database",
+			"Could not delete the local ledger database",
+			error,
+		);
+	}
+	return initLedgerDB();
+}
+
 export async function getCustomers({ includeDeleted = false } = {}) {
 	if (!isNativeSQLiteAvailable()) {
 		const list = readWeb(WEB_KEYS.CUSTOMERS, DEFAULT_CUSTOMERS).map(

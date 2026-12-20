@@ -26,6 +26,7 @@ import LoadingIndicator from "./components/LoadingIndicator";
 import HomeView from "./views/HomeView";
 import {
 	initLedgerDB,
+	resetLedgerDatabase,
 	getCustomers,
 	upsertCustomer,
 	deleteCustomerById,
@@ -131,6 +132,7 @@ function LedgerShell() {
 	const [modal, setModal] = useState(null);
 	const [toastMsg, setToastMsg] = useState("");
 	const [ledgerLoadError, setLedgerLoadError] = useState(null);
+	const [resettingLedger, setResettingLedger] = useState(false);
 	const [undoAction, setUndoAction] = useState(null);
 	const [undoSeconds, setUndoSeconds] = useState(0);
 	const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
@@ -353,6 +355,35 @@ function LedgerShell() {
 					? `Could not load ledger data [${code}/${stage}]`
 					: "Could not load ledger data",
 			);
+		}
+	}, [loadLedgerData, showToast]);
+
+	const resetLedger = useCallback(async () => {
+		if (
+			!window.confirm(
+				"Delete all local ledger data and recreate a fresh database? Initial sample records may be restored. Google Drive backups and app settings will be kept.",
+			)
+		) {
+			return;
+		}
+
+		setResettingLedger(true);
+		try {
+			await resetLedgerDatabase();
+			await loadLedgerData();
+			showToast("Local ledger database reset");
+		} catch (error) {
+			const code = error?.code || "NATIVE_DB_RESET_FAILED";
+			const stage = error?.stage || "reset_database";
+			setLedgerLoadError({ code, stage });
+			console.error(`Ledger reset failed [${code}/${stage}]:`, error);
+			showToast(
+				import.meta.env.DEV
+					? `Could not reset ledger data [${code}/${stage}]`
+					: "Could not reset ledger data",
+			);
+		} finally {
+			setResettingLedger(false);
 		}
 	}, [loadLedgerData, showToast]);
 
@@ -948,10 +979,11 @@ function LedgerShell() {
 							{ledgerLoadError.stage}). Retry, or open Settings to
 							import a backup.
 						</div>
-						<div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
+						<div style={{ display: "flex", gap: "0.5rem", flexShrink: 0, flexWrap: "wrap" }}>
 							<button
 								type="button"
 								className="ios-pill-btn"
+								disabled={resettingLedger}
 								onClick={retryLedgerLoad}
 							>
 								Retry
@@ -959,9 +991,18 @@ function LedgerShell() {
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--tint"
+								disabled={resettingLedger}
 								onClick={() => navigateTo("/settings")}
 							>
 								Settings
+							</button>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={resettingLedger}
+								onClick={resetLedger}
+							>
+								{resettingLedger ? "Resetting…" : "Reset Database"}
 							</button>
 						</div>
 					</div>
