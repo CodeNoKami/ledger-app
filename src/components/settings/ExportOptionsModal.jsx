@@ -397,19 +397,31 @@ function ExportOptionsModalBody({
           </div>
         </div>
 
-        <div className="ios-modal__foot">
-          <button
-            type="button"
-            className="ios-modal__btn"
-            style={{ color: "var(--ios-red)" }}
-            disabled={submitting}
-            onClick={() => {
-              haptic("light");
-              onClose?.();
+<p
+            style={{
+              marginTop: "0.75rem",
+              fontSize: "0.8rem",
+              lineHeight: 1.4,
+              opacity: 0.8,
             }}
           >
-            Cancel
-          </button>
+            Warning: JSON backups are not encrypted and contain customer and
+            transaction data. Store them securely.
+          </p>
+
+          <div className="ios-modal__foot">
+            <button
+              type="button"
+              className="ios-modal__btn"
+              style={{ color: "var(--ios-red)" }}
+              disabled={submitting}
+              onClick={() => {
+                haptic("light");
+                onClose?.();
+              }}
+            >
+              Cancel
+            </button>
           <button
             type="button"
             className="ios-modal__btn ios-modal__btn--primary"

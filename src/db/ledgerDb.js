@@ -117,17 +117,55 @@ export function createDefault3dEntries(customers = DEFAULT_CUSTOMERS) {
 }
 
 let dbConn = null;
+let initPromise = null;
+let nativeSchemaReady = false;
+
+function createLedgerDbError(code, stage, message, cause) {
+	const error = new Error(message, { cause });
+	error.code = code;
+	error.stage = stage;
+	return error;
+}
+
+function recordLedgerDiagnostic(code, stage, error) {
+	const diagnostic = {
+		code,
+		stage,
+		message: error?.message || String(error),
+		at: nowISO(),
+	};
+	globalThis.__ledgerDiagnostics = {
+		...(globalThis.__ledgerDiagnostics || {}),
+		latest: diagnostic,
+	};
+	console.error(`Ledger diagnostic [${code}/${stage}]`, error);
+	return diagnostic;
+}
 
 function isNativeSQLiteAvailable() {
 	return Capacitor.isNativePlatform();
 }
 
 function readWeb(key, fallback) {
+	let raw;
 	try {
-		const raw = localStorage.getItem(key);
+		raw = localStorage.getItem(key);
 		return raw ? JSON.parse(raw) : fallback;
 	} catch (error) {
-		console.error(`Error reading from localStorage for key ${key}:`, error);
+		const quarantineKey = `${key}__quarantine_${Date.now()}`;
+		try {
+			if (raw !== null && raw !== undefined) {
+				localStorage.setItem(quarantineKey, raw);
+				localStorage.removeItem(key);
+			}
+		} catch (quarantineError) {
+			recordLedgerDiagnostic(
+				"WEB_STORAGE_QUARANTINE_FAILED",
+				"read_web",
+				quarantineError,
+			);
+		}
+		recordLedgerDiagnostic("WEB_STORAGE_JSON_INVALID", "read_web", error);
 		return fallback;
 	}
 }
@@ -261,10 +299,23 @@ function normalizeCustomer(customer = {}) {
 	};
 }
 
+function parseSyncVersion(value) {
+	if (value === null || value === undefined) return null;
+	if (typeof value === "number") {
+		return Number.isFinite(value) && value >= 0 ? value : null;
+	}
+	const trimmed = String(value).trim();
+	if (!trimmed) return null;
+	if (/^\d+$/.test(trimmed)) {
+		const numeric = Number(trimmed);
+		return Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+	}
+	const parsed = Date.parse(trimmed);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
 function toNumericSyncVersion(value) {
-	if (typeof value === "string" && !value.trim()) return null;
-	const parsed = Number(value);
-	return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+	return parseSyncVersion(value);
 }
 
 function nextSyncVersion(existingVersion) {
@@ -276,7 +327,16 @@ function nextSyncVersion(existingVersion) {
 function resolveIncomingSyncVersion(incomingVersion, rawVersion) {
 	return (
 		toNumericSyncVersion(incomingVersion) ??
-		toNumericSyncVersion(rawVersion)
+		toNumericSyncVersion(rawVersion) ??
+		null
+	);
+}
+
+function resolveRestoredSyncVersion(incomingSyncVersion, rawVersion) {
+	return (
+		toNumericSyncVersion(incomingSyncVersion) ??
+		toNumericSyncVersion(rawVersion) ??
+		null
 	);
 }
 
@@ -416,28 +476,7 @@ async function runChunkedSet(
 	}
 }
 
-export async function initLedgerDB() {
-	if (!isNativeSQLiteAvailable()) {
-		const existingCust = readWeb(WEB_KEYS.CUSTOMERS, null);
-		if (!existingCust) {
-			writeWeb(WEB_KEYS.CUSTOMERS, DEFAULT_CUSTOMERS);
-		}
-		const existingEntries = readWeb(WEB_KEYS.ENTRIES, null);
-		if (!existingEntries) {
-			writeWeb(
-				WEB_KEYS.ENTRIES,
-				createDefaultEntries(existingCust || DEFAULT_CUSTOMERS),
-			);
-		}
-		const existing3d = readWeb(WEB_KEYS.ENTRIES_3D, null);
-		if (!existing3d) {
-			writeWeb(WEB_KEYS.ENTRIES_3D, []);
-		}
-		return null;
-	}
-
-	if (dbConn) return dbConn;
-
+async function createNativeLedgerConnection() {
 	const consistency = await sqlite.checkConnectionsConsistency();
 	const isConn = (await sqlite.isConnection(DB_NAME, false)).result;
 
@@ -465,7 +504,11 @@ export async function initLedgerDB() {
 		);
 	}
 
-	await dbConn.open();
+	return dbConn;
+}
+
+async function openAndInitializeNativeSchema(conn) {
+	await conn.open();
 
 	const schema = `
 		CREATE TABLE IF NOT EXISTS customers (
@@ -527,15 +570,15 @@ export async function initLedgerDB() {
 		);
 	`;
 
-	await dbConn.execute(schema);
-	await ensureColumnsAndIndexes(dbConn);
-	await ensureSchemaVersion(dbConn);
+	await conn.execute(schema);
+	await ensureColumnsAndIndexes(conn);
+	await ensureSchemaVersion(conn);
 
-	const countRes = await dbConn.query("SELECT COUNT(*) as cnt FROM customers");
+	const countRes = await conn.query("SELECT COUNT(*) as cnt FROM customers");
 	const count = countRes.values?.[0]?.cnt || 0;
 	if (count === 0) {
 		await runChunkedSet(
-			dbConn,
+			conn,
 			`INSERT OR REPLACE INTO customers (
 				id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
 			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -544,7 +587,95 @@ export async function initLedgerDB() {
 		);
 	}
 
-	return dbConn;
+	return conn;
+}
+
+async function initializeNativeLedgerDB() {
+	if (dbConn && nativeSchemaReady) return dbConn;
+
+	if (dbConn) {
+		try {
+			const initialized = await openAndInitializeNativeSchema(dbConn);
+			nativeSchemaReady = true;
+			return initialized;
+		} catch (error) {
+			recordLedgerDiagnostic("NATIVE_DB_INIT_RETRY", "init_native", error);
+			try {
+				await sqlite.closeConnection(DB_NAME, false);
+			} catch {
+				// Closing failure is non-fatal before recreating the connection.
+			}
+			dbConn = null;
+			nativeSchemaReady = false;
+		}
+	}
+
+	const conn = await createNativeLedgerConnection();
+	await openAndInitializeNativeSchema(conn);
+	dbConn = conn;
+	nativeSchemaReady = true;
+	return conn;
+}
+
+export async function initLedgerDB() {
+	if (!isNativeSQLiteAvailable()) {
+		const existingCust = readWeb(WEB_KEYS.CUSTOMERS, null);
+		if (!existingCust) {
+			writeWeb(WEB_KEYS.CUSTOMERS, DEFAULT_CUSTOMERS);
+		}
+		const existingEntries = readWeb(WEB_KEYS.ENTRIES, null);
+		if (!existingEntries) {
+			writeWeb(
+				WEB_KEYS.ENTRIES,
+				createDefaultEntries(existingCust || DEFAULT_CUSTOMERS),
+			);
+		}
+		const existing3d = readWeb(WEB_KEYS.ENTRIES_3D, null);
+		if (!existing3d) {
+			writeWeb(WEB_KEYS.ENTRIES_3D, []);
+		}
+		return null;
+	}
+
+	if (initPromise) return initPromise;
+
+	initPromise = (async () => {
+		try {
+			return await initializeNativeLedgerDB();
+		} catch (error) {
+			recordLedgerDiagnostic("NATIVE_DB_INIT_FAILED", "init_native", error);
+			try {
+				await sqlite.closeConnection(DB_NAME, false);
+			} catch {
+				dbConn = null;
+				nativeSchemaReady = false;
+			}
+
+			try {
+				return await initializeNativeLedgerDB();
+			} catch (retryError) {
+				dbConn = null;
+				nativeSchemaReady = false;
+				recordLedgerDiagnostic(
+					"NATIVE_DB_RECOVERY_FAILED",
+					"recover_native",
+					retryError,
+				);
+				throw createLedgerDbError(
+					"NATIVE_DB_RECOVERY_FAILED",
+					"recover_native",
+					"Could not open the ledger database. Restore your data from a backup.",
+					retryError,
+				);
+			}
+		}
+	})();
+
+	try {
+		return await initPromise;
+	} finally {
+		initPromise = null;
+	}
 }
 
 export async function getCustomers({ includeDeleted = false } = {}) {
@@ -967,19 +1098,19 @@ export async function restoreLedgerData({
 	const safeCustomers = (Array.isArray(customers) ? customers : []).map(
 		(customer) => ({
 			...normalizeCustomer(customer),
-			syncVersion: incomingSyncVersion || customer.syncVersion || null,
+			syncVersion: resolveRestoredSyncVersion(incomingSyncVersion, customer.syncVersion),
 		}),
 	);
 	const safeEntries = (Array.isArray(entries) ? entries : []).map(
 		(entry) => ({
 			...normalizeEntry(entry),
-			syncVersion: incomingSyncVersion || entry.syncVersion || null,
+			syncVersion: resolveRestoredSyncVersion(incomingSyncVersion, entry.syncVersion),
 		}),
 	);
 	const safeEntries3d = (Array.isArray(entries3d) ? entries3d : []).map(
 		(entry) => ({
 			...normalize3dEntry(entry),
-			syncVersion: incomingSyncVersion || entry.syncVersion || null,
+			syncVersion: resolveRestoredSyncVersion(incomingSyncVersion, entry.syncVersion),
 		}),
 	);
 	const shouldApplyCustomers = Boolean(hasCustomers);
@@ -1091,21 +1222,21 @@ export async function restoreLedgerData({
 					(customer) => ({
 						...normalizeCustomer(customer),
 						syncVersion:
-							incomingSyncVersion || customer.syncVersion || null,
+							resolveRestoredSyncVersion(incomingSyncVersion, customer.syncVersion),
 					}),
 				);
 				const safeEntries = (Array.isArray(entries) ? entries : []).map(
 					(entry) => ({
 						...normalizeEntry(entry),
 						syncVersion:
-							incomingSyncVersion || entry.syncVersion || null,
+							resolveRestoredSyncVersion(incomingSyncVersion, entry.syncVersion),
 					}),
 				);
 				const safeEntries3d = (Array.isArray(entries3d) ? entries3d : []).map(
 					(entry) => ({
 						...normalize3dEntry(entry),
 						syncVersion:
-							incomingSyncVersion || entry.syncVersion || null,
+							resolveRestoredSyncVersion(incomingSyncVersion, entry.syncVersion),
 					}),
 				);
 				const shouldApplyCustomers = Boolean(hasCustomers);

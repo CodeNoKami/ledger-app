@@ -338,8 +338,17 @@ function LedgerShell() {
 				setEntries(entryList);
 				setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
 			} catch (error) {
-				console.error("Ledger initialization failed:", error);
-				showToast("Could not load ledger data");
+				const code = error?.code || "LEDGER_INIT_UNKNOWN";
+				const stage = error?.stage || "startup";
+				console.error(
+					`Ledger initialization failed [${code}/${stage}]:`,
+					error,
+				);
+				showToast(
+					import.meta.env.DEV
+						? `Could not load ledger data [${code}/${stage}]`
+						: "Could not load ledger data",
+				);
 			} finally {
 				if (Capacitor.isNativePlatform()) {
 					try {

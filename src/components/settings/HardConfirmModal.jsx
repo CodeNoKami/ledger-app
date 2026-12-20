@@ -6,6 +6,7 @@ function HardConfirmModalBody({
 	title,
 	description,
 	confirmWord = "DELETE",
+	confirmLabel = "Delete All",
 	onClose,
 	onConfirm,
 }) {
@@ -91,14 +92,14 @@ function HardConfirmModalBody({
 						disabled={!isMatched || submitting}
 						style={{ opacity: isMatched && !submitting ? 1 : 0.4 }}
 						onClick={handleConfirm}
-					>
+>
 						{submitting ? (
 							<>
-								<LoadingIndicator label="Deleting" />
-								<span>Deleting...</span>
+								<LoadingIndicator label="Working" />
+								<span>Working...</span>
 							</>
 						) : (
-							"Delete All"
+							confirmLabel
 						)}
 					</button>
 				</div>

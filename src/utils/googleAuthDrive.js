@@ -31,29 +31,78 @@ function writeLocalFallback(record) {
 	}
 }
 
+function removeLocalFallback() {
+	try {
+		localStorage.removeItem(TOKEN_STORAGE_KEY);
+	} catch {
+		// Ignore storage errors.
+	}
+}
+
 async function loadStoredToken() {
 	if (memoryToken?.accessToken) return memoryToken;
 
+	let prefsValue;
 	try {
-		const { value } = await Preferences.get({ key: TOKEN_STORAGE_KEY });
-		if (value) {
-			const parsed = JSON.parse(value);
-			memoryToken = parsed;
-			return parsed;
-		}
+		({ value: prefsValue } = await Preferences.get({
+			key: TOKEN_STORAGE_KEY,
+		}));
 	} catch {
-		// fallback to localStorage
+		prefsValue = null;
 	}
 
-	const fallback = readLocalFallback();
-	memoryToken = fallback;
-	return fallback;
+	if (prefsValue) {
+		try {
+			const parsed = JSON.parse(prefsValue);
+			memoryToken = parsed;
+			if (Capacitor.isNativePlatform()) removeLocalFallback();
+			return parsed;
+		} catch {
+			// Ignore invalid stored token data.
+		}
+	}
+
+	if (!Capacitor.isNativePlatform()) {
+		const fallback = readLocalFallback();
+		memoryToken = fallback;
+		return fallback;
+	}
+
+	const legacy = readLocalFallback();
+	if (legacy?.accessToken) {
+		try {
+			await Preferences.set({
+				key: TOKEN_STORAGE_KEY,
+				value: JSON.stringify(legacy),
+			});
+			removeLocalFallback();
+			memoryToken = legacy;
+			return legacy;
+		} catch {
+			return null;
+		}
+	}
+
+	return null;
 }
 
 async function saveStoredToken(record) {
 	memoryToken = record || null;
-	const serialized = record ? JSON.stringify(record) : "";
 
+	if (Capacitor.isNativePlatform()) {
+		if (record) {
+			await Preferences.set({
+				key: TOKEN_STORAGE_KEY,
+				value: JSON.stringify(record),
+			});
+		} else {
+			await Preferences.remove({ key: TOKEN_STORAGE_KEY });
+		}
+		removeLocalFallback();
+		return;
+	}
+
+	const serialized = record ? JSON.stringify(record) : "";
 	try {
 		if (record) {
 			await Preferences.set({ key: TOKEN_STORAGE_KEY, value: serialized });
@@ -61,7 +110,7 @@ async function saveStoredToken(record) {
 			await Preferences.remove({ key: TOKEN_STORAGE_KEY });
 		}
 	} catch {
-		// fallback to localStorage
+		// Ignore Preferences errors and use the web fallback.
 	}
 
 	writeLocalFallback(record);

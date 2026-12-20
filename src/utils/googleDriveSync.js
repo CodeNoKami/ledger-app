@@ -27,9 +27,32 @@ const BACKUP_FILE_NAME = "ledger_backup_v1.json";
 const SETTINGS_FILE_NAME = "ledger_settings_v1.json";
 const MANIFEST_FILE_NAME = "ledger_sync_manifest_v1.json";
 const DELTA_FILE_PREFIX = "ledger_delta_v1_";
+const MAX_REMOTE_MANIFEST_BYTES = 1024 * 1024;
+const MAX_REMOTE_SNAPSHOT_BYTES = 32 * 1024 * 1024;
+const MAX_REMOTE_DELTA_BYTES = 8 * 1024 * 1024;
 const DELTA_RETENTION_COUNT = 100;
 const DELTA_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const SYNC_META_KEY = "ledger_drive_sync_meta_v1";
+
+export class DriveSnapshotCorruptionError extends Error {
+	constructor({
+		code,
+		stage,
+		message,
+		file = null,
+		cause = null,
+		sha256 = null,
+		etag = null,
+	}) {
+		super(message, { cause });
+		this.name = "DriveSnapshotCorruptionError";
+		this.code = code;
+		this.stage = stage;
+		this.file = file;
+		this.sha256 = sha256;
+		this.etag = etag;
+	}
+}
 
 export class DrivePreconditionConflictError extends Error {
 	constructor(message = "Google Drive file changed during upload") {
@@ -52,9 +75,273 @@ function readSyncMeta() {
 function writeSyncMeta(meta) {
 	try {
 		localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+		return true;
 	} catch (error) {
 		console.error("Failed to save sync meta:", error);
+		return false;
 	}
+}
+
+function makeFileSignature(file, sha256 = null, etag = null) {
+	return {
+		id: file.id,
+		etag: etag || file.etag || null,
+		modifiedTime: file.modifiedTime || null,
+		size: file.size != null ? String(file.size) : null,
+		sha256: sha256 || null,
+	};
+}
+
+function quarantinedFileMatches(entry, file, sha256 = null) {
+	if (!entry || entry.id !== file?.id) return false;
+	if (entry.sha256 && sha256) return entry.sha256 === sha256;
+	if (entry.etag && file?.etag) return entry.etag === file.etag;
+	return (
+		entry.modifiedTime === (file?.modifiedTime || null) &&
+		String(entry.size ?? "") === String(file?.size ?? "")
+	);
+}
+
+function quarantineRemoteFile(file, error, sha256 = null, etag = null) {
+	if (!file?.id) return false;
+	const current = readSyncMeta() || {};
+	const quarantined = Array.isArray(current.quarantinedRemoteFiles)
+		? current.quarantinedRemoteFiles
+		: [];
+	const signature = makeFileSignature(file, sha256, etag);
+	const next = quarantined.filter(
+		(item) => !quarantinedFileMatches(item, file, sha256),
+	);
+	next.push({
+		...signature,
+		code: error.code,
+		stage: error.stage,
+		message: error.message,
+		quarantinedAt: new Date().toISOString(),
+	});
+	return writeSyncMeta({
+		...current,
+		quarantinedRemoteFiles: next.slice(-50),
+	});
+}
+
+function isQuarantinedRemoteFile(file, sha256 = null) {
+	if (!file?.id) return false;
+	const quarantined = readSyncMeta()?.quarantinedRemoteFiles;
+	if (!Array.isArray(quarantined)) return false;
+	return quarantined.some((item) =>
+		quarantinedFileMatches(item, file, sha256),
+	);
+}
+
+async function parseRemoteJson(
+	raw,
+	{ code, stage, file, message, sha256 = null },
+) {
+	try {
+		return typeof raw === "string" ? JSON.parse(raw) : raw;
+	} catch (cause) {
+		const digest =
+			sha256 ||
+			(typeof raw === "string" ? await computeSha256Hex(raw) : null);
+		throw new DriveSnapshotCorruptionError({
+			code,
+			stage,
+			message,
+			file,
+			cause,
+			sha256: digest,
+			etag: file?.etag || null,
+		});
+	}
+}
+
+function assertRemoteFileSize(
+	file,
+	maxBytes,
+	code,
+	stage,
+	label,
+) {
+	if (!file?.size) return;
+	const size = Number(file.size);
+	if (!Number.isFinite(size) || size <= maxBytes) return;
+	throw new DriveSnapshotCorruptionError({
+		code,
+		stage,
+		message: `Google Drive ${label} is too large`,
+		file,
+	});
+}
+
+function assertDriveRecordArray(list, label, file, code, stage) {
+	if (!Array.isArray(list)) {
+		throw new DriveSnapshotCorruptionError({
+			code,
+			stage,
+			message: `Google Drive ${label} is not an array`,
+			file,
+		});
+	}
+	for (const item of list) {
+		const validId =
+			typeof item?.id === "string"
+				? item.id.length > 0
+				: typeof item?.id === "number" && Number.isFinite(item.id);
+		if (
+			!item ||
+			typeof item !== "object" ||
+			Array.isArray(item) ||
+			!validId
+		) {
+			throw new DriveSnapshotCorruptionError({
+				code,
+				stage,
+				message: `Google Drive ${label} contains an invalid record`,
+				file,
+			});
+		}
+	}
+}
+
+function assertDriveSnapshotShape(parsed, file) {
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_SNAPSHOT_INVALID",
+			stage: "snapshot_shape",
+			message: "Google Drive snapshot has an invalid structure",
+			file,
+		});
+	}
+
+	if (
+		parsed.version !== undefined &&
+		parsed.version !== null &&
+		(!Number.isInteger(Number(parsed.version)) ||
+			![1, 2, 3].includes(Number(parsed.version)))
+	) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_SNAPSHOT_INVALID",
+			stage: "snapshot_shape",
+			message: "Google Drive snapshot has an unsupported version",
+			file,
+		});
+	}
+
+	const data =
+		parsed.data && typeof parsed.data === "object" && !Array.isArray(parsed.data)
+			? parsed.data
+			: parsed;
+	const customers = data.customers;
+	const entries = data.entries;
+	const entries3d = data.entries3d;
+
+	assertDriveRecordArray(
+		customers,
+		"customer list",
+		file,
+		"DRIVE_SNAPSHOT_INVALID",
+		"snapshot_shape",
+	);
+	assertDriveRecordArray(entries, "2D entry list", file, "DRIVE_SNAPSHOT_INVALID", "snapshot_shape");
+	assertDriveRecordArray(entries3d, "3D entry list", file, "DRIVE_SNAPSHOT_INVALID", "snapshot_shape");
+
+	const meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
+	const counts = meta.counts && typeof meta.counts === "object" ? meta.counts : null;
+	if (counts) {
+		if (
+			counts.customers !== customers.length ||
+			counts.entries !== entries.length ||
+			counts.entries3d !== entries3d.length
+		) {
+			throw new DriveSnapshotCorruptionError({
+				code: "DRIVE_SNAPSHOT_INVALID",
+				stage: "snapshot_counts",
+				message: "Google Drive snapshot counts do not match its records",
+				file,
+			});
+		}
+	}
+
+	const deletedCounts =
+		meta.deletedCounts && typeof meta.deletedCounts === "object"
+			? meta.deletedCounts
+			: null;
+	if (deletedCounts) {
+		const actualDeleted = (list) =>
+			list.filter((item) =>
+				Boolean(item.deletedAt ?? item.deleted_at),
+			).length;
+		if (
+			deletedCounts.customers !== actualDeleted(customers) ||
+			deletedCounts.entries !== actualDeleted(entries) ||
+			deletedCounts.entries3d !== actualDeleted(entries3d)
+		) {
+			throw new DriveSnapshotCorruptionError({
+				code: "DRIVE_SNAPSHOT_INVALID",
+				stage: "snapshot_counts",
+				message: "Google Drive snapshot deleted counts do not match its records",
+				file,
+			});
+		}
+	}
+
+	return {
+		customers,
+		entries,
+		entries3d,
+		hasCustomers:
+			meta.hasCustomers !== undefined ? Boolean(meta.hasCustomers) : true,
+		hasEntries: meta.hasEntries !== undefined ? Boolean(meta.hasEntries) : true,
+		hasEntries3d:
+			meta.hasEntries3d !== undefined
+				? Boolean(meta.hasEntries3d)
+				: entries3d.length > 0,
+	};
+}
+
+function assertDriveDeltaShape(parsed, file) {
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_DELTA_INVALID",
+			stage: "delta_shape",
+			message: "Google Drive delta has an invalid structure",
+			file,
+		});
+	}
+
+	if (
+		parsed.version !== undefined &&
+		parsed.version !== null &&
+		Number(parsed.version) !== 1
+	) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_DELTA_INVALID",
+			stage: "delta_shape",
+			message: "Google Drive delta has an unsupported version",
+			file,
+		});
+	}
+
+	const data =
+		parsed.data && typeof parsed.data === "object" && !Array.isArray(parsed.data)
+			? parsed.data
+			: parsed;
+	const customers = data.customers;
+	const entries = data.entries;
+	const entries3d = data.entries3d;
+
+	assertDriveRecordArray(
+		customers,
+		"customer list",
+		file,
+		"DRIVE_DELTA_INVALID",
+		"delta_shape",
+	);
+	assertDriveRecordArray(entries, "2D entry list", file, "DRIVE_DELTA_INVALID", "delta_shape");
+	assertDriveRecordArray(entries3d, "3D entry list", file, "DRIVE_DELTA_INVALID", "delta_shape");
+
+	return { customers, entries, entries3d };
 }
 
 function getDeviceId() {
@@ -194,10 +481,19 @@ function buildDeltaData(currentData, previousVersions) {
 		for (const key of Object.keys(previousVersions)) {
 			if (!key.startsWith(`${type}:`) || currentIds.has(key)) continue;
 			const id = key.slice(type.length + 1);
+			const previous = previousVersions[key] || {};
+			const hadDeletion = Boolean(previous.deletedAt);
+			const deletedAt = hadDeletion
+				? previous.deletedAt
+				: new Date().toISOString();
+			const updatedAt = hadDeletion
+				? previous.updatedAt || deletedAt
+				: new Date().toISOString();
 			const tombstone = {
 				id,
-				updatedAt: new Date().toISOString(),
-				deletedAt: new Date().toISOString(),
+				updatedAt,
+				deletedAt,
+				syncVersion: hadDeletion ? previous.syncVersion ?? null : null,
 			};
 			result[type].push(tombstone);
 		}
@@ -347,6 +643,22 @@ export async function findDeltaFiles(token) {
 
 export async function findBackupFile(token) {
 	return findFileInAppData(token, BACKUP_FILE_NAME);
+}
+
+export async function deleteRemoteFile(token, fileId) {
+	if (!fileId) return false;
+	try {
+		await driveRequest(
+			`${DRIVE_API_BASE}/files/${encodeURIComponent(fileId)}`,
+			token,
+			{ method: "DELETE" },
+		);
+		return true;
+	} catch (error) {
+		if (String(error?.message || "").includes("(404)")) return true;
+		console.error("Failed to delete remote file:", error);
+		return false;
+	}
 }
 
 async function uploadMultipartJson(
@@ -656,7 +968,7 @@ export async function uploadLatestBackupToDrive(tokenOrOpts, dataOrOpts) {
 	return pushBackupToDrive(tokenOrOpts || {});
 }
 
-export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
+async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 	const hasTokenFirst = typeof arg1 === "string";
 	const token = await resolveToken(hasTokenFirst ? arg1 : arg2?.token);
 	const opts = hasTokenFirst ? arg2 || {} : arg1 || {};
@@ -665,10 +977,28 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		localExportedAt = null,
 		applyRestore = false,
 		preview = false,
+		expectedManifestRevision = null,
+		expectedSnapshotEtag = null,
 	} = opts;
 
 	const localMeta = readSyncMeta() || {};
 	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
+	if (isQuarantinedRemoteFile(manifestFile)) {
+		return {
+			status: "quarantined",
+			code: "DRIVE_MANIFEST_QUARANTINED",
+			stage: "manifest_quarantine",
+			message: "The Google Drive manifest is quarantined",
+			file: manifestFile,
+		};
+	}
+	assertRemoteFileSize(
+		manifestFile,
+		MAX_REMOTE_MANIFEST_BYTES,
+		"DRIVE_MANIFEST_TOO_LARGE",
+		"manifest_size",
+		"manifest",
+	);
 	let remoteManifest = null;
 	if (manifestFile) {
 		const rawManifest = await driveRequest(
@@ -677,8 +1007,26 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			)}?alt=media`,
 			token,
 		);
-		remoteManifest =
-			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
+		remoteManifest = await parseRemoteJson(rawManifest, {
+			code: "DRIVE_MANIFEST_JSON_INVALID",
+			stage: "manifest_parse",
+			file: manifestFile,
+			message: "Google Drive manifest contains invalid JSON",
+		});
+	}
+	if (expectedManifestRevision !== null) {
+		const actualRevision = remoteManifest
+			? Number(remoteManifest.revision || 0)
+			: 0;
+		if (actualRevision !== Number(expectedManifestRevision)) {
+			return {
+				status: "changed",
+				code: "DRIVE_REMOTE_CHANGED",
+				stage: "manifest_changed",
+				message: "Google Drive changed while reviewing the pull",
+				manifestRevision: actualRevision,
+			};
+		}
 	}
 	let file;
 	if (remoteManifest) {
@@ -697,6 +1045,25 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 	} else {
 		file = await findBackupFile(token);
 	}
+	if (expectedSnapshotEtag) {
+		if (!file) {
+			return {
+				status: "changed",
+				code: "DRIVE_REMOTE_CHANGED",
+				stage: "snapshot_missing",
+				message: "Google Drive snapshot changed while reviewing the pull",
+			};
+		}
+		if (!file.etag || file.etag !== expectedSnapshotEtag) {
+			return {
+				status: "changed",
+				code: "DRIVE_REMOTE_CHANGED",
+				stage: "snapshot_changed",
+				message: "Google Drive snapshot changed while reviewing the pull",
+				snapshotEtag: file?.etag || null,
+			};
+		}
+	}
 	const allDeltaFiles = await findDeltaFiles(token);
 	const allowedDeltaIds = Array.isArray(remoteManifest?.deltaFileIds)
 		? new Set(remoteManifest.deltaFileIds)
@@ -712,24 +1079,39 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 
 	for (const deltaFile of deltaFiles) {
 		if (appliedDeltaIds.has(deltaFile.id)) continue;
+		if (isQuarantinedRemoteFile(deltaFile)) {
+			return {
+				status: "quarantined",
+				code: "DRIVE_DELTA_QUARANTINED",
+				stage: "delta_quarantine",
+				message:
+					"A Google Drive delta is quarantined; pull full snapshot or re-baseline",
+				file: deltaFile,
+			};
+		}
+		assertRemoteFileSize(
+			deltaFile,
+			MAX_REMOTE_DELTA_BYTES,
+			"DRIVE_DELTA_TOO_LARGE",
+			"delta_size",
+			"delta",
+		);
 		const rawDelta = await driveRequest(
 			`${DRIVE_API_BASE}/files/${encodeURIComponent(
 				deltaFile.id,
 			)}?alt=media`,
 			token,
 		);
-		const parsedDelta =
-			typeof rawDelta === "string" ? JSON.parse(rawDelta) : rawDelta;
-		const deltaData = parsedDelta?.data || {};
-		const deltaCustomers = Array.isArray(deltaData.customers)
-			? deltaData.customers
-			: [];
-		const deltaEntries = Array.isArray(deltaData.entries)
-			? deltaData.entries
-			: [];
-		const deltaEntries3d = Array.isArray(deltaData.entries3d)
-			? deltaData.entries3d
-			: [];
+		const parsedDelta = await parseRemoteJson(rawDelta, {
+			code: "DRIVE_DELTA_JSON_INVALID",
+			stage: "delta_parse",
+			file: deltaFile,
+			message: "Google Drive delta contains invalid JSON",
+		});
+		const validatedDelta = assertDriveDeltaShape(parsedDelta, deltaFile);
+		const deltaCustomers = validatedDelta.customers;
+		const deltaEntries = validatedDelta.entries;
+		const deltaEntries3d = validatedDelta.entries3d;
 		const computedDeltaHash = await computeSha256Hex(
 			JSON.stringify({
 				customers: deltaCustomers,
@@ -742,7 +1124,13 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			computedDeltaHash &&
 			computedDeltaHash !== parsedDelta.sha256
 		) {
-			throw new Error("Google Drive delta checksum mismatch");
+			throw new DriveSnapshotCorruptionError({
+				code: "DRIVE_DELTA_CHECKSUM_MISMATCH",
+				stage: "delta_checksum",
+				message: "Google Drive delta checksum mismatch",
+				file: deltaFile,
+				sha256: computedDeltaHash,
+			});
 		}
 		deltas.push({
 			fileId: deltaFile.id,
@@ -760,20 +1148,47 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 	let exportedAt = null;
 	let parsedData = null;
 	if (file) {
+		if (isQuarantinedRemoteFile(file)) {
+			return {
+				status: "quarantined",
+				code: "DRIVE_SNAPSHOT_QUARANTINED",
+				stage: "snapshot_quarantine",
+				message: "The Google Drive snapshot is quarantined",
+				file,
+			};
+		}
+		assertRemoteFileSize(
+			file,
+			MAX_REMOTE_SNAPSHOT_BYTES,
+			"DRIVE_SNAPSHOT_TOO_LARGE",
+			"snapshot_size",
+			"snapshot",
+		);
 		const rawText = await driveRequest(
 			`${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}?alt=media`,
 			token,
 		);
-		parsed = typeof rawText === "string" ? JSON.parse(rawText) : rawText;
-		const data = parsed?.data || parsed || {};
-		const customers = Array.isArray(data.customers) ? data.customers : [];
-		const entries = Array.isArray(data.entries) ? data.entries : [];
-		const entries3d = Array.isArray(data.entries3d) ? data.entries3d : [];
+		parsed = await parseRemoteJson(rawText, {
+			code: "DRIVE_SNAPSHOT_JSON_INVALID",
+			stage: "snapshot_parse",
+			file,
+			message: "Google Drive snapshot contains invalid JSON",
+		});
+		const validated = assertDriveSnapshotShape(parsed, file);
+		const customers = validated.customers;
+		const entries = validated.entries;
+		const entries3d = validated.entries3d;
 		const computed = await computeSha256Hex(
 			JSON.stringify({ customers, entries, entries3d }),
 		);
 		if (parsed?.sha256 && computed && computed !== parsed.sha256) {
-			throw new Error("Google Drive backup checksum mismatch");
+			throw new DriveSnapshotCorruptionError({
+				code: "DRIVE_SNAPSHOT_CHECKSUM_MISMATCH",
+				stage: "snapshot_checksum",
+				message: "Google Drive backup checksum mismatch",
+				file,
+				sha256: computed,
+			});
 		}
 
 		exportedAt = parsed?.exportedAt || file.modifiedTime || null;
@@ -783,19 +1198,8 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			localMs > 0 && remoteMs > 0 && remoteMs <= localMs
 				? "stale"
 				: "ready";
-		const meta = parsed?.meta || {};
 		parsedData = {
-			customers,
-			entries,
-			entries3d,
-			hasCustomers:
-				meta.hasCustomers !== undefined ? Boolean(meta.hasCustomers) : true,
-			hasEntries:
-				meta.hasEntries !== undefined ? Boolean(meta.hasEntries) : true,
-			hasEntries3d:
-				meta.hasEntries3d !== undefined
-					? Boolean(meta.hasEntries3d)
-					: entries3d.length > 0,
+			...validated,
 			exportedAt,
 			serverModifiedTime: file.modifiedTime || exportedAt,
 		};
@@ -875,19 +1279,10 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			: exportedAt;
 	const nextAppliedDeltaIds = applyRestore
 		? [...appliedDeltaIds, ...deltas.map((delta) => delta.fileId)]
-		: [...appliedDeltaIds];
-	let manifestRevision = localMeta.lastManifestRevision || 0;
-	if (manifestFile) {
-		const rawManifest = await driveRequest(
-			`${DRIVE_API_BASE}/files/${encodeURIComponent(
-				manifestFile.id,
-			)}?alt=media`,
-			token,
-		);
-		const manifest =
-			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
-		manifestRevision = Number(manifest?.revision || manifestRevision);
-	}
+: [...appliedDeltaIds];
+	const manifestRevision = remoteManifest
+		? Number(remoteManifest.revision || localMeta.lastManifestRevision || 0)
+		: Number(localMeta.lastManifestRevision || 0);
 	if (!preview) writeSyncMeta({
 		...localMeta,
 		fileId: file?.id || localMeta.fileId || null,
@@ -917,6 +1312,8 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		file,
 		exportedAt,
 		latestServerModifiedTime,
+		manifestRevision,
+		snapshotEtag: file?.etag || null,
 		parsed: parsedData,
 		deltas,
 		preview: previewSummary,
@@ -928,6 +1325,32 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		},
 		restored,
 	};
+}
+
+export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
+	try {
+		return await pullBackupFromDriveInternal(arg1, arg2);
+	} catch (error) {
+		if (!(error instanceof DriveSnapshotCorruptionError)) throw error;
+		const persisted = quarantineRemoteFile(
+			error.file,
+			error,
+			error.sha256 || null,
+			error.etag || null,
+		);
+		console.error(
+			`Google Drive snapshot quarantined [${error.code}/${error.stage}]`,
+			error,
+		);
+		return {
+			status: "quarantined",
+			code: error.code,
+			stage: error.stage,
+			message: error.message,
+			file: error.file,
+			quarantinePersisted: persisted,
+		};
+	}
 }
 
 export async function downloadLatestBackupFromDrive(tokenOrOpts, opts = {}) {

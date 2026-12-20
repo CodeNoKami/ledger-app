@@ -9,6 +9,7 @@ import {
 	Cloud,
 	CloudUpload,
 	CloudDownload,
+	Eye,
 	LogOut,
 	AlertTriangle,
 	X,
@@ -37,6 +38,7 @@ import {
 	downloadLatestBackupFromDrive,
 	uploadLatestSettingsToDrive,
 	downloadLatestSettingsFromDrive,
+	deleteRemoteFile,
 } from "../../utils/googleDriveSync";
 import {
 	getCustomers,
@@ -45,6 +47,7 @@ import {
 	restoreLedgerData,
 } from "../../db/ledgerDb";
 import ExportOptionsModal from "./ExportOptionsModal";
+import HardConfirmModal from "./HardConfirmModal";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
 import LoadingIndicator from "../LoadingIndicator";
@@ -55,6 +58,8 @@ const DRIVE_LAST_BACKUP_SYNC_KEY = "ledger_drive_last_backup_synced_at";
 const DRIVE_LAST_SETTINGS_SYNC_KEY = "ledger_drive_last_settings_synced_at";
 const LEGACY_DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
+const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
+const MAX_SETTINGS_IMPORT_BYTES = 1 * 1024 * 1024;
 const BACKUP_ACTION = {
 	signIn: "sign-in",
 	signOut: "sign-out",
@@ -64,6 +69,7 @@ const BACKUP_ACTION = {
 	importSettings: "import-settings",
 	push: "push",
 	pull: "pull",
+	viewSnapshot: "view-snapshot",
 	forcePush: "force-push",
 };
 
@@ -132,6 +138,11 @@ export default function BackupSecuritySection({
 	const [latest3dEntriesForModal, setLatest3dEntriesForModal] = useState([]);
 	const [conflictModal, setConflictModal] = useState(null);
 	const [pullPreviewModal, setPullPreviewModal] = useState(null);
+	const [pendingBackupImport, setPendingBackupImport] = useState(null);
+	const [backupImportModalKey, setBackupImportModalKey] = useState(0);
+	const [quarantineModal, setQuarantineModal] = useState(null);
+	const [driveSnapshotModal, setDriveSnapshotModal] = useState(null);
+	const pendingQuarantineRef = useRef(null);
 
 	useEffect(() => {
 		let active = true;
@@ -371,10 +382,37 @@ export default function BackupSecuritySection({
 		event.target.value = "";
 		if (!file || busyBackup) return;
 
+		if (file.size > MAX_BACKUP_IMPORT_BYTES) {
+			onToast?.("Backup file is too large (max 25 MB)");
+			return;
+		}
+
 		setBusyAction(BACKUP_ACTION.importBackup);
 		try {
 			const text = await file.text();
 			const parsed = await parseAndValidateBackupJson(text);
+			setPendingBackupImport({ parsed, fileName: file.name });
+			setBackupImportModalKey((key) => key + 1);
+		} catch (error) {
+			console.error("Backup import error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Invalid backup file");
+		} finally {
+			setBusyAction(null);
+		}
+	};
+
+	const handleCancelBackupImport = () => {
+		setPendingBackupImport(null);
+		onToast?.("Backup import cancelled");
+	};
+
+	const handleConfirmBackupImport = async () => {
+		const pending = pendingBackupImport;
+		if (!pending || busyBackup) return;
+		setBusyAction(BACKUP_ACTION.importBackup);
+		try {
+			const { parsed } = pending;
 			const restored = await restoreLedgerData({
 				customers: parsed.customers,
 				entries: parsed.entries,
@@ -384,6 +422,7 @@ export default function BackupSecuritySection({
 				hasEntries3d: parsed.hasEntries3d,
 				mode: "replace",
 			});
+			setPendingBackupImport(null);
 			onRestoreComplete?.(restored);
 			await haptic("success");
 
@@ -402,6 +441,7 @@ export default function BackupSecuritySection({
 			console.error("Backup import error:", error);
 			await haptic("error");
 			onToast?.(error?.message || "Invalid backup file");
+			throw error;
 		} finally {
 			setBusyAction(null);
 		}
@@ -439,6 +479,11 @@ export default function BackupSecuritySection({
 		const file = event.target.files?.[0];
 		event.target.value = "";
 		if (!file || busyBackup) return;
+
+		if (file.size > MAX_SETTINGS_IMPORT_BYTES) {
+			onToast?.("Settings file is too large (max 1 MB)");
+			return;
+		}
 
 		setBusyAction(BACKUP_ACTION.importSettings);
 		try {
@@ -587,6 +632,81 @@ export default function BackupSecuritySection({
 		onToast?.("Push cancelled — pull first to merge changes");
 	};
 
+	const showQuarantine = (result, token) => {
+		pendingQuarantineRef.current = {
+			token,
+			fileId: result?.file?.id || null,
+			fileName: result?.file?.name || null,
+		};
+		setQuarantineModal({
+			code: result?.code || "DRIVE_QUARANTINED",
+			stage: result?.stage || "quarantine",
+			message:
+				result?.message ||
+				"The Google Drive backup or delta was quarantined and was not applied.",
+			file: result?.file || null,
+		});
+	};
+
+	const handleCancelQuarantine = () => {
+		pendingQuarantineRef.current = null;
+		setQuarantineModal(null);
+		onToast?.("Drive pull cancelled — local data was not changed");
+	};
+
+	const handleRebaselineFromQuarantine = async () => {
+		const pending = pendingQuarantineRef.current;
+		if (!pending || busyBackup) return;
+		pendingQuarantineRef.current = null;
+		setQuarantineModal(null);
+		setBusyAction(BACKUP_ACTION.forcePush);
+		try {
+			const [latestCustomers, latestEntries, latest3dEntries] =
+				await Promise.all([
+					getCustomers({ includeDeleted: true }),
+					getEntries({ includeDeleted: true }),
+					get3dEntries({ includeDeleted: true }),
+				]);
+			const res = await executeDrivePush(
+				pending.token,
+				{
+					customers: latestCustomers,
+					entries: latestEntries,
+					entries3d: latest3dEntries,
+				},
+				true,
+			);
+			if (res?.status === "conflict") {
+				throw new Error("Drive still reports a conflict during re-baseline");
+			}
+			if (res?.status === "partial") {
+				onToast?.(
+					res.settingsError?.message ||
+						"Local backup re-baselined, but settings push failed",
+				);
+				return;
+			}
+			if (
+				pending.fileId &&
+				typeof pending.fileName === "string" &&
+				pending.fileName.startsWith("ledger_delta_v1_")
+			) {
+				const removed = await deleteRemoteFile(pending.token, pending.fileId);
+				if (!removed) {
+					console.warn("Could not delete quarantined remote file");
+				}
+			}
+			await haptic("success");
+			onToast?.("Re-baselined: local full backup pushed to Google Drive");
+		} catch (error) {
+			console.error("Drive re-baseline error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Re-baseline failed");
+		} finally {
+			setBusyAction(null);
+		}
+	};
+
 	const handlePullLatestPreview = async () => {
 		if (busyBackup) return;
 		pendingForcePushRef.current = null;
@@ -629,66 +749,137 @@ export default function BackupSecuritySection({
 		token,
 		localBackupStamp,
 		localSettingsStamp,
+		expected = {},
 	) => {
-			const backupRes = await downloadLatestBackupFromDrive(token, {
-				localExportedAt: localBackupStamp,
+		const backupRes = await downloadLatestBackupFromDrive(token, {
+			localExportedAt: localBackupStamp,
+			mode: "merge",
+			applyRestore: true,
+			expectedManifestRevision: expected.manifestRevision ?? null,
+			expectedSnapshotEtag: expected.snapshotEtag ?? null,
+		});
+
+		if (backupRes.status === "quarantined") {
+			showQuarantine(backupRes, token);
+			return { status: "quarantined" };
+		}
+
+		if (backupRes.status === "changed") {
+			onToast?.(
+				"Google Drive changed while reviewing the pull. Please review again.",
+			);
+			return { status: "changed" };
+		}
+
+		const settingsRes = await downloadLatestSettingsFromDrive(token, {
+			localExportedAt: localSettingsStamp,
+			preserveBiometric: true,
+		});
+
+		let appliedAnything = false;
+		let latestBackupStamp = localBackupStamp;
+		let latestSettingsStamp = localSettingsStamp;
+
+		if (backupRes.status === "ready" && backupRes.restored) {
+			onRestoreComplete?.(backupRes.restored);
+			appliedAnything = true;
+			if (backupRes.latestServerModifiedTime) {
+				latestBackupStamp = backupRes.latestServerModifiedTime;
+			}
+		}
+
+		if (settingsRes.status === "applied") {
+			await onRestoreComplete?.({
+				type: "settings",
+				importedKeys: settingsRes.importedKeys,
+			});
+			appliedAnything = true;
+			if (settingsRes.exportedAt) {
+				latestSettingsStamp = settingsRes.exportedAt;
+			}
+		}
+
+		if (latestBackupStamp) {
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_BACKUP_SYNC_KEY,
+				latestBackupStamp,
+			);
+			setLastBackupSyncAt(latestBackupStamp);
+		}
+		if (latestSettingsStamp) {
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_SETTINGS_SYNC_KEY,
+				latestSettingsStamp,
+			);
+			setLastSettingsSyncAt(latestSettingsStamp);
+		}
+
+		if (appliedAnything) {
+			await haptic("success");
+			onToast?.("Merged latest snapshot from Google Drive");
+		} else if (
+			backupRes.status === "stale" ||
+			settingsRes.status === "stale"
+		) {
+			onToast?.("Drive snapshot is older than local data");
+		} else {
+			onToast?.("No Google Drive snapshot found");
+		}
+
+		return { status: "applied" };
+	};
+
+	const handleViewDriveSnapshot = async () => {
+		if (busyBackup) return;
+		setBusyAction(BACKUP_ACTION.viewSnapshot);
+		try {
+			await haptic("light");
+			const token = await resolveDriveToken({ interactive: true });
+			const result = await downloadLatestBackupFromDrive(token, {
 				mode: "merge",
-				applyRestore: true,
-			});
-			const settingsRes = await downloadLatestSettingsFromDrive(token, {
-				localExportedAt: localSettingsStamp,
-				preserveBiometric: true,
+				applyRestore: false,
+				preview: true,
 			});
 
-			let appliedAnything = false;
-			let latestBackupStamp = localBackupStamp;
-			let latestSettingsStamp = localSettingsStamp;
-
-			if (backupRes.status === "ready" && backupRes.restored) {
-				onRestoreComplete?.(backupRes.restored);
-				appliedAnything = true;
-				if (backupRes.latestServerModifiedTime) {
-					latestBackupStamp = backupRes.latestServerModifiedTime;
-				}
+			if (result.status === "quarantined") {
+				showQuarantine(result, token);
+				return;
 			}
-
-			if (settingsRes.status === "applied") {
-				await onRestoreComplete?.({
-					type: "settings",
-					importedKeys: settingsRes.importedKeys,
-				});
-				appliedAnything = true;
-				if (settingsRes.exportedAt) {
-					latestSettingsStamp = settingsRes.exportedAt;
-				}
+			if (result.status === "action_required") {
+				onToast?.(result.code || "Drive snapshot requires a sync action");
+				return;
 			}
-
-			if (latestBackupStamp) {
-				saveStoredDriveSyncAt(
-					DRIVE_LAST_BACKUP_SYNC_KEY,
-					latestBackupStamp,
-				);
-				setLastBackupSyncAt(latestBackupStamp);
-			}
-			if (latestSettingsStamp) {
-				saveStoredDriveSyncAt(
-					DRIVE_LAST_SETTINGS_SYNC_KEY,
-					latestSettingsStamp,
-				);
-				setLastSettingsSyncAt(latestSettingsStamp);
-			}
-
-			if (appliedAnything) {
-				await haptic("success");
-				onToast?.("Merged latest snapshot from Google Drive");
-			} else if (
-				backupRes.status === "stale" ||
-				settingsRes.status === "stale"
-			) {
-				onToast?.("Drive snapshot is older than local data");
-			} else {
+			if (result.status === "empty") {
 				onToast?.("No Google Drive snapshot found");
+				return;
 			}
+
+			setDriveSnapshotModal({
+				status: result.status,
+				json: JSON.stringify(
+					{
+						status: result.status,
+						file: result.file,
+						exportedAt: result.exportedAt,
+						latestServerModifiedTime:
+							result.latestServerModifiedTime,
+						manifestRevision: result.manifestRevision,
+						snapshotEtag: result.snapshotEtag,
+						parsed: result.parsed,
+						deltas: result.deltas,
+						counts: result.counts,
+					},
+					null,
+					2,
+			),
+			});
+		} catch (error) {
+			console.error("Drive snapshot view error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Could not view Google Drive snapshot");
+		} finally {
+			setBusyAction(null);
+		}
 	};
 
 	const handlePullFromDrive = async () => {
@@ -710,6 +901,11 @@ export default function BackupSecuritySection({
 				preview: true,
 			});
 
+			if (preview.status === "quarantined") {
+				showQuarantine(preview, token);
+				return;
+			}
+
 			if (preview.status === "action_required") {
 				onToast?.(
 					preview.action === "REBASELINE_FULL_PUSH"
@@ -719,12 +915,17 @@ export default function BackupSecuritySection({
 				return;
 			}
 
+			const pending = {
+				token,
+				localBackupStamp,
+				localSettingsStamp,
+				manifestRevision: preview.manifestRevision ?? null,
+				snapshotEtag: preview.snapshotEtag ?? null,
+			};
+
+			pendingPullPreviewRef.current = pending;
+
 			if (preview.preview?.requiresConfirmation) {
-				pendingPullPreviewRef.current = {
-					token,
-					localBackupStamp,
-					localSettingsStamp,
-				};
 				setPullPreviewModal(preview.preview);
 				return;
 			}
@@ -733,6 +934,7 @@ export default function BackupSecuritySection({
 				token,
 				localBackupStamp,
 				localSettingsStamp,
+				pending,
 			);
 		} catch (error) {
 			console.error("Drive pull error:", error);
@@ -757,11 +959,16 @@ export default function BackupSecuritySection({
 		setBusyAction(BACKUP_ACTION.pull);
 		try {
 			await haptic("light");
-			await applyPullFromDrive(
+			const result = await applyPullFromDrive(
 				pending.token,
 				pending.localBackupStamp,
 				pending.localSettingsStamp,
+				pending,
 			);
+			if (result?.status === "changed") {
+				setBusyAction(null);
+				await handlePullFromDrive();
+			}
 		} catch (error) {
 			console.error("Drive pull confirmation error:", error);
 			await haptic("error");
@@ -889,6 +1096,48 @@ export default function BackupSecuritySection({
 							<Download size={14} />
 						)}
 						<span>Export</span>
+					</button>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-indigo)" }}
+						>
+							<Eye size={16} />
+						</span>
+						<div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="View Google Drive Snapshot"
+							>
+								View Google Drive Snapshot
+							</div>
+							<div className="ios-setting-desc">
+								Read appDataFolder backup without applying it
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn"
+						disabled={busyBackup}
+						onClick={handleViewDriveSnapshot}
+					>
+						{busyAction === BACKUP_ACTION.viewSnapshot ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Eye size={14} />
+						)}
+						<span>View</span>
 					</button>
 				</div>
 
@@ -1456,6 +1705,243 @@ export default function BackupSecuritySection({
 					</div>
 				</div>
 			)}
+
+			{quarantineModal && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="drive-quarantine-title"
+					style={{
+						position: "fixed",
+						inset: 0,
+						zIndex: 9999,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						padding: "1rem",
+						backgroundColor: "rgba(0, 0, 0, 0.62)",
+						backdropFilter: "blur(12px)",
+					}}
+				>
+					<div
+						className="ios-group"
+						style={{
+							width: "100%",
+							maxWidth: "24rem",
+							padding: "1.15rem",
+							borderRadius: "1.1rem",
+							border: "1px solid rgba(255, 255, 255, 0.14)",
+							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
+						}}
+					>
+						<div
+							style={{
+								display: "flex",
+								alignItems: "flex-start",
+								justifyContent: "space-between",
+								gap: "0.75rem",
+							}}
+						>
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "0.6rem",
+								}}
+							>
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-orange)" }}
+								>
+									<AlertTriangle size={16} />
+								</span>
+								<div>
+									<div
+										id="drive-quarantine-title"
+										className="ios-setting-title"
+									>
+										Drive Backup Quarantined
+									</div>
+									<div className="ios-setting-desc tabular">
+										{quarantineModal.code} / {quarantineModal.stage}
+									</div>
+								</div>
+							</div>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								onClick={handleCancelQuarantine}
+								aria-label="Close quarantine dialog"
+							>
+								<X size={14} />
+							</button>
+						</div>
+
+						<p
+							className="ios-setting-desc"
+							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
+						>
+							{quarantineModal.message} The file has been quarantined and
+							will not be merged. Re-baselining pushes this device's full
+							backup to Google Drive and overwrites the remote backup and
+							settings; remote changes may be lost.
+						</p>
+
+						<p
+							className="ios-setting-desc tabular"
+							style={{ marginTop: "0.5rem", opacity: 0.85 }}
+						>
+							Quarantined file: {quarantineModal.file?.name || "unknown"}
+						</p>
+
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "flex-end",
+								gap: "0.6rem",
+								marginTop: "1.1rem",
+							}}
+						>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handleCancelQuarantine}
+							>
+								Cancel
+							</button>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								style={{
+									backgroundColor: "#b91c1c",
+									color: "#fff",
+								}}
+								disabled={busyBackup}
+								onClick={handleRebaselineFromQuarantine}
+							>
+								{busyAction === BACKUP_ACTION.forcePush ? (
+									<LoadingIndicator label="Working" />
+								) : (
+									<CloudUpload size={14} />
+								)}
+								<span>Re-baseline full push</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{driveSnapshotModal && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="drive-snapshot-title"
+					style={{
+						position: "fixed",
+						inset: 0,
+						zIndex: 9999,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						padding: "1rem",
+						backgroundColor: "rgba(0, 0, 0, 0.62)",
+						backdropFilter: "blur(12px)",
+					}}
+				>
+					<div
+						className="ios-group"
+						style={{
+							width: "100%",
+							maxWidth: "48rem",
+							padding: "1.15rem",
+							borderRadius: "1.1rem",
+							border: "1px solid rgba(255, 255, 255, 0.14)",
+							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
+						}}
+					>
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "space-between",
+								gap: "0.75rem",
+							}}
+						>
+							<div>
+								<div
+									id="drive-snapshot-title"
+									className="ios-setting-title"
+								>
+									Google Drive Snapshot
+								</div>
+								<div className="ios-setting-desc tabular">
+									Status: {driveSnapshotModal.status}
+								</div>
+							</div>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								onClick={() => setDriveSnapshotModal(null)}
+								aria-label="Close snapshot dialog"
+							>
+								<X size={14} />
+							</button>
+						</div>
+
+						<textarea
+							readOnly
+							value={driveSnapshotModal.json}
+							aria-label="Google Drive snapshot JSON"
+							style={{
+								width: "100%",
+								height: "65vh",
+								marginTop: "0.85rem",
+								padding: "0.75rem",
+								borderRadius: "0.75rem",
+								border: "1px solid rgba(255, 255, 255, 0.14)",
+								background: "rgba(0, 0, 0, 0.28)",
+								color: "inherit",
+								fontFamily: "monospace",
+								fontSize: "0.75rem",
+								lineHeight: 1.4,
+								resize: "vertical",
+							}}
+						/>
+
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "flex-end",
+								marginTop: "0.85rem",
+							}}
+						>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								onClick={() => setDriveSnapshotModal(null)}
+							>
+								Close
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			<HardConfirmModal
+				open={Boolean(pendingBackupImport)}
+				modalKey={backupImportModalKey}
+				title="Import JSON Backup?"
+				description={
+					pendingBackupImport
+						? `This replaces current local data with ${pendingBackupImport.fileName} (${pendingBackupImport.parsed.customers.length} customers, ${pendingBackupImport.parsed.entries.length} 2D entries, ${pendingBackupImport.parsed.entries3d.length} 3D entries). Export or sync a backup first if you need to keep local data.`
+						: "This replaces current local data with the selected backup."
+				}
+				confirmWord="RESTORE"
+				confirmLabel="Restore Backup"
+				onClose={handleCancelBackupImport}
+				onConfirm={handleConfirmBackupImport}
+			/>
 
 			<ExportOptionsModal
 				open={exportModalOpen}
