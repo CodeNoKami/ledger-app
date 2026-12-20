@@ -245,7 +245,10 @@ export async function validateSettingsPayload(rawData) {
     return source;
 }
 
-export async function importSettingsFromObject(rawData) {
+export async function importSettingsFromObject(
+  rawData,
+  { preserveBiometric = true } = {},
+) {
   if (!rawData || typeof rawData !== "object" || Array.isArray(rawData)) {
     throw new Error("Invalid settings JSON structure");
   }
@@ -265,13 +268,13 @@ export async function importSettingsFromObject(rawData) {
     importedKeys.push(HAPTIC_STORAGE_KEY);
   }
 
-  if (BIOMETRIC_STORAGE_KEY in source) {
+  if (!preserveBiometric && BIOMETRIC_STORAGE_KEY in source) {
     const enabled = normalizeBoolean(source[BIOMETRIC_STORAGE_KEY], false);
     localStorage.setItem(BIOMETRIC_STORAGE_KEY, String(enabled));
     importedKeys.push(BIOMETRIC_STORAGE_KEY);
   }
 
-  if (BIOMETRIC_GRACE_STORAGE_KEY in source) {
+  if (!preserveBiometric && BIOMETRIC_GRACE_STORAGE_KEY in source) {
     const graceMs = normalizeGraceMs(source[BIOMETRIC_GRACE_STORAGE_KEY]);
     localStorage.setItem(BIOMETRIC_GRACE_STORAGE_KEY, String(graceMs));
     importedKeys.push(BIOMETRIC_GRACE_STORAGE_KEY);
@@ -302,7 +305,7 @@ export async function importSettingsFromObject(rawData) {
   return { importedKeys };
 }
 
-export async function importSettingsFromFile(file) {
+export async function importSettingsFromFile(file, options = {}) {
   if (!file) throw new Error("No file selected");
   const text = await file.text();
   let parsed;
@@ -311,5 +314,5 @@ export async function importSettingsFromFile(file) {
   } catch {
     throw new Error("Invalid JSON file");
   }
-  return importSettingsFromObject(parsed);
+  return importSettingsFromObject(parsed, options);
 }

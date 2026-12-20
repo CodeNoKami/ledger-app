@@ -49,8 +49,11 @@ import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
 import LoadingIndicator from "../LoadingIndicator";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
+import { getStoredGoogleAccount } from "../../utils/googleAuthDrive";
 
-const DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
+const DRIVE_LAST_BACKUP_SYNC_KEY = "ledger_drive_last_backup_synced_at";
+const DRIVE_LAST_SETTINGS_SYNC_KEY = "ledger_drive_last_settings_synced_at";
+const LEGACY_DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
 const BACKUP_ACTION = {
 	signIn: "sign-in",
@@ -64,60 +67,28 @@ const BACKUP_ACTION = {
 	forcePush: "force-push",
 };
 
-function getStoredDriveSyncAt() {
+function getStoredDriveSyncAt(key) {
 	try {
-		return localStorage.getItem(DRIVE_LAST_SYNC_KEY) || null;
+		return (
+			localStorage.getItem(key) ||
+			(key === DRIVE_LAST_BACKUP_SYNC_KEY
+				? localStorage.getItem(LEGACY_DRIVE_LAST_SYNC_KEY)
+				: null) ||
+			null
+		);
 	} catch {
 		return null;
 	}
 }
 
-function saveStoredDriveSyncAt(iso) {
+function saveStoredDriveSyncAt(key, iso) {
 	try {
 		if (iso) {
-			localStorage.setItem(DRIVE_LAST_SYNC_KEY, iso);
+			localStorage.setItem(key, iso);
 		}
 	} catch {
 		// ignore storage errors
 	}
-}
-
-async function readStoredDriveAccount() {
-	try {
-		const { value } = await Preferences.get({ key: DRIVE_TOKEN_KEY });
-		if (value) {
-			const parsed = JSON.parse(value);
-			if (parsed?.accessToken) {
-				return {
-					connected: true,
-					email: parsed.email || null,
-					displayName: parsed.displayName || null,
-					imageUrl: parsed.imageUrl || null,
-				};
-			}
-		}
-	} catch {
-		// fallback to localStorage
-	}
-
-	try {
-		const raw = localStorage.getItem(DRIVE_TOKEN_KEY);
-		if (raw) {
-			const parsed = JSON.parse(raw);
-			if (parsed?.accessToken) {
-				return {
-					connected: true,
-					email: parsed.email || null,
-					displayName: parsed.displayName || null,
-					imageUrl: parsed.imageUrl || null,
-				};
-			}
-		}
-	} catch {
-		// ignore storage errors
-	}
-
-	return { connected: false, email: null };
 }
 
 export default function BackupSecuritySection({
@@ -135,6 +106,7 @@ export default function BackupSecuritySection({
 	const fileInputRef = useRef(null);
 	const settingsFileInputRef = useRef(null);
 	const pendingForcePushRef = useRef(null);
+	const pendingPullPreviewRef = useRef(null);
 
 	const [biometricEnabled, setBiometricEnabled] = useState(() =>
 		getBiometricSetting(),
@@ -142,8 +114,11 @@ export default function BackupSecuritySection({
 	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
 	const [busyAction, setBusyAction] = useState(null);
 	const busyBackup = busyAction !== null;
-	const [lastDriveSyncAt, setLastDriveSyncAt] = useState(() =>
-		getStoredDriveSyncAt(),
+	const [lastBackupSyncAt, setLastBackupSyncAt] = useState(() =>
+		getStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY),
+	);
+	const [lastSettingsSyncAt, setLastSettingsSyncAt] = useState(() =>
+		getStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY),
 	);
 	const [driveAccount, setDriveAccount] = useState(() => ({
 		connected: Boolean(driveAccessToken),
@@ -156,18 +131,19 @@ export default function BackupSecuritySection({
 	const [latestEntriesForModal, setLatestEntriesForModal] = useState([]);
 	const [latest3dEntriesForModal, setLatest3dEntriesForModal] = useState([]);
 	const [conflictModal, setConflictModal] = useState(null);
+	const [pullPreviewModal, setPullPreviewModal] = useState(null);
 
 	useEffect(() => {
 		let active = true;
 		(async () => {
-			const stored = await readStoredDriveAccount();
+			const stored = await getStoredGoogleAccount();
 			if (!active) return;
-			if (driveAccessToken || stored.connected) {
+			if (driveAccessToken || stored?.isValid) {
 				setDriveAccount({
 					connected: true,
-					email: driveEmail || stored.email || null,
-					displayName: stored.displayName || null,
-					imageUrl: stored.imageUrl || null,
+					email: driveEmail || stored?.email || null,
+					displayName: stored?.displayName || null,
+					imageUrl: stored?.imageUrl || null,
 				});
 			} else if (driveEmail) {
 				setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
@@ -487,41 +463,48 @@ export default function BackupSecuritySection({
 		dataPayload,
 		forceOverwrite = false,
 	) => {
-		const [backupResult, settingsResult] = await Promise.allSettled([
-			uploadLatestBackupToDrive(token, {
-				...dataPayload,
-				forceOverwrite,
-			}),
-			uploadLatestSettingsToDrive(token),
-		]);
-
-		if (backupResult.status === "rejected") {
-			throw backupResult.reason;
-		}
-
-		const backupRes = backupResult.value;
+		const backupRes = await uploadLatestBackupToDrive(token, {
+			...dataPayload,
+			forceOverwrite,
+		});
 		if (backupRes?.status === "conflict") {
 			return backupRes;
 		}
 
-		const settingsRes =
-			settingsResult.status === "fulfilled" ? settingsResult.value : null;
-		if (settingsResult.status === "rejected") {
-			throw settingsResult.reason;
+		let settingsRes;
+		try {
+			settingsRes = await uploadLatestSettingsToDrive(token);
+		} catch (error) {
+			return {
+				status: "partial",
+				backupResult: backupRes,
+				settingsError: error,
+			};
 		}
 
-		const syncedAt =
+		const backupSyncedAt =
 			backupRes?.payload?.exportedAt ||
 			backupRes?.exportedAt ||
-			settingsRes?.payload?.exportedAt ||
-			new Date().toISOString();
+			null;
+		const settingsSyncedAt =
+			settingsRes?.payload?.exportedAt || null;
 
-		saveStoredDriveSyncAt(syncedAt);
-		setLastDriveSyncAt(syncedAt);
+		if (backupSyncedAt) {
+			saveStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, backupSyncedAt);
+			setLastBackupSyncAt(backupSyncedAt);
+		}
+		if (settingsSyncedAt) {
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_SETTINGS_SYNC_KEY,
+				settingsSyncedAt,
+			);
+			setLastSettingsSyncAt(settingsSyncedAt);
+		}
 
 		return {
 			status: "pushed",
-			syncedAt,
+			backupSyncedAt,
+			settingsSyncedAt,
 		};
 	};
 
@@ -561,6 +544,25 @@ export default function BackupSecuritySection({
 				});
 				return;
 			}
+			if (res?.status === "partial") {
+				const backupSyncedAt =
+					res.backupResult?.payload?.exportedAt ||
+					res.backupResult?.exportedAt ||
+					null;
+				if (backupSyncedAt) {
+					saveStoredDriveSyncAt(
+						DRIVE_LAST_BACKUP_SYNC_KEY,
+						backupSyncedAt,
+					);
+					setLastBackupSyncAt(backupSyncedAt);
+				}
+				await haptic("error");
+				onToast?.(
+					res.settingsError?.message ||
+						"Backup uploaded, but settings push failed",
+				);
+				return;
+			}
 
 			await haptic("success");
 			onToast?.("Uploaded backup & settings to Google Drive");
@@ -591,6 +593,14 @@ export default function BackupSecuritySection({
 			if (res?.status === "conflict") {
 				throw new Error("Force push was blocked by a Drive conflict");
 			}
+			if (res?.status === "partial") {
+				await haptic("error");
+				onToast?.(
+					res.settingsError?.message ||
+						"Backup force pushed, but settings push failed",
+				);
+				return;
+			}
 			await haptic("success");
 			onToast?.("Force pushed backup & settings to Google Drive");
 		} catch (error) {
@@ -602,32 +612,30 @@ export default function BackupSecuritySection({
 		}
 	};
 
-	const handlePullFromDrive = async () => {
-		if (busyBackup) return;
-		setBusyAction(BACKUP_ACTION.pull);
-		try {
-			await haptic("light");
-			const token = await resolveDriveToken({ interactive: true });
-			const localStamp = getStoredDriveSyncAt();
-
+	const applyPullFromDrive = async (
+		token,
+		localBackupStamp,
+		localSettingsStamp,
+	) => {
 			const backupRes = await downloadLatestBackupFromDrive(token, {
-				localExportedAt: localStamp,
+				localExportedAt: localBackupStamp,
 				mode: "merge",
 				applyRestore: true,
 			});
 			const settingsRes = await downloadLatestSettingsFromDrive(token, {
-				localExportedAt: localStamp,
+				localExportedAt: localSettingsStamp,
 				preserveBiometric: true,
 			});
 
 			let appliedAnything = false;
-			let latestStamp = localStamp;
+			let latestBackupStamp = localBackupStamp;
+			let latestSettingsStamp = localSettingsStamp;
 
 			if (backupRes.status === "ready" && backupRes.restored) {
 				onRestoreComplete?.(backupRes.restored);
 				appliedAnything = true;
 				if (backupRes.latestServerModifiedTime) {
-					latestStamp = backupRes.latestServerModifiedTime;
+					latestBackupStamp = backupRes.latestServerModifiedTime;
 				}
 			}
 
@@ -638,13 +646,23 @@ export default function BackupSecuritySection({
 				});
 				appliedAnything = true;
 				if (settingsRes.exportedAt) {
-					latestStamp = settingsRes.exportedAt;
+					latestSettingsStamp = settingsRes.exportedAt;
 				}
 			}
 
-			if (latestStamp) {
-				saveStoredDriveSyncAt(latestStamp);
-				setLastDriveSyncAt(latestStamp);
+			if (latestBackupStamp) {
+				saveStoredDriveSyncAt(
+					DRIVE_LAST_BACKUP_SYNC_KEY,
+					latestBackupStamp,
+				);
+				setLastBackupSyncAt(latestBackupStamp);
+			}
+			if (latestSettingsStamp) {
+				saveStoredDriveSyncAt(
+					DRIVE_LAST_SETTINGS_SYNC_KEY,
+					latestSettingsStamp,
+				);
+				setLastSettingsSyncAt(latestSettingsStamp);
 			}
 
 			if (appliedAnything) {
@@ -658,8 +676,72 @@ export default function BackupSecuritySection({
 			} else {
 				onToast?.("No Google Drive snapshot found");
 			}
+	};
+
+	const handlePullFromDrive = async () => {
+		if (busyBackup) return;
+		setBusyAction(BACKUP_ACTION.pull);
+		try {
+			await haptic("light");
+			const token = await resolveDriveToken({ interactive: true });
+			const localBackupStamp = getStoredDriveSyncAt(
+				DRIVE_LAST_BACKUP_SYNC_KEY,
+			);
+			const localSettingsStamp = getStoredDriveSyncAt(
+				DRIVE_LAST_SETTINGS_SYNC_KEY,
+			);
+			const preview = await downloadLatestBackupFromDrive(token, {
+				localExportedAt: localBackupStamp,
+				mode: "merge",
+				applyRestore: false,
+				preview: true,
+			});
+
+			if (preview.preview?.requiresConfirmation) {
+				pendingPullPreviewRef.current = {
+					token,
+					localBackupStamp,
+					localSettingsStamp,
+				};
+				setPullPreviewModal(preview.preview);
+				return;
+			}
+
+			await applyPullFromDrive(
+				token,
+				localBackupStamp,
+				localSettingsStamp,
+			);
 		} catch (error) {
 			console.error("Drive pull error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Google Drive sync failed");
+		} finally {
+			setBusyAction(null);
+		}
+	};
+
+	const handleCancelPullPreview = () => {
+		pendingPullPreviewRef.current = null;
+		setPullPreviewModal(null);
+		onToast?.("Drive pull cancelled");
+	};
+
+	const handleConfirmPullPreview = async () => {
+		const pending = pendingPullPreviewRef.current;
+		if (!pending || busyBackup) return;
+		pendingPullPreviewRef.current = null;
+		setPullPreviewModal(null);
+		setBusyAction(BACKUP_ACTION.pull);
+		try {
+			await haptic("light");
+			await applyPullFromDrive(
+				pending.token,
+				pending.localBackupStamp,
+				pending.localSettingsStamp,
+			);
+		} catch (error) {
+			console.error("Drive pull confirmation error:", error);
 			await haptic("error");
 			onToast?.(error?.message || "Google Drive sync failed");
 		} finally {
@@ -1040,10 +1122,20 @@ export default function BackupSecuritySection({
 								Push to Google Drive
 							</div>
 							<div className="ios-setting-desc tabular">
-								{lastDriveSyncAt
-									? `Last synced: ${new Date(
-											lastDriveSyncAt,
-									  ).toLocaleString()}`
+								{lastBackupSyncAt || lastSettingsSyncAt
+									? `Backup: ${
+											lastBackupSyncAt
+												? new Date(
+														lastBackupSyncAt,
+												  ).toLocaleString()
+												: "not synced"
+										} · Settings: ${
+											lastSettingsSyncAt
+												? new Date(
+														lastSettingsSyncAt,
+												  ).toLocaleString()
+												: "not synced"
+										}`
 									: "Upload latest backup & settings to appDataFolder"}
 							</div>
 						</div>
@@ -1105,6 +1197,105 @@ export default function BackupSecuritySection({
 					</button>
 				</div>
 			</div>
+
+			{pullPreviewModal && (
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="drive-pull-preview-title"
+					style={{
+						position: "fixed",
+						inset: 0,
+						zIndex: 9999,
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						padding: "1rem",
+						backgroundColor: "rgba(0, 0, 0, 0.62)",
+						backdropFilter: "blur(12px)",
+					}}
+				>
+					<div
+						className="ios-group"
+						style={{
+							width: "100%",
+							maxWidth: "24rem",
+							padding: "1.15rem",
+							borderRadius: "1.1rem",
+							border: "1px solid rgba(255, 255, 255, 0.14)",
+							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
+						}}
+					>
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								gap: "0.6rem",
+							}}
+						>
+							<span
+								className="ios-icon"
+								style={{ backgroundColor: "var(--ios-orange)" }}
+							>
+								<AlertTriangle size={16} />
+							</span>
+							<div>
+								<div
+									id="drive-pull-preview-title"
+									className="ios-setting-title"
+								>
+									Review Drive Changes
+								</div>
+								<div className="ios-setting-desc">
+									Destructive or divergent records were detected
+								</div>
+							</div>
+						</div>
+
+						<p
+							className="ios-setting-desc"
+							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
+						>
+							Review before merging. This pull includes{" "}
+							{pullPreviewModal.destructive} deletion
+							{pullPreviewModal.destructive === 1 ? "" : "s"} and{" "}
+							{pullPreviewModal.divergent} divergent record
+							{pullPreviewModal.divergent === 1 ? "" : "s"}.
+						</p>
+
+						<div
+							style={{
+								display: "flex",
+								justifyContent: "flex-end",
+								gap: "0.6rem",
+								marginTop: "1.1rem",
+							}}
+						>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handleCancelPullPreview}
+							>
+								Cancel
+							</button>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								style={{
+									backgroundColor: "var(--ios-orange)",
+									color: "#fff",
+								}}
+								disabled={busyBackup}
+								onClick={handleConfirmPullPreview}
+							>
+								<CloudDownload size={14} />
+								<span>Merge Changes</span>
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
 
 			{conflictModal && (
 				<div

@@ -141,6 +141,43 @@ function writeWeb(key, val) {
 	}
 }
 
+function writeWebTransaction(stagedValues) {
+	const entries = Object.entries(stagedValues);
+	const previous = new Map(
+		entries.map(([key]) => [key, localStorage.getItem(key)]),
+	);
+	const tempKeys = new Map(
+		entries.map(([key]) => [
+			key,
+			`${key}__restore_stage_${Date.now()}_${Math.random()
+				.toString(36)
+				.slice(2)}`,
+		]),
+	);
+
+	try {
+		for (const [key, value] of entries) {
+			localStorage.setItem(tempKeys.get(key), JSON.stringify(value));
+		}
+		for (const [key] of entries) {
+			localStorage.setItem(key, localStorage.getItem(tempKeys.get(key)));
+		}
+	} catch (error) {
+		for (const [key, value] of previous) {
+			if (value === null) {
+				localStorage.removeItem(key);
+			} else {
+				localStorage.setItem(key, value);
+			}
+		}
+		throw new Error("Could not commit staged restore", { cause: error });
+	} finally {
+		for (const tempKey of tempKeys.values()) {
+			localStorage.removeItem(tempKey);
+		}
+	}
+}
+
 async function addMissingColumns(db, tableName, columns) {
 	const info = await db.query(`PRAGMA table_info(${tableName})`);
 	const existingCols = new Set((info.values || []).map((c) => c.name));
@@ -198,6 +235,14 @@ async function ensureColumnsAndIndexes(db) {
 	`);
 }
 
+async function ensureSchemaVersion(db) {
+	const result = await db.query("PRAGMA user_version");
+	const currentVersion = Number(result.values?.[0]?.user_version || 0);
+	if (currentVersion < DB_VERSION) {
+		await db.execute(`PRAGMA user_version = ${DB_VERSION}`);
+	}
+}
+
 function normalizeCustomer(customer = {}) {
 	const ts = nowISO();
 	return {
@@ -214,6 +259,25 @@ function normalizeCustomer(customer = {}) {
 		deletedAt: customer.deletedAt ?? customer.deleted_at ?? null,
 		syncVersion: customer.syncVersion ?? customer.sync_version ?? null,
 	};
+}
+
+function toNumericSyncVersion(value) {
+	if (typeof value === "string" && !value.trim()) return null;
+	const parsed = Number(value);
+	return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function nextSyncVersion(existingVersion) {
+	const existing = toNumericSyncVersion(existingVersion);
+	const now = Date.now();
+	return existing === null ? now : Math.max(now, existing + 1);
+}
+
+function resolveIncomingSyncVersion(incomingVersion, rawVersion) {
+	return (
+		toNumericSyncVersion(incomingVersion) ??
+		toNumericSyncVersion(rawVersion)
+	);
 }
 
 function normalizeEntry(entry = {}) {
@@ -465,6 +529,7 @@ export async function initLedgerDB() {
 
 	await dbConn.execute(schema);
 	await ensureColumnsAndIndexes(dbConn);
+	await ensureSchemaVersion(dbConn);
 
 	const countRes = await dbConn.query("SELECT COUNT(*) as cnt FROM customers");
 	const count = countRes.values?.[0]?.cnt || 0;
@@ -516,6 +581,7 @@ export async function upsertCustomer(customer) {
 	const item = normalizeCustomer({
 		...customer,
 		updatedAt: nowISO(),
+		syncVersion: nextSyncVersion(customer.syncVersion),
 	});
 
 	if (!isNativeSQLiteAvailable()) {
@@ -551,7 +617,14 @@ export async function deleteCustomerById(id, { hard = false } = {}) {
 		writeWeb(
 			WEB_KEYS.CUSTOMERS,
 			list.map((c) =>
-				c.id === id ? { ...c, deletedAt: ts, updatedAt: ts } : c,
+				c.id === id
+					? {
+							...c,
+							deletedAt: ts,
+							updatedAt: ts,
+							syncVersion: nextSyncVersion(c.syncVersion),
+						}
+					: c,
 			),
 		);
 		return;
@@ -563,18 +636,31 @@ export async function deleteCustomerById(id, { hard = false } = {}) {
 	}
 	const ts = nowISO();
 	await db.run(
-		"UPDATE customers SET deleted_at = ?, updated_at = ? WHERE id = ?",
-		[ts, ts, id],
+		"UPDATE customers SET deleted_at = ?, updated_at = ?, sync_version = ? WHERE id = ?",
+		[ts, ts, nextSyncVersion(), id],
 	);
 }
 
 export async function deleteAllCustomers() {
+	const ts = nowISO();
 	if (!isNativeSQLiteAvailable()) {
-		writeWeb(WEB_KEYS.CUSTOMERS, []);
+		const list = readWeb(WEB_KEYS.CUSTOMERS, []).map(normalizeCustomer);
+		writeWeb(
+			WEB_KEYS.CUSTOMERS,
+			list.map((customer) => ({
+				...customer,
+				deletedAt: customer.deletedAt || ts,
+				updatedAt: ts,
+				syncVersion: nextSyncVersion(customer.syncVersion),
+			})),
+		);
 		return;
 	}
 	const db = await initLedgerDB();
-	await db.execute("DELETE FROM customers;");
+	await db.run(
+		"UPDATE customers SET deleted_at = COALESCE(deleted_at, ?), updated_at = ?, sync_version = ?",
+		[ts, ts, nextSyncVersion()],
+	);
 }
 
 // --- 2D ENTRIES ---
@@ -617,6 +703,7 @@ export async function upsertEntry(entry) {
 	const item = normalizeEntry({
 		...entry,
 		updatedAt: nowISO(),
+		syncVersion: nextSyncVersion(entry.syncVersion),
 	});
 
 	if (!isNativeSQLiteAvailable()) {
@@ -655,7 +742,14 @@ export async function deleteEntryById(id, { hard = false } = {}) {
 		writeWeb(
 			WEB_KEYS.ENTRIES,
 			list.map((e) =>
-				e.id === id ? { ...e, deletedAt: ts, updatedAt: ts } : e,
+				e.id === id
+					? {
+							...e,
+							deletedAt: ts,
+							updatedAt: ts,
+							syncVersion: nextSyncVersion(e.syncVersion),
+						}
+					: e,
 			),
 		);
 		return;
@@ -667,18 +761,31 @@ export async function deleteEntryById(id, { hard = false } = {}) {
 	}
 	const ts = nowISO();
 	await db.run(
-		"UPDATE entries SET deleted_at = ?, updated_at = ? WHERE id = ?",
-		[ts, ts, id],
+		"UPDATE entries SET deleted_at = ?, updated_at = ?, sync_version = ? WHERE id = ?",
+		[ts, ts, nextSyncVersion(), id],
 	);
 }
 
 export async function deleteAllEntries() {
+	const ts = nowISO();
 	if (!isNativeSQLiteAvailable()) {
-		writeWeb(WEB_KEYS.ENTRIES, []);
+		const list = readWeb(WEB_KEYS.ENTRIES, []).map(normalizeEntry);
+		writeWeb(
+			WEB_KEYS.ENTRIES,
+			list.map((entry) => ({
+				...entry,
+				deletedAt: entry.deletedAt || ts,
+				updatedAt: ts,
+				syncVersion: nextSyncVersion(entry.syncVersion),
+			})),
+		);
 		return;
 	}
 	const db = await initLedgerDB();
-	await db.execute("DELETE FROM entries;");
+	await db.run(
+		"UPDATE entries SET deleted_at = COALESCE(deleted_at, ?), updated_at = ?, sync_version = ?",
+		[ts, ts, nextSyncVersion()],
+	);
 }
 
 // --- 3D ENTRIES (STANDALONE) ---
@@ -720,6 +827,7 @@ export async function upsert3dEntry(entry) {
 	const item = normalize3dEntry({
 		...entry,
 		updatedAt: nowISO(),
+		syncVersion: nextSyncVersion(entry.syncVersion),
 	});
 
 	if (!isNativeSQLiteAvailable()) {
@@ -757,7 +865,14 @@ export async function delete3dEntryById(id, { hard = false } = {}) {
 		writeWeb(
 			WEB_KEYS.ENTRIES_3D,
 			list.map((e) =>
-				e.id === id ? { ...e, deletedAt: ts, updatedAt: ts } : e,
+				e.id === id
+					? {
+							...e,
+							deletedAt: ts,
+							updatedAt: ts,
+							syncVersion: nextSyncVersion(e.syncVersion),
+						}
+					: e,
 			),
 		);
 		return;
@@ -769,18 +884,31 @@ export async function delete3dEntryById(id, { hard = false } = {}) {
 	}
 	const ts = nowISO();
 	await db.run(
-		"UPDATE entries_3d SET deleted_at = ?, updated_at = ? WHERE id = ?",
-		[ts, ts, id],
+		"UPDATE entries_3d SET deleted_at = ?, updated_at = ?, sync_version = ? WHERE id = ?",
+		[ts, ts, nextSyncVersion(), id],
 	);
 }
 
 export async function deleteAll3dEntries() {
+	const ts = nowISO();
 	if (!isNativeSQLiteAvailable()) {
-		writeWeb(WEB_KEYS.ENTRIES_3D, []);
+		const list = readWeb(WEB_KEYS.ENTRIES_3D, []).map(normalize3dEntry);
+		writeWeb(
+			WEB_KEYS.ENTRIES_3D,
+			list.map((entry) => ({
+				...entry,
+				deletedAt: entry.deletedAt || ts,
+				updatedAt: ts,
+				syncVersion: nextSyncVersion(entry.syncVersion),
+			})),
+		);
 		return;
 	}
 	const db = await initLedgerDB();
-	await db.execute("DELETE FROM entries_3d;");
+	await db.run(
+		"UPDATE entries_3d SET deleted_at = COALESCE(deleted_at, ?), updated_at = ?, sync_version = ?",
+		[ts, ts, nextSyncVersion()],
+	);
 }
 
 function mergeByUpdatedAt(
@@ -792,21 +920,27 @@ function mergeByUpdatedAt(
 	const map = new Map(existingList.map((item) => [item.id, item]));
 	for (const raw of incomingList) {
 		const next = normalizeFn(raw);
-		if (incomingSyncVersion) {
-			next.syncVersion = incomingSyncVersion;
+		const incomingSync = resolveIncomingSyncVersion(
+			incomingSyncVersion,
+			raw.syncVersion ?? raw.sync_version,
+		);
+		if (incomingSync !== null) {
+			next.syncVersion = incomingSync;
 		}
 		const prev = map.get(next.id);
 		if (!prev) {
 			map.set(next.id, next);
 			continue;
 		}
-		const prevSyncTime = Date.parse(prev.syncVersion || 0) || 0;
-		const nextSyncTime = Date.parse(next.syncVersion || 0) || 0;
+		const prevSync = toNumericSyncVersion(prev.syncVersion);
+		const nextSync = toNumericSyncVersion(next.syncVersion);
 		const prevTime = Date.parse(prev.updatedAt || 0) || 0;
 		const nextTime = Date.parse(next.updatedAt || 0) || 0;
 		const nextWins =
-			nextSyncTime > prevSyncTime ||
-			(nextSyncTime === prevSyncTime && nextTime >= prevTime);
+			prevSync !== null && nextSync !== null
+				? nextSync > prevSync ||
+					(nextSync === prevSync && nextTime >= prevTime)
+				: nextTime >= prevTime;
 		if (nextWins) {
 			map.set(next.id, next);
 		}
@@ -853,68 +987,65 @@ export async function restoreLedgerData({
 	const shouldApply3d = Boolean(hasEntries3d || entries3d.length > 0);
 
 	if (!isNativeSQLiteAvailable()) {
+		const stagedValues = {};
 		if (shouldApplyCustomers) {
 			if (mode === "replace") {
-				writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
+				stagedValues[WEB_KEYS.CUSTOMERS] = safeCustomers;
 			} else if (force) {
-				writeWeb(WEB_KEYS.CUSTOMERS, safeCustomers);
+				stagedValues[WEB_KEYS.CUSTOMERS] = safeCustomers;
 			} else {
 				const existingCust = readWeb(WEB_KEYS.CUSTOMERS, []).map(
 					normalizeCustomer,
 				);
-				writeWeb(
-					WEB_KEYS.CUSTOMERS,
+				stagedValues[WEB_KEYS.CUSTOMERS] =
 					mergeByUpdatedAt(
 						existingCust,
 						safeCustomers,
 						normalizeCustomer,
 						incomingSyncVersion,
-					),
-				);
+					);
 			}
 		}
 
 		if (shouldApplyEntries) {
 			if (mode === "replace") {
-				writeWeb(WEB_KEYS.ENTRIES, safeEntries);
+				stagedValues[WEB_KEYS.ENTRIES] = safeEntries;
 			} else if (force) {
-				writeWeb(WEB_KEYS.ENTRIES, safeEntries);
+				stagedValues[WEB_KEYS.ENTRIES] = safeEntries;
 			} else {
 				const existingEntries = readWeb(WEB_KEYS.ENTRIES, []).map(
 					normalizeEntry,
 				);
-				writeWeb(
-					WEB_KEYS.ENTRIES,
+				stagedValues[WEB_KEYS.ENTRIES] =
 					mergeByUpdatedAt(
 						existingEntries,
 						safeEntries,
 						normalizeEntry,
 						incomingSyncVersion,
-					),
-				);
+					);
 			}
 		}
 
 		if (shouldApply3d) {
 			if (mode === "replace") {
-				writeWeb(WEB_KEYS.ENTRIES_3D, safeEntries3d);
+				stagedValues[WEB_KEYS.ENTRIES_3D] = safeEntries3d;
 			} else if (force) {
-				writeWeb(WEB_KEYS.ENTRIES_3D, safeEntries3d);
+				stagedValues[WEB_KEYS.ENTRIES_3D] = safeEntries3d;
 			} else {
 				const existing3d = readWeb(WEB_KEYS.ENTRIES_3D, []).map(
 					normalize3dEntry,
 				);
-				writeWeb(
-					WEB_KEYS.ENTRIES_3D,
+				stagedValues[WEB_KEYS.ENTRIES_3D] =
 					mergeByUpdatedAt(
 						existing3d,
 						safeEntries3d,
 						normalize3dEntry,
 						incomingSyncVersion,
-					),
-				);
+					);
 			}
 		}
+
+		writeWebTransaction(stagedValues);
 
 		return {
 			customers: await getCustomers(),

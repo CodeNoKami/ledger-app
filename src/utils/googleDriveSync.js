@@ -27,7 +27,18 @@ const BACKUP_FILE_NAME = "ledger_backup_v1.json";
 const SETTINGS_FILE_NAME = "ledger_settings_v1.json";
 const MANIFEST_FILE_NAME = "ledger_sync_manifest_v1.json";
 const DELTA_FILE_PREFIX = "ledger_delta_v1_";
+const DELTA_RETENTION_COUNT = 100;
+const DELTA_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const SYNC_META_KEY = "ledger_drive_sync_meta_v1";
+
+export class DrivePreconditionConflictError extends Error {
+	constructor(message = "Google Drive file changed during upload") {
+		super(message);
+		this.name = "DrivePreconditionConflictError";
+		this.code = "DRIVE_PRECONDITION_CONFLICT";
+		this.status = 412;
+	}
+}
 
 function readSyncMeta() {
 	try {
@@ -94,6 +105,74 @@ function sameVersion(left, right) {
 	);
 }
 
+async function buildPullPreviewSummary(parsedData, deltas) {
+	const [localCustomers, localEntries, localEntries3d] = await Promise.all([
+		getCustomers({ includeDeleted: true }),
+		getEntries({ includeDeleted: true }),
+		get3dEntries({ includeDeleted: true }),
+	]);
+	const localData = {
+		customers: localCustomers,
+		entries: localEntries,
+		entries3d: localEntries3d,
+	};
+	const remoteData = {
+		customers: parsedData?.customers || [],
+		entries: parsedData?.entries || [],
+		entries3d: parsedData?.entries3d || [],
+	};
+
+	for (const delta of deltas) {
+		for (const type of ["customers", "entries", "entries3d"]) {
+			const incoming = Array.isArray(delta[type]) ? delta[type] : [];
+			const remoteById = new Map(
+				remoteData[type].map((item) => [item.id, item]),
+			);
+			for (const item of incoming) remoteById.set(item.id, item);
+			remoteData[type] = Array.from(remoteById.values());
+		}
+	}
+
+	const summary = {
+		destructive: 0,
+		divergent: 0,
+		remoteDeleted: 0,
+		remoteChanged: 0,
+	};
+	for (const type of ["customers", "entries", "entries3d"]) {
+		const localById = new Map(
+			localData[type].map((item) => [item.id, item]),
+		);
+		for (const remote of remoteData[type]) {
+			const local = localById.get(remote.id);
+			const remoteDeleted = Boolean(
+				remote.deletedAt ?? remote.deleted_at,
+			);
+			const localDeleted = Boolean(
+				local?.deletedAt ?? local?.deleted_at,
+			);
+			if (remoteDeleted && !localDeleted) summary.destructive++;
+			if (remoteDeleted) summary.remoteDeleted++;
+			if (
+				local &&
+				(local.updatedAt || local.updated_at) !==
+					(remote.updatedAt || remote.updated_at)
+			) {
+				summary.divergent++;
+			}
+			if (remote.updatedAt || remote.updated_at) {
+				summary.remoteChanged++;
+			}
+		}
+	}
+
+	return {
+		...summary,
+		requiresConfirmation:
+			summary.destructive > 0 || summary.divergent > 0,
+	};
+}
+
 function buildDeltaData(currentData, previousVersions) {
 	const result = { customers: [], entries: [], entries3d: [] };
 	const currentIds = new Set();
@@ -140,7 +219,7 @@ async function resolveToken(tokenOverride) {
 	return getDriveAccessToken({ interactive: true });
 }
 
-async function driveRequest(url, token, options = {}) {
+async function driveRequestWithHeaders(url, token, options = {}) {
 	const res = await fetch(url, {
 		...options,
 		headers: {
@@ -158,11 +237,61 @@ async function driveRequest(url, token, options = {}) {
 
 	if (res.status === 204) return null;
 	const text = await res.text();
-	if (!text) return null;
+	if (!text) return { data: null, etag: res.headers.get("ETag") };
 	try {
-		return JSON.parse(text);
+		return {
+			data: JSON.parse(text),
+			etag: res.headers.get("ETag"),
+		};
 	} catch {
-		return text;
+		return {
+			data: text,
+			etag: res.headers.get("ETag"),
+		};
+	}
+}
+
+async function driveRequest(url, token, options = {}) {
+	const result = await driveRequestWithHeaders(url, token, options);
+	return result?.data ?? null;
+}
+
+async function getFileMetadataWithEtag(token, fileId) {
+	const result = await driveRequestWithHeaders(
+		`${DRIVE_API_BASE}/files/${encodeURIComponent(
+			fileId,
+		)}?fields=id,name,modifiedTime,size`,
+		token,
+	);
+	return {
+		...(result?.data || {}),
+		etag: result?.etag || null,
+	};
+}
+
+async function getFileById(token, fileId) {
+	if (!fileId) return null;
+	return getFileMetadataWithEtag(token, fileId);
+}
+
+async function cleanupOldDeltaFiles(token, deltaFiles, retainedIds) {
+	const cutoff = Date.now() - DELTA_RETENTION_MS;
+	const retained = new Set(retainedIds);
+	for (const file of deltaFiles) {
+		if (
+			(Date.parse(file.modifiedTime || 0) || 0) >= cutoff
+		) {
+			retained.add(file.id);
+		}
+	}
+
+	for (const file of deltaFiles) {
+		if (retained.has(file.id)) continue;
+		await driveRequest(
+			`${DRIVE_API_BASE}/files/${encodeURIComponent(file.id)}`,
+			token,
+			{ method: "DELETE" },
+		);
 	}
 }
 
@@ -186,7 +315,9 @@ export async function findFileInAppData(token, fileName) {
 			(Date.parse(b.modifiedTime || 0) || 0) -
 			(Date.parse(a.modifiedTime || 0) || 0),
 	);
-	return files[0];
+	const selected = files[0];
+	if (!selected) return null;
+	return getFileMetadataWithEtag(token, selected.id);
 }
 
 export async function findDeltaFiles(token) {
@@ -265,6 +396,11 @@ async function uploadMultipartJson(
 
 	if (!res.ok) {
 		const errText = await res.text().catch(() => "");
+		if (res.status === 412) {
+			throw new DrivePreconditionConflictError(
+				`Drive upload conflict (${res.status}): ${errText || res.statusText}`,
+			);
+		}
 		throw new Error(
 			`Drive upload failed (${res.status}): ${errText || res.statusText}`,
 		);
@@ -287,6 +423,10 @@ export async function buildBackupSnapshot(overrideData = null) {
 		  ]);
 
 	const exportedAt = new Date().toISOString();
+	// Snapshot JSON contains PII and soft-delete tombstones. It is stored only
+	// in appDataFolder; SHA-256 detects accidental corruption but is not
+	// authentication/encryption. A per-install encryption key would need a
+	// separate recovery strategy before encrypted backups can be introduced.
 	const bodyWithoutHash = {
 		version: 3,
 		exportedAt,
@@ -380,12 +520,25 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 	let deltaPayload = null;
 
 	if (useFullSnapshot) {
-		uploaded = await uploadMultipartJson(
-			token,
-			BACKUP_FILE_NAME,
-			snapshot,
-			existingFile?.id || null,
-		);
+		try {
+			uploaded = await uploadMultipartJson(
+				token,
+				BACKUP_FILE_NAME,
+				snapshot,
+				existingFile?.id || null,
+				existingFile?.etag || null,
+			);
+		} catch (error) {
+			if (error?.code === "DRIVE_PRECONDITION_CONFLICT") {
+				return {
+					status: "conflict",
+					message:
+						"Google Drive backup changed during this push. Pull and merge before retrying.",
+					remoteFile: existingFile,
+				};
+			}
+			throw error;
+		}
 	} else {
 		const deltaData = buildDeltaData(snapshot.data, baselineVersions);
 		const changedCount =
@@ -424,6 +577,17 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 	}
 
 	const remoteRevision = Number(remoteManifest?.revision || 0);
+	const deltaFileIds =
+		useFullSnapshot
+			? []
+			: remoteManifest?.fullSnapshot === true
+				? [deltaFile?.id].filter(Boolean)
+				: [
+						...(Array.isArray(remoteManifest?.deltaFileIds)
+							? remoteManifest.deltaFileIds
+							: existingDeltaFiles.map((delta) => delta.id)),
+						deltaFile?.id,
+				  ].filter(Boolean);
 	const manifest = {
 		version: 1,
 		revision: remoteRevision + 1,
@@ -434,17 +598,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		fullSnapshotFileId: useFullSnapshot ? uploaded.id : existingFile?.id || null,
 		deltaFileId: deltaFile?.id || null,
 		deltaFileName: deltaFile?.name || null,
-		deltaFileIds:
-			useFullSnapshot
-				? []
-				: remoteManifest?.fullSnapshot === true
-					? [deltaFile?.id].filter(Boolean)
-					: [
-							...(Array.isArray(remoteManifest?.deltaFileIds)
-								? remoteManifest.deltaFileIds
-								: existingDeltaFiles.map((delta) => delta.id)),
-							deltaFile?.id,
-					  ].filter(Boolean),
+		deltaFileIds,
 		snapshotSha256: snapshot.sha256,
 		deltaSha256: deltaPayload?.sha256 || null,
 	};
@@ -455,9 +609,13 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 			MANIFEST_FILE_NAME,
 			manifest,
 			manifestFile?.id || null,
+			manifestFile?.etag || null,
 		);
 	} catch (error) {
-		if (String(error?.message || "").includes("(412)")) {
+		if (
+			error?.code === "DRIVE_PRECONDITION_CONFLICT" ||
+			String(error?.message || "").includes("(412)")
+		) {
 			return {
 				status: "conflict",
 				message:
@@ -467,6 +625,9 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		}
 		throw error;
 	}
+
+	const retainedDeltaIds = deltaFileIds.slice(-DELTA_RETENTION_COUNT);
+	await cleanupOldDeltaFiles(token, existingDeltaFiles, retainedDeltaIds);
 
 	const nextMeta = {
 		...localMeta,
@@ -510,6 +671,7 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		mode = "merge",
 		localExportedAt = null,
 		applyRestore = false,
+		preview = false,
 	} = opts;
 
 	const localMeta = readSyncMeta() || {};
@@ -525,7 +687,23 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		remoteManifest =
 			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
 	}
-	const file = await findBackupFile(token);
+	let file;
+	if (remoteManifest) {
+		const snapshotFileId = remoteManifest.fullSnapshotFileId;
+		if (!snapshotFileId) {
+			throw new Error(
+				"Google Drive manifest is missing fullSnapshotFileId",
+			);
+		}
+		file = await getFileById(token, snapshotFileId);
+		if (!file || file.name !== BACKUP_FILE_NAME) {
+			throw new Error(
+				"Google Drive manifest snapshot file is missing or invalid",
+			);
+		}
+	} else {
+		file = await findBackupFile(token);
+	}
 	const allDeltaFiles = await findDeltaFiles(token);
 	const allowedDeltaIds = Array.isArray(remoteManifest?.deltaFileIds)
 		? new Set(remoteManifest.deltaFileIds)
@@ -637,6 +815,22 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		};
 	}
 
+	if (!file && deltas.length > 0) {
+		throw new Error(
+			"Cannot apply Google Drive deltas without a valid base snapshot",
+		);
+	}
+
+	if (deltas.length > 0 && snapshotStatus !== "ready") {
+		throw new Error(
+			"Cannot apply Google Drive deltas against a stale base snapshot",
+		);
+	}
+
+	const previewSummary = preview
+		? await buildPullPreviewSummary(parsedData, deltas)
+		: null;
+
 	let restored = null;
 	if (applyRestore) {
 		const restoreJobs = [];
@@ -697,7 +891,7 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			typeof rawManifest === "string" ? JSON.parse(rawManifest) : rawManifest;
 		manifestRevision = Number(manifest?.revision || manifestRevision);
 	}
-	writeSyncMeta({
+	if (!preview) writeSyncMeta({
 		...localMeta,
 		fileId: file?.id || localMeta.fileId || null,
 		lastPulledAt: pulledAt,
@@ -728,6 +922,7 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 		latestServerModifiedTime,
 		parsed: parsedData,
 		deltas,
+		preview: previewSummary,
 		counts: {
 			customers: restored ? restored.customers.length : parsedData?.customers.length || 0,
 			entries: restored ? restored.entries.length : parsedData?.entries.length || 0,
@@ -755,6 +950,7 @@ export async function uploadLatestSettingsToDrive(tokenOverride) {
 		SETTINGS_FILE_NAME,
 		payload,
 		existingFile?.id || null,
+		existingFile?.etag || null,
 	);
 
 	return {
