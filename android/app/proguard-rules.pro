@@ -33,3 +33,15 @@
 
 # Keep Tink classes referenced during release build
 -keep class com.google.crypto.tink.** { *; }
+
+# WorkManager's Startup initializer and Room-generated database are loaded reflectively.
+-keep class androidx.work.impl.WorkManagerInitializer { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+
+# AndroidX Startup discovers initializers from manifest metadata.
+-keep class androidx.startup.InitializationProvider { *; }
+-keep interface androidx.startup.Initializer
+-keep class * implements androidx.startup.Initializer { *; }
+
+# Capacitor updater classes are also referenced reflectively at runtime.
+-keep class ee.forgr.capacitor_updater.** { *; }
