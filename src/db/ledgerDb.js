@@ -121,7 +121,13 @@ let initPromise = null;
 let nativeSchemaReady = false;
 
 function createLedgerDbError(code, stage, message, cause) {
-	const error = new Error(message, { cause });
+	const causeMessage = cause?.message || (cause ? String(cause) : "");
+	const error = new Error(
+		causeMessage && !message.includes(causeMessage)
+			? `${message}: ${causeMessage}`
+			: message,
+		{ cause },
+	);
 	error.code = code;
 	error.stage = stage;
 	return error;
@@ -131,7 +137,9 @@ function recordLedgerDiagnostic(code, stage, error) {
 	const diagnostic = {
 		code,
 		stage,
+		name: error?.name || "Error",
 		message: error?.message || String(error),
+		stack: error?.stack || null,
 		at: nowISO(),
 	};
 	globalThis.__ledgerDiagnostics = {
@@ -161,11 +169,11 @@ function readWeb(key, fallback) {
 		} catch (quarantineError) {
 			recordLedgerDiagnostic(
 				"WEB_STORAGE_QUARANTINE_FAILED",
-				"read_web",
+				"query",
 				quarantineError,
 			);
 		}
-		recordLedgerDiagnostic("WEB_STORAGE_JSON_INVALID", "read_web", error);
+		recordLedgerDiagnostic("WEB_STORAGE_JSON_INVALID", "query", error);
 		return fallback;
 	}
 }
@@ -175,7 +183,12 @@ function writeWeb(key, val) {
 		localStorage.setItem(key, JSON.stringify(val));
 	} catch (error) {
 		console.error(`Error writing to localStorage for key ${key}:`, error);
-		throw new Error(`Could not persist ${key}`, { cause: error });
+		throw createLedgerDbError(
+			"WEB_DB_WRITE_FAILED",
+			"query",
+			`Could not persist ${key}`,
+			error,
+		);
 	}
 }
 
@@ -208,7 +221,12 @@ function writeWebTransaction(stagedValues) {
 				localStorage.setItem(key, value);
 			}
 		}
-		throw new Error("Could not commit staged restore", { cause: error });
+		throw createLedgerDbError(
+			"WEB_DB_RESTORE_FAILED",
+			"restore",
+			"Could not commit staged restore",
+			error,
+		);
 	} finally {
 		for (const tempKey of tempKeys.values()) {
 			localStorage.removeItem(tempKey);
@@ -509,7 +527,16 @@ async function createNativeLedgerConnection() {
 }
 
 async function openAndInitializeNativeSchema(conn) {
-	await conn.open();
+	try {
+		await conn.open();
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_OPEN_FAILED",
+			"open",
+			"Could not open the ledger database",
+			error,
+		);
+	}
 
 	const schema = `
 		CREATE TABLE IF NOT EXISTS customers (
@@ -571,21 +598,49 @@ async function openAndInitializeNativeSchema(conn) {
 		);
 	`;
 
-	await conn.execute(schema);
-	await ensureColumnsAndIndexes(conn);
-	await ensureSchemaVersion(conn);
+	try {
+		await conn.execute(schema);
+		await ensureColumnsAndIndexes(conn);
+		await ensureSchemaVersion(conn);
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_MIGRATE_FAILED",
+			"migrate",
+			"Could not migrate the ledger database",
+			error,
+		);
+	}
 
-	const countRes = await conn.query("SELECT COUNT(*) as cnt FROM customers");
+	let countRes;
+	try {
+		countRes = await conn.query("SELECT COUNT(*) as cnt FROM customers");
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_QUERY_FAILED",
+			"query",
+			"Could not read the ledger database",
+			error,
+		);
+	}
 	const count = countRes.values?.[0]?.cnt || 0;
 	if (count === 0) {
-		await runChunkedSet(
-			conn,
-			`INSERT OR REPLACE INTO customers (
+		try {
+			await runChunkedSet(
+				conn,
+				`INSERT OR REPLACE INTO customers (
 				id, name, game_x, commission, commission_3d, game_x_3d, round_x_3d, telegram, phone_no, updated_at, deleted_at, sync_version
 			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			DEFAULT_CUSTOMERS.map(normalizeCustomer),
-			customerToValues,
-		);
+				DEFAULT_CUSTOMERS.map(normalizeCustomer),
+				customerToValues,
+			);
+		} catch (error) {
+			throw createLedgerDbError(
+				"NATIVE_DB_QUERY_FAILED",
+				"query",
+				"Could not initialize ledger customers",
+				error,
+			);
+		}
 	}
 
 	return conn;
@@ -602,7 +657,7 @@ async function resetAndReopenNativeLedgerDB(error, stage) {
 	} catch (closeError) {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
-			"reset_connection",
+			"open",
 			closeError,
 		);
 	}
@@ -613,7 +668,7 @@ async function resetAndReopenNativeLedgerDB(error, stage) {
 	} catch (closeError) {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
-			"reset_connection",
+			"open",
 			closeError,
 		);
 	}
@@ -629,15 +684,17 @@ async function resetAndReopenNativeLedgerDB(error, stage) {
 		nativeSchemaReady = false;
 		recordLedgerDiagnostic(
 			"NATIVE_DB_RECOVERY_FAILED",
-			"reopen_connection",
+			stage,
 			recoveryError,
 		);
-		throw createLedgerDbError(
+		const recoveryErrorWithContext = createLedgerDbError(
 			"NATIVE_DB_RECOVERY_FAILED",
-			"reopen_connection",
-			"Could not reopen the ledger database. Retry or restore from a backup.",
+			stage,
+			`Could not recover the ledger database after ${error?.message || String(error)}`,
 			recoveryError,
 		);
+		recoveryErrorWithContext.initialError = error;
+		throw recoveryErrorWithContext;
 	}
 }
 
@@ -647,7 +704,7 @@ async function initializeNativeLedgerDB() {
 			await dbConn.query("SELECT 1 AS connection_ok");
 			return dbConn;
 		} catch (error) {
-			return resetAndReopenNativeLedgerDB(error, "connection_health_check");
+			return resetAndReopenNativeLedgerDB(error, "query");
 		}
 	}
 
@@ -658,8 +715,15 @@ async function initializeNativeLedgerDB() {
 		nativeSchemaReady = true;
 		return conn;
 	} catch (error) {
-		return resetAndReopenNativeLedgerDB(error, "open_or_migrate");
+		const stage = error?.stage || "open";
+		return resetAndReopenNativeLedgerDB(error, stage);
 	}
+}
+
+export function clearLedgerDbCache() {
+	dbConn = null;
+	initPromise = null;
+	nativeSchemaReady = false;
 }
 
 export async function initLedgerDB() {
@@ -689,11 +753,11 @@ export async function initLedgerDB() {
 			return await initializeNativeLedgerDB();
 		} catch (error) {
 			const code = error?.code || "NATIVE_DB_INIT_FAILED";
-			const stage = error?.stage || "init_native";
+			const stage = error?.stage || "init";
 			recordLedgerDiagnostic(code, stage, error);
 			dbConn = null;
 			nativeSchemaReady = false;
-			throw error?.code
+			throw error?.code && error?.stage
 				? error
 				: createLedgerDbError(
 						code,
@@ -722,10 +786,10 @@ export async function resetLedgerDatabase() {
 				localStorage.removeItem(key);
 			}
 		} catch (error) {
-			recordLedgerDiagnostic("WEB_DB_RESET_FAILED", "clear_web_data", error);
+			recordLedgerDiagnostic("WEB_DB_RESET_FAILED", "init", error);
 			throw createLedgerDbError(
 				"WEB_DB_RESET_FAILED",
-				"clear_web_data",
+				"init",
 				"Could not clear local ledger data",
 				error,
 			);
@@ -741,7 +805,7 @@ export async function resetLedgerDatabase() {
 	} catch (error) {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
-			"reset_database",
+			"open",
 			error,
 		);
 	}
@@ -752,7 +816,7 @@ export async function resetLedgerDatabase() {
 	} catch (error) {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
-			"reset_database",
+			"open",
 			error,
 		);
 	}
@@ -760,10 +824,10 @@ export async function resetLedgerDatabase() {
 	try {
 		await sqlite.deleteDatabase(DB_NAME);
 	} catch (error) {
-		recordLedgerDiagnostic("NATIVE_DB_RESET_FAILED", "delete_database", error);
+		recordLedgerDiagnostic("NATIVE_DB_RESET_FAILED", "open", error);
 		throw createLedgerDbError(
 			"NATIVE_DB_RESET_FAILED",
-			"delete_database",
+			"open",
 			"Could not delete the local ledger database",
 			error,
 		);
@@ -782,7 +846,17 @@ export async function getCustomers({ includeDeleted = false } = {}) {
 	const sql = includeDeleted
 		? "SELECT * FROM customers ORDER BY name ASC"
 		: "SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY name ASC";
-	const res = await db.query(sql);
+	let res;
+	try {
+		res = await db.query(sql);
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_QUERY_FAILED",
+			"query",
+			"Could not load customers",
+			error,
+		);
+	}
 	return (res.values || []).map((row) =>
 		normalizeCustomer({
 			id: row.id,
@@ -897,7 +971,17 @@ export async function getEntries({ includeDeleted = false } = {}) {
 	const sql = includeDeleted
 		? "SELECT * FROM entries ORDER BY rowid DESC"
 		: "SELECT * FROM entries WHERE deleted_at IS NULL ORDER BY rowid DESC";
-	const res = await db.query(sql);
+	let res;
+	try {
+		res = await db.query(sql);
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_QUERY_FAILED",
+			"query",
+			"Could not load entries",
+			error,
+		);
+	}
 	return (res.values || []).map((row) =>
 		normalizeEntry({
 			id: row.id,
@@ -1022,7 +1106,17 @@ export async function get3dEntries({ includeDeleted = false } = {}) {
 	const sql = includeDeleted
 		? "SELECT * FROM entries_3d ORDER BY rowid DESC"
 		: "SELECT * FROM entries_3d WHERE deleted_at IS NULL ORDER BY rowid DESC";
-	const res = await db.query(sql);
+	let res;
+	try {
+		res = await db.query(sql);
+	} catch (error) {
+		throw createLedgerDbError(
+			"NATIVE_DB_QUERY_FAILED",
+			"query",
+			"Could not load 3D entries",
+			error,
+		);
+	}
 	return (res.values || []).map((row) =>
 		normalize3dEntry({
 			id: row.id,
@@ -1280,7 +1374,11 @@ export async function restoreLedgerData({
 
 	async function restoreLedgerDataBatchInternal({ jobs = [] } = {}) {
 		if (!Array.isArray(jobs) || jobs.length === 0) {
-			throw new Error("At least one restore job is required");
+			throw createLedgerDbError(
+				"NATIVE_DB_RESTORE_FAILED",
+				"restore",
+				"At least one restore job is required",
+			);
 		}
 
 		if (!isNativeSQLiteAvailable()) {
@@ -1297,8 +1395,8 @@ export async function restoreLedgerData({
 		}
 
 		const db = await initLedgerDB();
-		await db.beginTransaction();
 		try {
+			await db.beginTransaction();
 			for (const job of jobs) {
 				const {
 					customers = [],
@@ -1447,8 +1545,21 @@ export async function restoreLedgerData({
 			}
 			await db.commitTransaction();
 		} catch (error) {
-			await db.rollbackTransaction();
-			throw error;
+			try {
+				await db.rollbackTransaction();
+			} catch (rollbackError) {
+				recordLedgerDiagnostic(
+					"NATIVE_DB_RESTORE_ROLLBACK_FAILED",
+					"restore",
+					rollbackError,
+				);
+			}
+			throw createLedgerDbError(
+				"NATIVE_DB_RESTORE_FAILED",
+				"restore",
+				"Could not restore ledger backup",
+				error,
+			);
 		}
 
 		return {
@@ -1463,8 +1574,8 @@ export async function restoreLedgerData({
 
 	const db = await initLedgerDB();
 
-	await db.beginTransaction();
 	try {
+		await db.beginTransaction();
 		if (mode === "replace") {
 			if (shouldApply3d) {
 				await db.execute("DELETE FROM entries_3d;", false);
@@ -1575,8 +1686,21 @@ export async function restoreLedgerData({
 		}
 		await db.commitTransaction();
 	} catch (error) {
-		await db.rollbackTransaction();
-		throw error;
+		try {
+			await db.rollbackTransaction();
+		} catch (rollbackError) {
+			recordLedgerDiagnostic(
+				"NATIVE_DB_RESTORE_ROLLBACK_FAILED",
+				"restore",
+				rollbackError,
+			);
+		}
+		throw createLedgerDbError(
+			"NATIVE_DB_RESTORE_FAILED",
+			"restore",
+			"Could not restore ledger backup",
+			error,
+		);
 	}
 
 	return {
@@ -1588,7 +1712,11 @@ export async function restoreLedgerData({
 
 export async function restoreLedgerDataBatch({ jobs = [] } = {}) {
 	if (!Array.isArray(jobs) || jobs.length === 0) {
-		throw new Error("At least one restore job is required");
+		throw createLedgerDbError(
+			"NATIVE_DB_RESTORE_FAILED",
+			"restore",
+			"At least one restore job is required",
+		);
 	}
 	return restoreLedgerData({ batchJobs: jobs });
 }

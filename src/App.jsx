@@ -17,6 +17,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import packageInfo from "../package.json";
 import Topbar from "./components/Topbar";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
@@ -26,6 +27,7 @@ import LoadingIndicator from "./components/LoadingIndicator";
 import HomeView from "./views/HomeView";
 import {
 	initLedgerDB,
+	clearLedgerDbCache,
 	resetLedgerDatabase,
 	getCustomers,
 	upsertCustomer,
@@ -41,6 +43,7 @@ import {
 	loadPrefs,
 	savePrefs,
 } from "./db/ledgerDb";
+import { parseAndValidateBackupJson } from "./utils/backupLedger";
 import {
 	getBiometricSetting,
 	getBiometricGraceMs,
@@ -60,6 +63,7 @@ const SettingsView = lazy(() => import("./views/SettingsView"));
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
+const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
 
 const ROUTE_TITLES = {
 	"/create": "New 2D Calculation",
@@ -103,6 +107,34 @@ function getPageTitle(path, tab) {
 	return HOME_TAB_TITLES[tab] || "Calculations";
 }
 
+function serializeLedgerError(error, fallback = {}) {
+	const errorStack = [];
+	const seen = new Set();
+	let rootError = error;
+	while (rootError?.cause) rootError = rootError.cause;
+	const appendStack = (current, relation = "") => {
+		if (!current || seen.has(current)) return;
+		seen.add(current);
+		errorStack.push(
+			`${relation}${current.stack || `${current.name || "Error"}: ${current.message || String(current)}`}`,
+		);
+		appendStack(current.cause, "Caused by: ");
+		appendStack(current.initialError, "Initial error: ");
+	};
+	appendStack(error);
+
+	return {
+		name: rootError?.name || error?.name || "Error",
+		message: error?.message || String(error),
+		code: error?.code || fallback.code || "LEDGER_LOAD_FAILED",
+		stage: error?.stage || fallback.stage || "init",
+		stack: errorStack.join("\nCaused by: "),
+		platform: Capacitor.getPlatform(),
+		version: packageInfo.version,
+		timestamp: new Date().toISOString(),
+	};
+}
+
 function LedgerShell() {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -110,6 +142,7 @@ function LedgerShell() {
 
 	const initialPrefs = loadPrefs();
 	const appRootRef = useRef(null);
+	const backupFileInputRef = useRef(null);
 	const scrollTopRef = useRef({ winScrollY: 0, rootScrollY: 0 });
 	const undoTimerRef = useRef(null);
 
@@ -144,7 +177,8 @@ function LedgerShell() {
 	const backgroundAtRef = useRef(null);
 	const justUnlockedAtRef = useRef(0);
 
-	const isAnyModalOpen = Boolean(modal) || isLocked || updateModalOpen;
+	const isAnyModalOpen =
+		Boolean(modal) || Boolean(ledgerLoadError) || isLocked || updateModalOpen;
 
 	const clearUndoTimer = useCallback(() => {
 		if (undoTimerRef.current) {
@@ -341,46 +375,19 @@ function LedgerShell() {
 		setLedgerLoadError(null);
 	}, []);
 
-	const retryLedgerLoad = useCallback(async () => {
+	const forceRetryLedgerLoad = useCallback(async () => {
+		setResettingLedger(true);
 		try {
+			clearLedgerDbCache();
 			await loadLedgerData();
 			showToast("Ledger data loaded");
 		} catch (error) {
-			const code = error?.code || "LEDGER_INIT_UNKNOWN";
-			const stage = error?.stage || "startup";
-			setLedgerLoadError({ code, stage });
-			console.error(`Ledger retry failed [${code}/${stage}]:`, error);
+			setLedgerLoadError(serializeLedgerError(error));
+			console.error("Ledger force retry failed:", error);
 			showToast(
 				import.meta.env.DEV
-					? `Could not load ledger data [${code}/${stage}]`
+					? `Could not load ledger data [${error?.code || "unknown"}/${error?.stage || "init"}]`
 					: "Could not load ledger data",
-			);
-		}
-	}, [loadLedgerData, showToast]);
-
-	const resetLedger = useCallback(async () => {
-		if (
-			!window.confirm(
-				"Delete all local ledger data and recreate a fresh database? Initial sample records may be restored. Google Drive backups and app settings will be kept.",
-			)
-		) {
-			return;
-		}
-
-		setResettingLedger(true);
-		try {
-			await resetLedgerDatabase();
-			await loadLedgerData();
-			showToast("Local ledger database reset");
-		} catch (error) {
-			const code = error?.code || "NATIVE_DB_RESET_FAILED";
-			const stage = error?.stage || "reset_database";
-			setLedgerLoadError({ code, stage });
-			console.error(`Ledger reset failed [${code}/${stage}]:`, error);
-			showToast(
-				import.meta.env.DEV
-					? `Could not reset ledger data [${code}/${stage}]`
-					: "Could not reset ledger data",
 			);
 		} finally {
 			setResettingLedger(false);
@@ -392,16 +399,11 @@ function LedgerShell() {
 			try {
 				await loadLedgerData();
 			} catch (error) {
-				const code = error?.code || "LEDGER_INIT_UNKNOWN";
-				const stage = error?.stage || "startup";
-				setLedgerLoadError({ code, stage });
-				console.error(
-					`Ledger initialization failed [${code}/${stage}]:`,
-					error,
-				);
+				setLedgerLoadError(serializeLedgerError(error));
+				console.error("Ledger initialization failed:", error);
 				showToast(
 					import.meta.env.DEV
-						? `Could not load ledger data [${code}/${stage}]`
+						? `Could not load ledger data [${error?.code || "unknown"}/${error?.stage || "init"}]`
 						: "Could not load ledger data",
 				);
 			} finally {
@@ -897,6 +899,55 @@ function LedgerShell() {
 		setEditingCustomerId(null);
 	}, []);
 
+	const handleImportBackupFileChange = useCallback(async (event) => {
+		const file = event.target.files?.[0];
+		event.target.value = "";
+		if (!file) return;
+
+		setResettingLedger(true);
+		try {
+			if (file.size > MAX_BACKUP_IMPORT_BYTES) {
+				throw new Error("Backup file is too large (max 25 MB)");
+			}
+			const parsed = await parseAndValidateBackupJson(await file.text());
+			if (
+				!window.confirm(
+					`Replace local ledger data with ${file.name} (${parsed.customers.length} customers, ${parsed.entries.length} 2D entries, ${parsed.entries3d.length} 3D entries)?`,
+				)
+			) {
+				return;
+			}
+			const restoringAfterFailure = Boolean(ledgerLoadError);
+			if (restoringAfterFailure) {
+				clearLedgerDbCache();
+				await resetLedgerDatabase();
+			}
+			const restored = await restoreLedgerData({
+				customers: parsed.customers,
+				entries: parsed.entries,
+				entries3d: parsed.entries3d,
+				hasCustomers: parsed.hasCustomers || restoringAfterFailure,
+				hasEntries: parsed.hasEntries || restoringAfterFailure,
+				hasEntries3d: parsed.hasEntries3d || restoringAfterFailure,
+				mode: "replace",
+			});
+			handleRestoreComplete(restored);
+			setLedgerLoadError(null);
+			showToast("Backup restored");
+		} catch (error) {
+			setLedgerLoadError(
+				serializeLedgerError(error, {
+					code: "BACKUP_IMPORT_FAILED",
+					stage: "restore",
+				}),
+			);
+			console.error("Ledger backup import failed:", error);
+			showToast(error?.message || "Could not import backup");
+		} finally {
+			setResettingLedger(false);
+		}
+	}, [handleRestoreComplete, ledgerLoadError, showToast]);
+
 	const renderHomeView = () => (
 		<HomeView
 			customers={customers}
@@ -961,52 +1012,6 @@ function LedgerShell() {
 			/>
 
 			<main className="ios-container" id="appRoot" ref={appRootRef}>
-				{ledgerLoadError && (
-					<div
-						role="alert"
-						className="ios-group"
-						style={{
-							display: "flex",
-							alignItems: "center",
-							justifyContent: "space-between",
-							gap: "0.75rem",
-							padding: "0.85rem",
-							marginBottom: "0.75rem",
-						}}
-					>
-						<div className="ios-setting-desc">
-							Ledger unavailable ({ledgerLoadError.code}/
-							{ledgerLoadError.stage}). Retry, or open Settings to
-							import a backup.
-						</div>
-						<div style={{ display: "flex", gap: "0.5rem", flexShrink: 0, flexWrap: "wrap" }}>
-							<button
-								type="button"
-								className="ios-pill-btn"
-								disabled={resettingLedger}
-								onClick={retryLedgerLoad}
-							>
-								Retry
-							</button>
-							<button
-								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
-								disabled={resettingLedger}
-								onClick={() => navigateTo("/settings")}
-							>
-								Settings
-							</button>
-							<button
-								type="button"
-								className="ios-pill-btn"
-								disabled={resettingLedger}
-								onClick={resetLedger}
-							>
-								{resettingLedger ? "Resetting…" : "Reset Database"}
-							</button>
-						</div>
-					</div>
-				)}
 				<Suspense
 					fallback={
 						<div
@@ -1195,6 +1200,127 @@ function LedgerShell() {
 				enabled={!isLocked}
 				onVisibilityChange={setUpdateModalOpen}
 			/>
+			{ledgerLoadError && (
+				<div
+					className="ios-modal-backdrop is-open"
+					role="presentation"
+					onClick={(event) => {
+						if (event.target === event.currentTarget) {
+							setLedgerLoadError(null);
+						}
+					}}
+				>
+					<section
+						className="ios-modal"
+						role="alertdialog"
+						aria-modal="true"
+						aria-labelledby="ledger-error-title"
+					>
+						<header className="ios-modal__head">
+							<h2 className="ios-modal__title" id="ledger-error-title">
+								Ledger failed to load
+							</h2>
+							<button
+								type="button"
+								className="ios-modal__btn"
+								aria-label="Dismiss error details"
+								onClick={() => setLedgerLoadError(null)}
+							>
+								Dismiss
+							</button>
+						</header>
+						<div className="ios-modal__body">
+							<pre
+								className="ios-preview-box"
+								style={{
+									maxHeight: "45vh",
+									overflow: "auto",
+									whiteSpace: "pre-wrap",
+									overflowWrap: "anywhere",
+								}}
+							>
+								{JSON.stringify(ledgerLoadError, null, 2)}
+							</pre>
+						</div>
+						<footer
+							className="ios-modal__foot"
+							style={{ flexWrap: "wrap" }}
+						>
+							<button
+								type="button"
+								className="ios-modal__btn"
+								onClick={async () => {
+									try {
+										const errorText = JSON.stringify(
+											ledgerLoadError,
+											null,
+											2,
+										);
+										let clipboardError = null;
+										try {
+											if (!navigator.clipboard?.writeText) {
+												throw new Error("Clipboard API is unavailable");
+											}
+											await navigator.clipboard.writeText(errorText);
+										} catch (error) {
+											clipboardError = error;
+										}
+										if (clipboardError) {
+											const textarea = document.createElement("textarea");
+											textarea.value = errorText;
+											textarea.style.position = "fixed";
+											textarea.style.opacity = "0";
+											document.body.appendChild(textarea);
+											textarea.select();
+											let copied = false;
+											try {
+												copied = document.execCommand("copy");
+											} finally {
+												textarea.remove();
+											}
+											if (!copied) {
+												throw new Error(
+													`Clipboard access failed: ${clipboardError.message}`,
+													{ cause: clipboardError },
+												);
+											}
+										}
+										showToast("Error details copied");
+									} catch (error) {
+										console.error("Could not copy ledger error:", error);
+										showToast(error?.message || "Could not copy error");
+									}
+								}}
+							>
+								Copy Error
+							</button>
+							<button
+								type="button"
+								className="ios-modal__btn"
+								disabled={resettingLedger}
+								onClick={forceRetryLedgerLoad}
+							>
+								{resettingLedger ? "Retrying…" : "Force Reset & Retry"}
+							</button>
+							<button
+								type="button"
+								className="ios-modal__btn ios-modal__btn--primary"
+								disabled={resettingLedger}
+								onClick={() => backupFileInputRef.current?.click()}
+							>
+								Import JSON Backup
+							</button>
+							<input
+								ref={backupFileInputRef}
+								type="file"
+								accept="application/json,.json"
+								hidden
+								onChange={handleImportBackupFileChange}
+							/>
+						</footer>
+					</section>
+				</div>
+			)}
 			<Modal modal={modal} onClose={() => setModal(null)} />
 			<Toast message={toastMsg} />
 
