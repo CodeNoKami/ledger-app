@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { CapacitorSQLite, SQLiteConnection } from "@capacitor-community/sqlite";
 import { v4 as uuidv4 } from "uuid";
 import { getTodayISO } from "../utils/ledgerCalc";
+import { DEFAULT_FONT_PRESET_KEY } from "../utils/fontPresets";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
@@ -1756,7 +1757,7 @@ export function loadPrefs() {
 	return readWeb(WEB_KEYS.SETTINGS, {
 		theme: "dark",
 		accent: "blue",
-		font: "nunito",
+		font: DEFAULT_FONT_PRESET_KEY,
 	});
 }
 

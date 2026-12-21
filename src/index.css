@@ -3,8 +3,8 @@
    ================================ */
 @font-face {
 	font-family: "Monaspace Neon";
-	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Regular.ttf")
-		format("truetype");
+	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Regular.otf")
+		format("opentype");
 	font-weight: 400;
 	font-style: normal;
 	font-display: swap;
@@ -12,8 +12,8 @@
 
 @font-face {
 	font-family: "Monaspace Neon";
-	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Medium.ttf")
-		format("truetype");
+	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Medium.otf")
+		format("opentype");
 	font-weight: 500;
 	font-style: normal;
 	font-display: swap;
@@ -21,8 +21,8 @@
 
 @font-face {
 	font-family: "Monaspace Neon";
-	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-SemiBold.ttf")
-		format("truetype");
+	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-SemiBold.otf")
+		format("opentype");
 	font-weight: 600;
 	font-style: normal;
 	font-display: swap;
@@ -30,8 +30,8 @@
 
 @font-face {
 	font-family: "Monaspace Neon";
-	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Bold.ttf")
-		format("truetype");
+	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-Bold.otf")
+		format("opentype");
 	font-weight: 700;
 	font-style: normal;
 	font-display: swap;
@@ -39,51 +39,8 @@
 
 @font-face {
 	font-family: "Monaspace Neon";
-	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-ExtraBold.ttf")
-		format("truetype");
-	font-weight: 800;
-	font-style: normal;
-	font-display: swap;
-}
-
-/* ================================
-   Nunito Font Faces (UI & Rounded)
-   ================================ */
-@font-face {
-	font-family: "Nunito";
-	src: url("./assets/fonts/nunito/Nunito-Regular.ttf") format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Nunito";
-	src: url("./assets/fonts/nunito/Nunito-Medium.ttf") format("truetype");
-	font-weight: 500;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Nunito";
-	src: url("./assets/fonts/nunito/Nunito-SemiBold.ttf") format("truetype");
-	font-weight: 600;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Nunito";
-	src: url("./assets/fonts/nunito/Nunito-Bold.ttf") format("truetype");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Nunito";
-	src: url("./assets/fonts/nunito/Nunito-ExtraBold.ttf") format("truetype");
+	src: url("./assets/fonts/monaspace-neon/MonaspaceNeon-ExtraBold.otf")
+		format("opentype");
 	font-weight: 800;
 	font-style: normal;
 	font-display: swap;
@@ -96,8 +53,9 @@
 	--ios-mono-font: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo,
 		Monaco, Consolas, monospace;
 
-	--ios-system-font: "Nunito", -apple-system, BlinkMacSystemFont, "SF Pro Text",
-		"SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--ios-system-font: "Inter", "Noto Sans Myanmar", -apple-system,
+		BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto,
+		Helvetica, Arial, sans-serif;
 	--ios-system-rounded: ui-rounded, "SF Pro Rounded",
 		"Hiragino Maru Gothic ProN", Quicksand, Manrope, "Segoe UI", sans-serif;
 
@@ -435,11 +393,6 @@ textarea::placeholder {
 input::-webkit-input-placeholder,
 textarea::-webkit-input-placeholder {
 	color: var(--ios-placeholder);
-}
-
-html.font-online[data-ios-font="dm-sans"] {
-	--ios-font: "DM Sans", var(--ios-system-font);
-	--ios-font-rounded: "DM Sans", var(--ios-system-rounded);
 }
 
 html.font-offline {

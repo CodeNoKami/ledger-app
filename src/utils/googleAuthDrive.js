@@ -135,6 +135,14 @@ function extractTokenRecord(authResult) {
 
 	const email =
 		authResult?.email || authResult?.user?.email || auth?.email || null;
+	const id =
+		authResult?.id ||
+		authResult?.sub ||
+		authResult?.user?.id ||
+		authResult?.user?.sub ||
+		auth?.id ||
+		auth?.sub ||
+		null;
 	const displayName =
 		authResult?.displayName ||
 		authResult?.user?.displayName ||
@@ -149,6 +157,7 @@ function extractTokenRecord(authResult) {
 	return {
 		accessToken: String(accessToken).trim(),
 		expiresAt,
+		id,
 		email,
 		displayName,
 		imageUrl,
@@ -230,6 +239,7 @@ async function createProfileRecord(tokenResponse) {
 	const record = extractTokenRecord({
 		accessToken: tokenResponse.access_token,
 		expiresIn: tokenResponse.expires_in,
+		id: profile.sub,
 		email: profile.email,
 		displayName: profile.name,
 		imageUrl: profile.picture,
@@ -245,6 +255,7 @@ export async function getStoredGoogleAccount() {
 	if (!record?.accessToken) return null;
 
 	return {
+		id: record.id || null,
 		email: record.email || null,
 		displayName: record.displayName || null,
 		imageUrl: record.imageUrl || null,

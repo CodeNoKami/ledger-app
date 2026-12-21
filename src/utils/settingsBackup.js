@@ -2,6 +2,10 @@ import { Capacitor } from "@capacitor/core";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { BIOMETRIC_GRACE_OPTIONS } from "./biometricLock";
+import {
+	DEFAULT_FONT_PRESET_KEY,
+	FONT_PRESETS,
+} from "./fontPresets";
 import { parseHolidayDateToIso, sortIsoDatesAsc } from "./holidayDates";
 import { isValidIsoDate } from "./startWeekMarker";
 
@@ -17,7 +21,7 @@ export const SETTINGS_SCHEMA_VERSION = 2;
 const DEFAULT_PURE_IOS_SETTINGS = {
   accent: "indigo",
   theme: "dark",
-  font: "nunito",
+  font: DEFAULT_FONT_PRESET_KEY,
 };
 
 const DEFAULT_GRACE_MS = 10000;
@@ -48,10 +52,9 @@ function normalizePureIosSettings(value) {
       typeof obj.theme === "string" && obj.theme.trim()
         ? obj.theme.trim()
         : DEFAULT_PURE_IOS_SETTINGS.theme,
-    font:
-      obj.font === "dm-sans" || obj.font === "nunito"
-        ? obj.font
-        : DEFAULT_PURE_IOS_SETTINGS.font,
+    font: FONT_PRESETS.some((preset) => preset.key === obj.font)
+      ? obj.font
+      : DEFAULT_PURE_IOS_SETTINGS.font,
   };
 }
 

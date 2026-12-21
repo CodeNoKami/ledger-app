@@ -85,11 +85,16 @@ export default function SettingsView({
       description: "Theme, font, accent color, and haptic feedback",
       icon: Palette,
       color: "var(--ios-pink)",
-      keywords: "theme dark light font nunito dm sans haptic",
+      keywords:
+        "theme dark light font nunito dm sans inter jakarta noto sans myanmar padauk roboto jetbrains mono plex serif haptic",
       settings: [
         { title: "Dark Mode", keywords: "theme dark light" },
         { title: "Accent Color", keywords: "color tint theme" },
-        { title: "Font", keywords: "typeface typography nunito dm sans" },
+        {
+          title: "Font",
+          keywords:
+            "typeface typography nunito dm sans inter jakarta noto sans myanmar padauk roboto jetbrains mono ibm plex serif",
+        },
         { title: "Haptic Feedback", keywords: "vibration haptic" },
       ],
     },

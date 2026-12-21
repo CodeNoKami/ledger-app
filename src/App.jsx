@@ -50,6 +50,7 @@ import {
 } from "./utils/biometricLock";
 import { getStartWeekMarker } from "./utils/startWeekMarker";
 import { getHolidayDates } from "./utils/holidayDates";
+import { getFontPreset } from "./utils/fontPresets";
 import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
@@ -130,7 +131,7 @@ function LedgerShell() {
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
 	const [accent, setAccent] = useState(initialPrefs.accent || "blue");
-	const [font, setFont] = useState(initialPrefs.font || "nunito");
+	const [font, setFont] = useState(getFontPreset(initialPrefs.font).key);
 	const [startWeekMarker, setStartWeekMarker] = useState(() =>
 		getStartWeekMarker(),
 	);
@@ -308,6 +309,8 @@ function LedgerShell() {
 
 	useEffect(() => {
 		const root = document.documentElement;
+		let active = true;
+		const preset = getFontPreset(font);
 
 		const syncFontMode = async () => {
 			const isOnline = typeof navigator !== "undefined" && navigator.onLine;
@@ -316,17 +319,29 @@ function LedgerShell() {
 			if (!isOnline) {
 				root.classList.remove("font-online");
 				root.classList.add("font-offline");
+				root.style.removeProperty("--ios-font");
+				root.style.removeProperty("--ios-font-rounded");
 				return;
 			}
 
 			try {
-				if (font === "dm-sans" && document.fonts?.load) {
-					await document.fonts.load('400 16px "DM Sans"');
+				if (document.fonts?.load) {
+					await Promise.all([
+						document.fonts.load(
+							`400 16px "${preset.primaryFont}"`,
+						),
+						document.fonts.load(
+							`400 16px "${preset.myanmarFont}"`,
+						),
+					]);
 				}
 			} catch {
 				// Fallback to system font if font load fails
 			}
 
+			if (!active) return;
+			root.style.setProperty("--ios-font", preset.fontFamily);
+			root.style.setProperty("--ios-font-rounded", preset.fontFamily);
 			root.classList.remove("font-offline");
 			root.classList.add("font-online");
 		};
@@ -337,6 +352,7 @@ function LedgerShell() {
 		window.addEventListener("offline", syncFontMode);
 
 		return () => {
+			active = false;
 			window.removeEventListener("online", syncFontMode);
 			window.removeEventListener("offline", syncFontMode);
 		};
@@ -926,7 +942,7 @@ function LedgerShell() {
 			const prefs = loadPrefs();
 			setTheme(prefs.theme || "dark");
 			setAccent(prefs.accent || "blue");
-			setFont(prefs.font || "nunito");
+			setFont(getFontPreset(prefs.font).key);
 			setStartWeekMarker(getStartWeekMarker());
 			setHolidayDates(getHolidayDates());
 			window.dispatchEvent(new Event(SETTINGS_RESTORED_EVENT));
@@ -942,7 +958,17 @@ function LedgerShell() {
 			setEntries3d(restored.entries3d);
 		}
 		setEditingCustomerId(null);
-	}, []);
+	}, [
+		setAccent,
+		setCustomers,
+		setEditingCustomerId,
+		setEntries,
+		setEntries3d,
+		setFont,
+		setHolidayDates,
+		setStartWeekMarker,
+		setTheme,
+	]);
 
 	const handleImportBackupFileChange = useCallback(async (event) => {
 		const file = event.target.files?.[0];

@@ -17,23 +17,13 @@ export default function DiagnosticsSection({ onToast }) {
 	const [isViewingError, setIsViewingError] = useState(false);
 
 	useEffect(() => {
-		const refreshMode = (event) =>
-			setDeveloperMode(Boolean(event.detail));
+		const refreshMode = (event) => setDeveloperMode(Boolean(event.detail));
 		const refreshError = () => setLastError(getLatestDiagnostic());
-		window.addEventListener(
-			DEVELOPER_MODE_CHANGED_EVENT,
-			refreshMode,
-		);
+		window.addEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshMode);
 		window.addEventListener(DIAGNOSTICS_UPDATED_EVENT, refreshError);
 		return () => {
-			window.removeEventListener(
-				DEVELOPER_MODE_CHANGED_EVENT,
-				refreshMode,
-			);
-			window.removeEventListener(
-				DIAGNOSTICS_UPDATED_EVENT,
-				refreshError,
-			);
+			window.removeEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshMode);
+			window.removeEventListener(DIAGNOSTICS_UPDATED_EVENT, refreshError);
 		};
 	}, []);
 
@@ -42,11 +32,7 @@ export default function DiagnosticsSection({ onToast }) {
 		try {
 			await haptic("light");
 			await saveDeveloperMode(next);
-			onToast?.(
-				next
-					? "Developer Mode enabled"
-					: "Developer Mode disabled",
-			);
+			onToast?.(next ? "Developer Mode enabled" : "Developer Mode disabled");
 		} catch {
 			onToast?.("Could not save Developer Mode");
 		}
@@ -123,7 +109,9 @@ export default function DiagnosticsSection({ onToast }) {
 							</div>
 							<div className="ios-setting-desc">
 								{lastError
-									? `Captured ${new Date(lastError.timestamp).toLocaleString()}`
+									? `Captured ${new Date(
+											lastError.timestamp,
+									  ).toLocaleString()}`
 									: "No errors have been captured"}
 							</div>
 						</div>
@@ -165,13 +153,6 @@ export default function DiagnosticsSection({ onToast }) {
 							>
 								Last Error
 							</h2>
-							<button
-								type="button"
-								className="ios-modal__btn"
-								onClick={() => setIsViewingError(false)}
-							>
-								Dismiss
-							</button>
 						</header>
 						<div className="ios-modal__body">
 							<pre
@@ -197,6 +178,13 @@ export default function DiagnosticsSection({ onToast }) {
 							>
 								<Copy size={15} />
 								Copy Error
+							</button>
+							<button
+								type="button"
+								className="ios-modal__btn ios-modal__btn--danger"
+								onClick={() => setIsViewingError(false)}
+							>
+								Dismiss
 							</button>
 						</footer>
 					</section>

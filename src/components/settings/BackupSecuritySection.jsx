@@ -58,7 +58,6 @@ import { copyPlainText } from "../../utils/ledgerCalc";
 
 const DRIVE_LAST_BACKUP_SYNC_KEY = "ledger_drive_last_backup_synced_at";
 const DRIVE_LAST_SETTINGS_SYNC_KEY = "ledger_drive_last_settings_synced_at";
-const LEGACY_DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
 const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
 const MAX_SETTINGS_IMPORT_BYTES = 1 * 1024 * 1024;
@@ -112,24 +111,31 @@ function renderHighlightedJson(json) {
 	return tokens;
 }
 
-function getStoredDriveSyncAt(key) {
+function getDriveAccountScope(account) {
+	if (account?.id) return `id:${account.id}`;
+	if (account?.email) return `email:${account.email.trim().toLowerCase()}`;
+	return null;
+}
+
+function getStoredDriveSyncAt(key, account) {
+	const scope = getDriveAccountScope(account);
+	if (!scope) return null;
 	try {
-		return (
-			localStorage.getItem(key) ||
-			(key === DRIVE_LAST_BACKUP_SYNC_KEY
-				? localStorage.getItem(LEGACY_DRIVE_LAST_SYNC_KEY)
-				: null) ||
-			null
-		);
+		return localStorage.getItem(`${key}:${encodeURIComponent(scope)}`);
 	} catch {
 		return null;
 	}
 }
 
-function saveStoredDriveSyncAt(key, iso) {
+function saveStoredDriveSyncAt(key, iso, account) {
+	const scope = getDriveAccountScope(account);
+	if (!scope) return;
 	try {
 		if (iso) {
-			localStorage.setItem(key, iso);
+			localStorage.setItem(
+				`${key}:${encodeURIComponent(scope)}`,
+				iso,
+			);
 		}
 	} catch {
 		// ignore storage errors
@@ -159,14 +165,11 @@ export default function BackupSecuritySection({
 	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
 	const [busyAction, setBusyAction] = useState(null);
 	const busyBackup = busyAction !== null;
-	const [lastBackupSyncAt, setLastBackupSyncAt] = useState(() =>
-		getStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY),
-	);
-	const [lastSettingsSyncAt, setLastSettingsSyncAt] = useState(() =>
-		getStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY),
-	);
+	const [lastBackupSyncAt, setLastBackupSyncAt] = useState(null);
+	const [lastSettingsSyncAt, setLastSettingsSyncAt] = useState(null);
 	const [driveAccount, setDriveAccount] = useState(() => ({
 		connected: Boolean(driveAccessToken),
+		id: null,
 		email: driveEmail || null,
 		displayName: null,
 		imageUrl: null,
@@ -188,16 +191,26 @@ export default function BackupSecuritySection({
 		(async () => {
 			const stored = await getStoredGoogleAccount();
 			if (!active) return;
-			if (driveAccessToken || stored?.isValid) {
-				setDriveAccount({
-					connected: true,
-					email: driveEmail || stored?.email || null,
-					displayName: stored?.displayName || null,
-					imageUrl: stored?.imageUrl || null,
-				});
-			} else if (driveEmail) {
-				setDriveAccount((prev) => ({ ...prev, email: driveEmail }));
-			}
+			const connected = Boolean(driveAccessToken || stored?.isValid);
+			const account = {
+				connected,
+				id: stored?.id || null,
+				email: connected ? driveEmail || stored?.email || null : null,
+				displayName: connected ? stored?.displayName || null : null,
+				imageUrl: connected ? stored?.imageUrl || null : null,
+			};
+			setDriveAccount(account);
+			setLastBackupSyncAt(
+				connected
+					? getStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, account)
+					: null,
+			);
+			setLastSettingsSyncAt(
+				connected
+					? getStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY, account)
+					: null,
+			);
+			setDriveSnapshotModal(null);
 		})();
 		return () => {
 			active = false;
@@ -232,8 +245,18 @@ export default function BackupSecuritySection({
 			(typeof rawResult === "object" && rawResult?.email) ||
 			driveEmail ||
 			null;
+		const accountId =
+			(typeof rawResult === "object" && rawResult?.id) ||
+			driveAccount.id ||
+			null;
+		const nextAccount = {
+			connected: true,
+			id: accountId,
+			email: nextEmail || driveAccount.email,
+		};
 		setDriveAccount((prev) => ({
 			connected: true,
+			id: accountId || prev.id,
 			email: nextEmail || prev.email,
 			displayName:
 				(typeof rawResult === "object" && rawResult?.displayName) ||
@@ -242,6 +265,12 @@ export default function BackupSecuritySection({
 				(typeof rawResult === "object" && rawResult?.imageUrl) ||
 				prev.imageUrl,
 		}));
+		setLastBackupSyncAt(
+			getStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, nextAccount),
+		);
+		setLastSettingsSyncAt(
+			getStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY, nextAccount),
+		);
 		return token;
 	};
 
@@ -253,12 +282,24 @@ export default function BackupSecuritySection({
 			if (typeof signInGoogleDrive === "function") {
 				const res = await signInGoogleDrive({ interactive: true });
 				const email = res?.email || driveEmail || null;
+				const account = {
+					connected: true,
+					id: res?.id || null,
+					email,
+				};
 				setDriveAccount({
 					connected: true,
+					id: res?.id || null,
 					email,
 					displayName: res?.displayName || null,
 					imageUrl: res?.imageUrl || null,
 				});
+				setLastBackupSyncAt(
+					getStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, account),
+				);
+				setLastSettingsSyncAt(
+					getStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY, account),
+				);
 			} else {
 				await resolveDriveToken({ interactive: true });
 			}
@@ -294,10 +335,14 @@ export default function BackupSecuritySection({
 			}
 			setDriveAccount({
 				connected: false,
+				id: null,
 				email: null,
 				displayName: null,
 				imageUrl: null,
 			});
+			setLastBackupSyncAt(null);
+			setLastSettingsSyncAt(null);
+			setDriveSnapshotModal(null);
 			await haptic("success");
 			onToast?.("Signed out of Google Drive");
 		} catch (error) {
@@ -571,11 +616,19 @@ export default function BackupSecuritySection({
 		const settingsSyncedAt = settingsRes?.payload?.exportedAt || null;
 
 		if (backupSyncedAt) {
-			saveStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, backupSyncedAt);
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_BACKUP_SYNC_KEY,
+				backupSyncedAt,
+				driveAccount,
+			);
 			setLastBackupSyncAt(backupSyncedAt);
 		}
 		if (settingsSyncedAt) {
-			saveStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY, settingsSyncedAt);
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_SETTINGS_SYNC_KEY,
+				settingsSyncedAt,
+				driveAccount,
+			);
 			setLastSettingsSyncAt(settingsSyncedAt);
 		}
 
@@ -631,6 +684,7 @@ export default function BackupSecuritySection({
 					saveStoredDriveSyncAt(
 						DRIVE_LAST_BACKUP_SYNC_KEY,
 						backupSyncedAt,
+						driveAccount,
 					);
 					setLastBackupSyncAt(backupSyncedAt);
 				}
@@ -832,13 +886,18 @@ export default function BackupSecuritySection({
 		}
 
 		if (latestBackupStamp) {
-			saveStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, latestBackupStamp);
+			saveStoredDriveSyncAt(
+				DRIVE_LAST_BACKUP_SYNC_KEY,
+				latestBackupStamp,
+				driveAccount,
+			);
 			setLastBackupSyncAt(latestBackupStamp);
 		}
 		if (latestSettingsStamp) {
 			saveStoredDriveSyncAt(
 				DRIVE_LAST_SETTINGS_SYNC_KEY,
 				latestSettingsStamp,
+				driveAccount,
 			);
 			setLastSettingsSyncAt(latestSettingsStamp);
 		}
@@ -931,9 +990,11 @@ export default function BackupSecuritySection({
 			const token = await resolveDriveToken({ interactive: true });
 			const localBackupStamp = getStoredDriveSyncAt(
 				DRIVE_LAST_BACKUP_SYNC_KEY,
+				driveAccount,
 			);
 			const localSettingsStamp = getStoredDriveSyncAt(
 				DRIVE_LAST_SETTINGS_SYNC_KEY,
+				driveAccount,
 			);
 			const preview = await downloadLatestBackupFromDrive(token, {
 				localExportedAt: localBackupStamp,
@@ -1331,7 +1392,11 @@ export default function BackupSecuritySection({
 							<div className="ios-setting-desc">
 								{driveAccount.connected
 									? driveAccount.displayName
-										? `Connected · ${driveAccount.displayName}`
+										? `Connected · ${driveAccount.displayName}${
+												driveAccount.email
+													? ` (${driveAccount.email})`
+													: ""
+										  }`
 										: driveAccount.email
 										? `Connected · ${driveAccount.email}`
 										: "Connected · appDataFolder ready"
@@ -1370,6 +1435,8 @@ export default function BackupSecuritySection({
 					)}
 				</div>
 
+				{driveAccount.connected && (
+					<>
 				<div className="ios-group-row">
 					<div
 						style={{
@@ -1509,6 +1576,8 @@ export default function BackupSecuritySection({
 						<span>Pull</span>
 					</button>
 				</div>
+					</>
+				)}
 			</div>
 
 			{pullPreviewModal && (

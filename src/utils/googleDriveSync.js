@@ -63,23 +63,40 @@ export class DrivePreconditionConflictError extends Error {
 	}
 }
 
-function readSyncMeta() {
+function readSyncMeta(accountKey) {
 	try {
-		const raw = localStorage.getItem(SYNC_META_KEY);
+		const raw = localStorage.getItem(accountKey);
 		return raw ? JSON.parse(raw) : null;
 	} catch {
 		return null;
 	}
 }
 
-function writeSyncMeta(meta) {
+function writeSyncMeta(meta, accountKey) {
 	try {
-		localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+		localStorage.setItem(accountKey, JSON.stringify(meta));
 		return true;
 	} catch (error) {
 		console.error("Failed to save sync meta:", error);
 		return false;
 	}
+}
+
+function getAccountSyncMetaKey(account) {
+	const scope = account?.id
+		? `id:${account.id}`
+		: account?.email
+			? `email:${account.email.trim().toLowerCase()}`
+			: null;
+	if (!scope) {
+		throw new Error("Could not identify the signed-in Google Drive account");
+	}
+	return `${SYNC_META_KEY}:${encodeURIComponent(scope)}`;
+}
+
+async function resolveAccountSyncMetaKey() {
+	const account = await getStoredGoogleAccount();
+	return getAccountSyncMetaKey(account);
 }
 
 function makeFileSignature(file, sha256 = null, etag = null) {
@@ -102,9 +119,15 @@ function quarantinedFileMatches(entry, file, sha256 = null) {
 	);
 }
 
-function quarantineRemoteFile(file, error, sha256 = null, etag = null) {
+function quarantineRemoteFile(
+	file,
+	error,
+	sha256 = null,
+	etag = null,
+	accountKey,
+) {
 	if (!file?.id) return false;
-	const current = readSyncMeta() || {};
+	const current = readSyncMeta(accountKey) || {};
 	const quarantined = Array.isArray(current.quarantinedRemoteFiles)
 		? current.quarantinedRemoteFiles
 		: [];
@@ -119,15 +142,18 @@ function quarantineRemoteFile(file, error, sha256 = null, etag = null) {
 		message: error.message,
 		quarantinedAt: new Date().toISOString(),
 	});
-	return writeSyncMeta({
-		...current,
-		quarantinedRemoteFiles: next.slice(-50),
-	});
+	return writeSyncMeta(
+		{
+			...current,
+			quarantinedRemoteFiles: next.slice(-50),
+		},
+		accountKey,
+	);
 }
 
-function isQuarantinedRemoteFile(file, sha256 = null) {
+function isQuarantinedRemoteFile(file, sha256 = null, accountKey) {
 	if (!file?.id) return false;
-	const quarantined = readSyncMeta()?.quarantinedRemoteFiles;
+	const quarantined = readSyncMeta(accountKey)?.quarantinedRemoteFiles;
 	if (!Array.isArray(quarantined)) return false;
 	return quarantined.some((item) =>
 		quarantinedFileMatches(item, file, sha256),
@@ -344,13 +370,13 @@ function assertDriveDeltaShape(parsed, file) {
 	return { customers, entries, entries3d };
 }
 
-function getDeviceId() {
-	const current = readSyncMeta();
+function getDeviceId(accountKey) {
+	const current = readSyncMeta(accountKey);
 	if (current?.deviceId) return current.deviceId;
 	const deviceId =
 		globalThis.crypto?.randomUUID?.() ||
 		`${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-	writeSyncMeta({ ...(current || {}), deviceId });
+	writeSyncMeta({ ...(current || {}), deviceId }, accountKey);
 	return deviceId;
 }
 
@@ -871,9 +897,10 @@ export async function buildBackupSnapshot(overrideData = null) {
 export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 	const hasTokenFirst = typeof arg1 === "string";
 	const token = await resolveToken(hasTokenFirst ? arg1 : arg2?.token);
+	const accountKey = await resolveAccountSyncMetaKey();
 	const opts = hasTokenFirst ? arg2 || {} : arg1 || {};
 	const { forceOverwrite = false, data = null } = opts;
-	const localMeta = readSyncMeta() || {};
+	const localMeta = readSyncMeta(accountKey) || {};
 	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
 	const existingDeltaFiles = await findDeltaFiles(token);
 	let remoteManifest = null;
@@ -964,13 +991,13 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 			};
 		}
 
-		const pushId = `${getDeviceId()}-${Date.now()}-${crypto.randomUUID()}`;
+		const pushId = `${getDeviceId(accountKey)}-${Date.now()}-${crypto.randomUUID()}`;
 		const deltaFileName = `${DELTA_FILE_PREFIX}${pushId}.json`;
 		const deltaSha256 = await computeSha256Hex(JSON.stringify(deltaData));
 		deltaPayload = {
 			version: 1,
 			exportedAt: snapshot.exportedAt,
-			deviceId: getDeviceId(),
+			deviceId: getDeviceId(accountKey),
 			pushId,
 			data: deltaData,
 			sha256: deltaSha256,
@@ -999,7 +1026,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		version: 1,
 		revision: remoteRevision + 1,
 		exportedAt: uploaded.modifiedTime || snapshot.exportedAt,
-		deviceId: getDeviceId(),
+		deviceId: getDeviceId(accountKey),
 		pushId: deltaPayload?.pushId || null,
 		fullSnapshot: useFullSnapshot,
 		fullSnapshotFileId: useFullSnapshot ? uploaded.id : existingFile?.id || null,
@@ -1033,7 +1060,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 
 	const nextMeta = {
 		...localMeta,
-		deviceId: getDeviceId(),
+		deviceId: getDeviceId(accountKey),
 		fileId: useFullSnapshot ? uploaded.id : existingFile?.id || null,
 		lastPushedAt: manifest.exportedAt,
 		lastModifiedTime: manifest.exportedAt,
@@ -1041,7 +1068,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		lastManifestRevision: manifest.revision,
 		lastPushedVersions: currentVersions,
 	};
-	writeSyncMeta(nextMeta);
+	writeSyncMeta(nextMeta, accountKey);
 
 	return {
 		status: "pushed",
@@ -1065,7 +1092,11 @@ export async function uploadLatestBackupToDrive(tokenOrOpts, dataOrOpts) {
 	return pushBackupToDrive(tokenOrOpts || {});
 }
 
-async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
+async function pullBackupFromDriveInternal(
+	arg1 = {},
+	arg2 = null,
+	accountKey,
+) {
 	const hasTokenFirst = typeof arg1 === "string";
 	const token = await resolveToken(hasTokenFirst ? arg1 : arg2?.token);
 	const opts = hasTokenFirst ? arg2 || {} : arg1 || {};
@@ -1078,9 +1109,9 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 		expectedSnapshotEtag = null,
 	} = opts;
 
-	const localMeta = readSyncMeta() || {};
+	const localMeta = readSyncMeta(accountKey) || {};
 	const manifestFile = await findFileInAppData(token, MANIFEST_FILE_NAME);
-	if (isQuarantinedRemoteFile(manifestFile)) {
+	if (isQuarantinedRemoteFile(manifestFile, null, accountKey)) {
 		return {
 			status: "quarantined",
 			code: "DRIVE_MANIFEST_QUARANTINED",
@@ -1176,7 +1207,7 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 
 	for (const deltaFile of deltaFiles) {
 		if (appliedDeltaIds.has(deltaFile.id)) continue;
-		if (isQuarantinedRemoteFile(deltaFile)) {
+		if (isQuarantinedRemoteFile(deltaFile, null, accountKey)) {
 			return {
 				status: "quarantined",
 				code: "DRIVE_DELTA_QUARANTINED",
@@ -1246,7 +1277,7 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 	let exportedAt = null;
 	let parsedData = null;
 	if (file) {
-		if (isQuarantinedRemoteFile(file)) {
+		if (isQuarantinedRemoteFile(file, null, accountKey)) {
 			return {
 				status: "quarantined",
 				code: "DRIVE_SNAPSHOT_QUARANTINED",
@@ -1387,26 +1418,31 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 	const manifestRevision = remoteManifest
 		? Number(remoteManifest.revision || localMeta.lastManifestRevision || 0)
 		: Number(localMeta.lastManifestRevision || 0);
-	if (!preview) writeSyncMeta({
-		...localMeta,
-		fileId: file?.id || localMeta.fileId || null,
-		lastPulledAt: pulledAt,
-		lastRemoteExportedAt: latestServerModifiedTime,
-		lastModifiedTime: latestServerModifiedTime || pulledAt,
-		lastSha256: parsed?.sha256 || null,
-		lastManifestRevision: manifestRevision,
-		appliedDeltaIds: Array.from(new Set(nextAppliedDeltaIds)),
-		...(restored
-			? {
-					lastPushedAt: latestServerModifiedTime,
-					lastPushedVersions: buildVersionMap({
-						customers: restored.allCustomers,
-						entries: restored.allEntries,
-						entries3d: restored.allEntries3d,
-					}),
-			  }
-			: {}),
-	});
+	if (!preview) {
+		writeSyncMeta(
+			{
+				...localMeta,
+				fileId: file?.id || localMeta.fileId || null,
+				lastPulledAt: pulledAt,
+				lastRemoteExportedAt: latestServerModifiedTime,
+				lastModifiedTime: latestServerModifiedTime || pulledAt,
+				lastSha256: parsed?.sha256 || null,
+				lastManifestRevision: manifestRevision,
+				appliedDeltaIds: Array.from(new Set(nextAppliedDeltaIds)),
+				...(restored
+					? {
+							lastPushedAt: latestServerModifiedTime,
+							lastPushedVersions: buildVersionMap({
+								customers: restored.allCustomers,
+								entries: restored.allEntries,
+								entries3d: restored.allEntries3d,
+							}),
+					  }
+					: {}),
+			},
+			accountKey,
+		);
+	}
 
 	return {
 		status:
@@ -1431,8 +1467,9 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 }
 
 export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
+	const accountKey = await resolveAccountSyncMetaKey();
 	try {
-		return await pullBackupFromDriveInternal(arg1, arg2);
+		return await pullBackupFromDriveInternal(arg1, arg2, accountKey);
 	} catch (error) {
 		if (!(error instanceof DriveSnapshotCorruptionError)) throw error;
 		const persisted = quarantineRemoteFile(
@@ -1440,6 +1477,7 @@ export async function pullBackupFromDrive(arg1 = {}, arg2 = null) {
 			error,
 			error.sha256 || null,
 			error.etag || null,
+			accountKey,
 		);
 		console.error(
 			`Google Drive snapshot quarantined [${error.code}/${error.stage}]`,
@@ -1556,7 +1594,10 @@ export async function downloadLatestSettingsFromDrive(tokenOrOpts, opts = {}) {
 
 export async function getDriveSyncStatus() {
 	const account = await getStoredGoogleAccount().catch(() => null);
-	const localMeta = readSyncMeta();
+	const localMeta =
+		account?.id || account?.email
+			? readSyncMeta(getAccountSyncMetaKey(account))
+			: null;
 	return {
 		account,
 		meta: localMeta,
