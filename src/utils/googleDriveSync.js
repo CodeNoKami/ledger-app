@@ -374,6 +374,114 @@ function recordVersion(record) {
 	};
 }
 
+function comparableSyncVersion(value) {
+	if (value === null || value === undefined || value === "") return null;
+	const numeric = Number(value);
+	if (Number.isFinite(numeric)) return numeric;
+	const timestamp = Date.parse(value);
+	return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function mergeDriveRecords(baseRecords, deltaRecords, sourceSyncVersion) {
+	const byId = new Map();
+	for (const record of baseRecords) {
+		byId.set(record.id, {
+			record: {
+				...record,
+				syncVersion:
+					record.syncVersion ?? record.sync_version ?? sourceSyncVersion,
+			},
+			sourceSyncVersion:
+				record.syncVersion ?? record.sync_version ?? sourceSyncVersion,
+		});
+	}
+
+	for (const { records, syncVersion } of deltaRecords) {
+		for (const record of records) {
+			const incomingSyncVersion =
+				record.syncVersion ?? record.sync_version ?? syncVersion;
+			const previous = byId.get(record.id);
+			const previousVersion = comparableSyncVersion(
+				previous?.sourceSyncVersion,
+			);
+			const nextVersion = comparableSyncVersion(incomingSyncVersion);
+			const previousTime =
+				Date.parse(
+					previous?.record.updatedAt ||
+						previous?.record.updated_at ||
+						previous?.record.deletedAt ||
+						previous?.record.deleted_at ||
+						0,
+				) || 0;
+			const nextTime =
+				Date.parse(
+					record.updatedAt ||
+						record.updated_at ||
+						record.deletedAt ||
+						record.deleted_at ||
+						0,
+				) || 0;
+			const incomingIsDeleted = Boolean(
+				record.deletedAt ?? record.deleted_at,
+			);
+			const previousIsDeleted = Boolean(
+				previous?.record.deletedAt ?? previous?.record.deleted_at,
+			);
+			const nextWins = !previous
+				? true
+				: previousVersion !== null && nextVersion !== null
+					? nextVersion > previousVersion ||
+						(nextVersion === previousVersion &&
+							(nextTime > previousTime ||
+								(nextTime === previousTime &&
+									incomingIsDeleted &&
+									!previousIsDeleted)))
+					: nextTime > previousTime ||
+						(nextTime === previousTime &&
+							incomingIsDeleted &&
+							!previousIsDeleted);
+			if (nextWins) {
+				byId.set(record.id, {
+					record: {
+						...record,
+						syncVersion: incomingSyncVersion,
+					},
+					sourceSyncVersion: incomingSyncVersion,
+				});
+			}
+		}
+	}
+
+	return Array.from(byId.values(), ({ record }) => record);
+}
+
+function mergeDriveSnapshotAndDeltas(parsedData, deltas) {
+	try {
+		const merged = {};
+		for (const type of ["customers", "entries", "entries3d"]) {
+			merged[type] = mergeDriveRecords(
+				parsedData?.[type] || [],
+				deltas.map((delta) => ({
+					records: delta[type],
+					syncVersion: delta.serverModifiedTime,
+				})),
+				parsedData?.serverModifiedTime,
+			);
+		}
+		return merged;
+	} catch (cause) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_DELTA_MERGE_FAILED",
+			stage: "delta_merge",
+			message: `Google Drive delta merge failed: ${
+				cause instanceof Error ? cause.message : String(cause)
+			}`,
+			file: deltas[deltas.length - 1]?.file || null,
+			cause,
+		});
+	}
+}
+
 function buildVersionMap(data) {
 	const versions = {};
 	for (const type of ["customers", "entries", "entries3d"]) {
@@ -392,7 +500,7 @@ function sameVersion(left, right) {
 	);
 }
 
-async function buildPullPreviewSummary(parsedData, deltas) {
+async function buildPullPreviewSummary(parsedData) {
 	const [localCustomers, localEntries, localEntries3d] = await Promise.all([
 		getCustomers({ includeDeleted: true }),
 		getEntries({ includeDeleted: true }),
@@ -408,17 +516,6 @@ async function buildPullPreviewSummary(parsedData, deltas) {
 		entries: parsedData?.entries || [],
 		entries3d: parsedData?.entries3d || [],
 	};
-
-	for (const delta of deltas) {
-		for (const type of ["customers", "entries", "entries3d"]) {
-			const incoming = Array.isArray(delta[type]) ? delta[type] : [];
-			const remoteById = new Map(
-				remoteData[type].map((item) => [item.id, item]),
-			);
-			for (const item of incoming) remoteById.set(item.id, item);
-			remoteData[type] = Array.from(remoteById.values());
-		}
-	}
 
 	const summary = {
 		destructive: 0,
@@ -1054,7 +1151,7 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 				message: "Google Drive snapshot changed while reviewing the pull",
 			};
 		}
-		if (!file.etag || file.etag !== expectedSnapshotEtag) {
+		if (file.etag && file.etag !== expectedSnapshotEtag) {
 			return {
 				status: "changed",
 				code: "DRIVE_REMOTE_CHANGED",
@@ -1135,6 +1232,7 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 		deltas.push({
 			fileId: deltaFile.id,
 			fileName: deltaFile.name,
+			file: deltaFile,
 			serverModifiedTime:
 				deltaFile.modifiedTime || parsedDelta.exportedAt || null,
 			customers: deltaCustomers,
@@ -1144,7 +1242,7 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 	}
 
 	let parsed = null;
-	let snapshotStatus = "empty";
+	let snapshotStatus;
 	let exportedAt = null;
 	let parsedData = null;
 	if (file) {
@@ -1192,16 +1290,12 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 		}
 
 		exportedAt = parsed?.exportedAt || file.modifiedTime || null;
-		const remoteMs = Date.parse(exportedAt || 0) || 0;
-		const localMs = Date.parse(localExportedAt || 0) || 0;
-		snapshotStatus =
-			localMs > 0 && remoteMs > 0 && remoteMs <= localMs
-				? "stale"
-				: "ready";
+		const snapshotServerModifiedTime =
+			parsed?.serverModifiedTime || file.modifiedTime || exportedAt;
 		parsedData = {
 			...validated,
 			exportedAt,
-			serverModifiedTime: file.modifiedTime || exportedAt,
+			serverModifiedTime: snapshotServerModifiedTime,
 		};
 	}
 
@@ -1217,62 +1311,72 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 			status: "action_required",
 			code: "DRIVE_BASE_SNAPSHOT_MISSING",
 			action: "REBASELINE_FULL_PUSH",
+			message:
+				"Google Drive snapshot file is missing; a full push is required before pulling deltas.",
 		};
 	}
 
-	if (deltas.length > 0 && snapshotStatus !== "ready") {
-		return {
-			status: "action_required",
-			code: "DRIVE_BASE_SNAPSHOT_STALE",
-			action: "REBASELINE_FULL_PUSH",
-		};
-	}
-
-	const previewSummary = preview
-		? await buildPullPreviewSummary(parsedData, deltas)
-		: null;
-
-	let restored = null;
-	if (applyRestore) {
-		const restoreJobs = [];
-		if (snapshotStatus === "ready" && parsedData) {
-			restoreJobs.push({
-				customers: parsedData.customers,
-				entries: parsedData.entries,
-				entries3d: parsedData.entries3d,
-				hasCustomers: parsedData.hasCustomers,
-				hasEntries: parsedData.hasEntries,
-				hasEntries3d: parsedData.hasEntries3d,
-				mode,
-				incomingSyncVersion: parsedData.serverModifiedTime,
-			});
-		}
-		for (const delta of deltas) {
-			restoreJobs.push({
-				customers: delta.customers,
-				entries: delta.entries,
-				entries3d: delta.entries3d,
-				hasCustomers: true,
-				hasEntries: true,
-				hasEntries3d: true,
-				mode,
-				incomingSyncVersion: delta.serverModifiedTime,
-			});
-		}
-		if (restoreJobs.length > 0) {
-			restored = await restoreLedgerDataBatch({ jobs: restoreJobs });
-		}
-	}
-
-	const pulledAt = new Date().toISOString();
-	const latestServerTime = deltas.reduce(
+	const latestRemoteMs = deltas.reduce(
 		(latest, delta) =>
 			Math.max(
 				latest,
 				Date.parse(delta.serverModifiedTime || 0) || 0,
 			),
-		Date.parse(exportedAt || 0) || 0,
+		Date.parse(parsedData?.serverModifiedTime || 0) || 0,
 	);
+	const localMs = Date.parse(localExportedAt || 0) || 0;
+	snapshotStatus =
+		localMs > 0 && latestRemoteMs > 0 && latestRemoteMs <= localMs
+			? "stale"
+			: "ready";
+
+	if (deltas.length > 0 && snapshotStatus === "stale") {
+		return {
+			status: "action_required",
+			code: "DRIVE_BASE_SNAPSHOT_STALE",
+			action: "REBASELINE_FULL_PUSH",
+			message:
+				"Google Drive snapshot and deltas are older than local data; a full push is required.",
+		};
+	}
+
+	if (parsedData) {
+		const mergedData = mergeDriveSnapshotAndDeltas(parsedData, deltas);
+		parsedData = { ...parsedData, ...mergedData };
+	}
+
+	const previewSummary = preview
+		? await buildPullPreviewSummary(parsedData)
+		: null;
+
+	let restored = null;
+	if (applyRestore) {
+		if (parsedData && snapshotStatus === "ready") {
+			restored = await restoreLedgerDataBatch({
+				jobs: [
+					{
+						customers: parsedData.customers,
+						entries: parsedData.entries,
+						entries3d: parsedData.entries3d,
+						hasCustomers:
+							parsedData.hasCustomers ||
+							deltas.some((delta) => delta.customers.length > 0),
+						hasEntries:
+							parsedData.hasEntries ||
+							deltas.some((delta) => delta.entries.length > 0),
+						hasEntries3d:
+							parsedData.hasEntries3d ||
+							deltas.some((delta) => delta.entries3d.length > 0),
+						mode,
+						incomingSyncVersion: null,
+					},
+				],
+			});
+		}
+	}
+
+	const pulledAt = new Date().toISOString();
+	const latestServerTime = latestRemoteMs;
 	const latestServerModifiedTime =
 		latestServerTime > 0
 			? new Date(latestServerTime).toISOString()
@@ -1318,10 +1422,9 @@ async function pullBackupFromDriveInternal(arg1 = {}, arg2 = null) {
 		deltas,
 		preview: previewSummary,
 		counts: {
-			customers: restored ? restored.customers.length : parsedData?.customers.length || 0,
-			entries: restored ? restored.entries.length : parsedData?.entries.length || 0,
-			entries3d:
-				restored ? restored.entries3d.length : parsedData?.entries3d.length || 0,
+			customers: parsedData?.customers.length || 0,
+			entries: parsedData?.entries.length || 0,
+			entries3d: parsedData?.entries3d.length || 0,
 		},
 		restored,
 	};

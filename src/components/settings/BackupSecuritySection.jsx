@@ -909,7 +909,8 @@ export default function BackupSecuritySection({
 			if (preview.status === "action_required") {
 				onToast?.(
 					preview.action === "REBASELINE_FULL_PUSH"
-						? "Drive base snapshot is missing or stale. Re-baseline full push required."
+						? preview.message ||
+							"Drive base snapshot is missing. Re-baseline full push required."
 						: preview.code || "Drive pull requires a sync action",
 				);
 				return;
