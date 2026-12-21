@@ -13,6 +13,7 @@ import {
 	LogOut,
 	AlertTriangle,
 	X,
+	Copy,
 } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
@@ -53,6 +54,7 @@ import IosSwitch from "../IosSwitch";
 import LoadingIndicator from "../LoadingIndicator";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { getStoredGoogleAccount } from "../../utils/googleAuthDrive";
+import { copyPlainText } from "../../utils/ledgerCalc";
 
 const DRIVE_LAST_BACKUP_SYNC_KEY = "ledger_drive_last_backup_synced_at";
 const DRIVE_LAST_SETTINGS_SYNC_KEY = "ledger_drive_last_settings_synced_at";
@@ -60,6 +62,8 @@ const LEGACY_DRIVE_LAST_SYNC_KEY = "ledger_drive_last_synced_at";
 const DRIVE_TOKEN_KEY = "ledger_google_drive_token_v1";
 const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
 const MAX_SETTINGS_IMPORT_BYTES = 1 * 1024 * 1024;
+const JSON_TOKEN_PATTERN =
+	/("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|(true|false|null)|(\s+)|([\s\S])/g;
 const BACKUP_ACTION = {
 	signIn: "sign-in",
 	signOut: "sign-out",
@@ -72,6 +76,41 @@ const BACKUP_ACTION = {
 	viewSnapshot: "view-snapshot",
 	forcePush: "force-push",
 };
+
+function renderHighlightedJson(json) {
+	const tokens = [];
+	let match;
+
+	while ((match = JSON_TOKEN_PATTERN.exec(json)) !== null) {
+		const [token, stringToken, numberToken, literalToken, whitespaceToken] =
+			match;
+		if (whitespaceToken) {
+			tokens.push(token);
+			continue;
+		}
+
+		let className = "";
+		if (stringToken) {
+			const rest = json.slice(match.index + token.length);
+			className = /^\s*:/.test(rest)
+				? "drive-snapshot-json__key"
+				: "drive-snapshot-json__string";
+		} else if (numberToken) {
+			className = "drive-snapshot-json__number";
+		} else if (literalToken) {
+			className = "drive-snapshot-json__literal";
+		}
+
+		tokens.push(
+			<span className={className || undefined} key={match.index}>
+				{token}
+			</span>,
+		);
+	}
+
+	JSON_TOKEN_PATTERN.lastIndex = 0;
+	return tokens;
+}
 
 function getStoredDriveSyncAt(key) {
 	try {
@@ -171,8 +210,7 @@ export default function BackupSecuritySection({
 			setGraceMs(getBiometricGraceMs());
 		};
 		window.addEventListener(SETTINGS_RESTORED_EVENT, refresh);
-		return () =>
-			window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
+		return () => window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
 	}, []);
 
 	const resolveDriveToken = async ({ interactive = true } = {}) => {
@@ -291,9 +329,7 @@ export default function BackupSecuritySection({
 		try {
 			saveBiometricSetting(next);
 			setBiometricEnabled(next);
-			onToast?.(
-				next ? "Biometric Lock enabled" : "Biometric Lock disabled",
-			);
+			onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
 		} catch (error) {
 			setBiometricEnabled(getBiometricSetting());
 			onToast?.(error?.message || "Could not save biometric setting");
@@ -518,10 +554,7 @@ export default function BackupSecuritySection({
 
 		let settingsRes;
 		try {
-			settingsRes = await uploadLatestSettingsToDrive(
-				token,
-				forceOverwrite,
-			);
+			settingsRes = await uploadLatestSettingsToDrive(token, forceOverwrite);
 		} catch (error) {
 			return {
 				status: "partial",
@@ -534,21 +567,15 @@ export default function BackupSecuritySection({
 		}
 
 		const backupSyncedAt =
-			backupRes?.payload?.exportedAt ||
-			backupRes?.exportedAt ||
-			null;
-		const settingsSyncedAt =
-			settingsRes?.payload?.exportedAt || null;
+			backupRes?.payload?.exportedAt || backupRes?.exportedAt || null;
+		const settingsSyncedAt = settingsRes?.payload?.exportedAt || null;
 
 		if (backupSyncedAt) {
 			saveStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, backupSyncedAt);
 			setLastBackupSyncAt(backupSyncedAt);
 		}
 		if (settingsSyncedAt) {
-			saveStoredDriveSyncAt(
-				DRIVE_LAST_SETTINGS_SYNC_KEY,
-				settingsSyncedAt,
-			);
+			saveStoredDriveSyncAt(DRIVE_LAST_SETTINGS_SYNC_KEY, settingsSyncedAt);
 			setLastSettingsSyncAt(settingsSyncedAt);
 		}
 
@@ -677,7 +704,9 @@ export default function BackupSecuritySection({
 				true,
 			);
 			if (res?.status === "conflict") {
-				throw new Error("Drive still reports a conflict during re-baseline");
+				throw new Error(
+					"Drive still reports a conflict during re-baseline",
+				);
 			}
 			if (res?.status === "partial") {
 				onToast?.(
@@ -691,7 +720,10 @@ export default function BackupSecuritySection({
 				typeof pending.fileName === "string" &&
 				pending.fileName.startsWith("ledger_delta_v1_")
 			) {
-				const removed = await deleteRemoteFile(pending.token, pending.fileId);
+				const removed = await deleteRemoteFile(
+					pending.token,
+					pending.fileId,
+				);
 				if (!removed) {
 					console.warn("Could not delete quarantined remote file");
 				}
@@ -800,10 +832,7 @@ export default function BackupSecuritySection({
 		}
 
 		if (latestBackupStamp) {
-			saveStoredDriveSyncAt(
-				DRIVE_LAST_BACKUP_SYNC_KEY,
-				latestBackupStamp,
-			);
+			saveStoredDriveSyncAt(DRIVE_LAST_BACKUP_SYNC_KEY, latestBackupStamp);
 			setLastBackupSyncAt(latestBackupStamp);
 		}
 		if (latestSettingsStamp) {
@@ -861,8 +890,7 @@ export default function BackupSecuritySection({
 						status: result.status,
 						file: result.file,
 						exportedAt: result.exportedAt,
-						latestServerModifiedTime:
-							result.latestServerModifiedTime,
+						latestServerModifiedTime: result.latestServerModifiedTime,
 						manifestRevision: result.manifestRevision,
 						snapshotEtag: result.snapshotEtag,
 						parsed: result.parsed,
@@ -871,7 +899,7 @@ export default function BackupSecuritySection({
 					},
 					null,
 					2,
-			),
+				),
 			});
 		} catch (error) {
 			console.error("Drive snapshot view error:", error);
@@ -879,6 +907,19 @@ export default function BackupSecuritySection({
 			onToast?.(error?.message || "Could not view Google Drive snapshot");
 		} finally {
 			setBusyAction(null);
+		}
+	};
+
+	const handleCopyDriveSnapshot = async () => {
+		if (!driveSnapshotModal) return;
+		try {
+			await copyPlainText(driveSnapshotModal.json);
+			await haptic("success");
+			onToast?.("Snapshot JSON copied");
+		} catch (error) {
+			console.error("Drive snapshot copy error:", error);
+			await haptic("error");
+			onToast?.(error?.message || "Could not copy snapshot JSON");
 		}
 	};
 
@@ -910,7 +951,7 @@ export default function BackupSecuritySection({
 				onToast?.(
 					preview.action === "REBASELINE_FULL_PUSH"
 						? preview.message ||
-							"Drive base snapshot is missing. Re-baseline full push required."
+								"Drive base snapshot is missing. Re-baseline full push required."
 						: preview.code || "Drive pull requires a sync action",
 				);
 				return;
@@ -1111,48 +1152,6 @@ export default function BackupSecuritySection({
 					>
 						<span
 							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-indigo)" }}
-						>
-							<Eye size={16} />
-						</span>
-						<div>
-							<div
-								className="ios-setting-title"
-								data-setting-title="View Google Drive Snapshot"
-							>
-								View Google Drive Snapshot
-							</div>
-							<div className="ios-setting-desc">
-								Read appDataFolder backup without applying it
-							</div>
-						</div>
-					</div>
-					<button
-						type="button"
-						className="ios-pill-btn"
-						disabled={busyBackup}
-						onClick={handleViewDriveSnapshot}
-					>
-						{busyAction === BACKUP_ACTION.viewSnapshot ? (
-							<LoadingIndicator label="Working" />
-						) : (
-							<Eye size={14} />
-						)}
-						<span>View</span>
-					</button>
-				</div>
-
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.65rem",
-							flex: 1,
-						}}
-					>
-						<span
-							className="ios-icon"
 							style={{ backgroundColor: "var(--ios-teal)" }}
 						>
 							<Upload size={16} />
@@ -1334,8 +1333,8 @@ export default function BackupSecuritySection({
 									? driveAccount.displayName
 										? `Connected · ${driveAccount.displayName}`
 										: driveAccount.email
-											? `Connected · ${driveAccount.email}`
-											: "Connected · appDataFolder ready"
+										? `Connected · ${driveAccount.email}`
+										: "Connected · appDataFolder ready"
 									: "Not signed in · Connect for 4–5 device sync"}
 							</div>
 						</div>
@@ -1384,6 +1383,48 @@ export default function BackupSecuritySection({
 							className="ios-icon"
 							style={{ backgroundColor: "var(--ios-indigo)" }}
 						>
+							<Eye size={16} />
+						</span>
+						<div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="View Google Drive Snapshot"
+							>
+								View Google Drive Snapshot
+							</div>
+							<div className="ios-setting-desc">
+								Read appDataFolder backup without applying it
+							</div>
+						</div>
+					</div>
+					<button
+						type="button"
+						className="ios-pill-btn"
+						disabled={busyBackup}
+						onClick={handleViewDriveSnapshot}
+					>
+						{busyAction === BACKUP_ACTION.viewSnapshot ? (
+							<LoadingIndicator label="Working" />
+						) : (
+							<Eye size={14} />
+						)}
+						<span>View</span>
+					</button>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-indigo)" }}
+						>
 							<CloudUpload size={16} />
 						</span>
 						<div>
@@ -1401,13 +1442,13 @@ export default function BackupSecuritySection({
 														lastBackupSyncAt,
 												  ).toLocaleString()
 												: "not synced"
-										} · Settings: ${
+									  } · Settings: ${
 											lastSettingsSyncAt
 												? new Date(
 														lastSettingsSyncAt,
 												  ).toLocaleString()
 												: "not synced"
-										}`
+									  }`
 									: "Upload latest backup & settings to appDataFolder"}
 							</div>
 						</div>
@@ -1890,33 +1931,31 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<textarea
-							readOnly
-							value={driveSnapshotModal.json}
+						<pre
+							className="drive-snapshot-json"
 							aria-label="Google Drive snapshot JSON"
-							style={{
-								width: "100%",
-								height: "65vh",
-								marginTop: "0.85rem",
-								padding: "0.75rem",
-								borderRadius: "0.75rem",
-								border: "1px solid rgba(255, 255, 255, 0.14)",
-								background: "rgba(0, 0, 0, 0.28)",
-								color: "inherit",
-								fontFamily: "monospace",
-								fontSize: "0.75rem",
-								lineHeight: 1.4,
-								resize: "vertical",
-							}}
-						/>
+						>
+							<code>
+								{renderHighlightedJson(driveSnapshotModal.json)}
+							</code>
+						</pre>
 
 						<div
 							style={{
 								display: "flex",
 								justifyContent: "flex-end",
+								gap: "0.5rem",
 								marginTop: "0.85rem",
 							}}
 						>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								onClick={handleCopyDriveSnapshot}
+							>
+								<Copy size={14} />
+								Copy
+							</button>
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--tint"
