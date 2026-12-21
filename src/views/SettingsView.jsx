@@ -142,6 +142,10 @@ export default function SettingsView({
         { title: "Application", keywords: "app ledger technology" },
         { title: "What's New", keywords: "release features" },
         { title: "Check for Updates", keywords: "github release update" },
+        {
+          title: "Check for Bug-Fix Update",
+          keywords: "ota web bundle bug fix github release",
+        },
         { title: "Saved Customers", keywords: "customer count" },
         { title: "Calculation Entries", keywords: "entry count" },
         { title: "Calculation Formula", keywords: "2d formula" },
@@ -251,6 +255,7 @@ export default function SettingsView({
           <AboutPrivacySection
             customersCount={customersCount}
             entriesCount={entriesCount}
+            onToast={onToast}
           />
           <AppVersionSection appName="Ledger" />
           <Disclaimer />

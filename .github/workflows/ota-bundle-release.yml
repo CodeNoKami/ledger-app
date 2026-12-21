@@ -1,0 +1,127 @@
+name: Publish Android OTA Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_tag:
+        description: "Existing latest APK release tag (e.g. v2.2.1)"
+        required: true
+        type: string
+      version:
+        description: "New OTA semantic version (e.g. 2.2.2-hotfix.1)"
+        required: true
+        type: string
+      min_native_version_code:
+        description: "Minimum installed Android versionCode allowed to apply this bundle"
+        required: true
+        type: number
+      notes:
+        description: "Short bug-fix note"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current app source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: master
+
+      - name: Validate release target and OTA version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_TAG: ${{ inputs.target_tag }}
+          OTA_VERSION: ${{ inputs.version }}
+          MIN_NATIVE_VERSION_CODE: ${{ inputs.min_native_version_code }}
+        run: |
+          if ! [[ "$TARGET_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid target release tag: $TARGET_TAG"
+            exit 1
+          fi
+          if ! [[ "$OTA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Invalid OTA semantic version: $OTA_VERSION"
+            exit 1
+          fi
+          if ! [[ "$MIN_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$MIN_NATIVE_VERSION_CODE" -lt 1 ]; then
+            echo "Invalid minimum native versionCode: $MIN_NATIVE_VERSION_CODE"
+            exit 1
+          fi
+
+          gh release view "$TARGET_TAG" >/dev/null
+          LATEST_TAG="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          if [ "$LATEST_TAG" != "$TARGET_TAG" ]; then
+            echo "OTA assets must be attached to the latest APK release ($LATEST_TAG)."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Build web bundle
+        env:
+          VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID }}
+        run: |
+          if [ -z "$VITE_GOOGLE_DRIVE_CLIENT_ID" ]; then
+            echo "Missing VITE_GOOGLE_DRIVE_CLIENT_ID repository variable."
+            exit 1
+          fi
+          npm ci
+          npm run build
+
+      - name: Create OTA bundle and manifest
+        env:
+          TARGET_TAG: ${{ inputs.target_tag }}
+          OTA_VERSION: ${{ inputs.version }}
+          MIN_NATIVE_VERSION_CODE: ${{ inputs.min_native_version_code }}
+          OTA_NOTES: ${{ inputs.notes }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if [ ! -f dist/index.html ]; then
+            echo "Web bundle is missing dist/index.html."
+            exit 1
+          fi
+          mkdir -p release-assets
+          (cd dist && zip -rq "$GITHUB_WORKSPACE/release-assets/web-bundle.zip" .)
+          OTA_SHA256="$(sha256sum release-assets/web-bundle.zip | awk '{print $1}')"
+
+          OTA_REPO_SLUG="$REPO_SLUG" \
+          OTA_TAG_NAME="$TARGET_TAG" \
+          OTA_VERSION="$OTA_VERSION" \
+          OTA_MIN_NATIVE_VERSION_CODE="$MIN_NATIVE_VERSION_CODE" \
+          OTA_SHA256="$OTA_SHA256" \
+          OTA_NOTES="${OTA_NOTES:-Bug-fix web bundle}" \
+          node <<'NODE'
+          const fs = require("node:fs");
+          const manifest = {
+            version: process.env.OTA_VERSION,
+            minNativeVersionCode: Number(process.env.OTA_MIN_NATIVE_VERSION_CODE),
+            url: `https://github.com/${process.env.OTA_REPO_SLUG}/releases/download/${process.env.OTA_TAG_NAME}/web-bundle.zip`,
+            sha256: process.env.OTA_SHA256,
+            notes: process.env.OTA_NOTES,
+          };
+          fs.writeFileSync(
+            "release-assets/ota-manifest.json",
+            `${JSON.stringify(manifest, null, 2)}\n`,
+          );
+          NODE
+
+          cat release-assets/ota-manifest.json
+
+      - name: Replace OTA assets on existing APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_TAG: ${{ inputs.target_tag }}
+        run: |
+          gh release upload "$TARGET_TAG" \
+            release-assets/web-bundle.zip \
+            release-assets/ota-manifest.json \
+            --clobber

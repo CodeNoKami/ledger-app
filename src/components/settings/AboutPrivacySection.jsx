@@ -16,8 +16,15 @@ import {
   CalendarDays,
   ShieldCheck,
   DatabaseBackup,
+  RotateCcw,
 } from "lucide-react";
 import { haptic } from "../../utils/haptics";
+import {
+  checkForOtaUpdate,
+  getOtaStatus,
+  resetOtaToBuiltin,
+} from "../../services/otaUpdate.js";
+import { getDeveloperMode } from "../../utils/developerDiagnostics";
 import {
   FALLBACK_VERSION,
   fetchLatestReleaseMeta,
@@ -67,6 +74,10 @@ export default function AboutPrivacySection({
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [statusNote, setStatusNote] = useState("");
   const [availableUpdate, setAvailableUpdate] = useState(null);
+  const [otaStatus, setOtaStatus] = useState(null);
+  const [checkingOta, setCheckingOta] = useState(false);
+  const [otaMessage, setOtaMessage] = useState("");
+  const [otaDebug, setOtaDebug] = useState("");
   const [versionInfo, setVersionInfo] = useState({
     version: FALLBACK_VERSION,
     build: "",
@@ -99,6 +110,23 @@ export default function AboutPrivacySection({
 
     loadVersion();
 
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getOtaStatus()
+      .then((status) => {
+        if (!cancelled) setOtaStatus(status);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setOtaMessage("Could not read the current bundle status.");
+          setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -176,6 +204,93 @@ export default function AboutPrivacySection({
     if (!availableUpdate?.downloadUrl) return;
     window.open(availableUpdate.downloadUrl, "_blank", "noopener,noreferrer");
     setAvailableUpdate(null);
+  };
+
+  const handleCheckForOtaUpdate = async () => {
+    if (checkingOta) return;
+    await haptic("selection");
+    setCheckingOta(true);
+    setOtaMessage("");
+    setOtaDebug("");
+    setOtaStatus((previous) => ({
+      ...previous,
+      status: "checking",
+      apkReleaseUrl: "",
+    }));
+    try {
+      const result = await checkForOtaUpdate();
+      setOtaStatus((previous) => ({
+        ...previous,
+        ...result,
+        supported: result.status !== "unsupported",
+        isOtaActive: previous?.isOtaActive || false,
+      }));
+      setOtaDebug(
+        result.debug ? JSON.stringify(result.debug, null, 2) : "",
+      );
+      if (result.status === "requires-apk-update") {
+        setOtaMessage(
+          "This fix needs a newer APK. Install the latest app version, then check again.",
+        );
+      } else if (result.status === "update-queued") {
+        setOtaMessage(
+          `v${result.latestVersion} is downloaded and will apply when the app restarts or moves to the background.${result.notes ? ` ${result.notes}` : ""}`,
+        );
+        setOtaStatus((previous) => ({
+          ...previous,
+          pendingVersion: result.latestVersion,
+        }));
+      } else if (result.status === "update-pending") {
+        setOtaMessage(
+          `v${result.pendingVersion} is queued and will apply when the app restarts or moves to the background.`,
+        );
+      } else if (result.status === "unsupported") {
+        setOtaMessage("Bug-fix updates are available in the Android app.");
+      } else {
+        setOtaMessage("No bug-fix update is available.");
+      }
+    } catch (error) {
+      setOtaMessage("Could not check for bug-fix updates. Try again when online.");
+      setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
+    } finally {
+      setCheckingOta(false);
+      getOtaStatus()
+        .then((status) =>
+          setOtaStatus((previous) => ({
+            ...previous,
+            ...status,
+            status: previous?.status,
+          })),
+        )
+        .catch((error) => {
+          setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
+        });
+    }
+  };
+
+  const handleResetOta = async () => {
+    if (
+      !window.confirm(
+        "Reset to the built-in app bundle? The app will reload.",
+      )
+    ) {
+      return;
+    }
+    try {
+      await resetOtaToBuiltin();
+    } catch (error) {
+      setOtaMessage("Could not reset the app bundle.");
+      setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
+    }
+  };
+
+  const handleOpenApkReleases = () => {
+    window.open(
+      otaStatus?.apkReleaseUrl ||
+        "https://github.com/CodeNoKami/ledger-app/releases",
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   useEffect(() => {
@@ -303,6 +418,117 @@ export default function AboutPrivacySection({
 
           <ChevronRight size={16} className="about-row__chevron" />
         </button>
+
+        <div className="ios-group-row ios-group-row--col">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+            }}
+          >
+            <span
+              className="ios-icon"
+              style={{ backgroundColor: "var(--ios-green)" }}
+            >
+              <Download size={16} />
+            </span>
+            <div>
+              <div className="ios-setting-title">Current Web Bundle</div>
+              <div className="ios-setting-desc tabular">
+                {otaStatus?.supported === false
+                  ? "Android app only"
+                  : otaStatus?.currentVersion
+                    ? `v${otaStatus.currentVersion} · ${otaStatus.isOtaActive ? "OTA active" : "Built-in"}${otaStatus.pendingVersion ? ` · v${otaStatus.pendingVersion} queued` : ""}`
+                    : "Loading bundle version..."}
+              </div>
+              {otaStatus?.lastOtaCheckAt && (
+                <div className="ios-setting-desc tabular">
+                  Last checked {new Date(otaStatus.lastOtaCheckAt).toLocaleString()}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="ios-setting-desc">
+            Manual web-bundle updates do not change local records or Google Drive data.
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="ios-group-row ios-group-row--btn"
+          onClick={handleCheckForOtaUpdate}
+          disabled={checkingOta || otaStatus?.supported === false}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.65rem",
+              minWidth: 0,
+            }}
+          >
+            <span
+              className="ios-icon"
+              style={{ backgroundColor: "var(--ios-indigo)" }}
+            >
+              {checkingOta ? (
+                <LoadingIndicator label="Checking for bug-fix updates" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
+            </span>
+            <div>
+              <div className="ios-setting-title">
+                {checkingOta ? "Checking..." : "Check for Bug-Fix Update"}
+              </div>
+              {otaMessage && (
+                <div className="ios-setting-desc">{otaMessage}</div>
+              )}
+            </div>
+          </div>
+          <ChevronRight size={16} className="about-row__chevron" />
+        </button>
+
+        {otaStatus?.status === "requires-apk-update" && (
+          <button
+            type="button"
+            className="ios-group-row ios-group-row--btn"
+            onClick={handleOpenApkReleases}
+          >
+            <span className="ios-setting-title">Open APK Releases</span>
+            <ChevronRight size={16} className="about-row__chevron" />
+          </button>
+        )}
+
+        {otaStatus?.supported && otaStatus.isOtaActive && (
+          <button
+            type="button"
+            className="ios-group-row ios-group-row--btn"
+            onClick={handleResetOta}
+          >
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.65rem",
+              }}
+            >
+              <RotateCcw size={16} />
+              <span className="ios-setting-title">Reset to Built-in Bundle</span>
+            </span>
+            <ChevronRight size={16} className="about-row__chevron" />
+          </button>
+        )}
+
+        {getDeveloperMode() && otaDebug && (
+          <pre
+            className="ios-setting-desc"
+            style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          >
+            {otaDebug}
+          </pre>
+        )}
 
         <div className="ios-group-row">
           <div

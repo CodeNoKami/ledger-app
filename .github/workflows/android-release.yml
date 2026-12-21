@@ -7,6 +7,18 @@ on:
             description: "Release version (e.g. 1.0.0)"
             required: true
             type: string
+         ota_version:
+            description: "Web-bundle version (defaults to the APK version; prereleases are supported)"
+            required: false
+            type: string
+         ota_min_native_version_code:
+            description: "Minimum Android versionCode for this bundle (defaults to this APK's versionCode)"
+            required: false
+            type: string
+         ota_notes:
+            description: "Short OTA update note"
+            required: false
+            type: string
 
 permissions:
    contents: write
@@ -24,6 +36,9 @@ jobs:
 
          - name: Validate and normalize version
            id: ver
+           env:
+              OTA_VERSION_INPUT: ${{ inputs.ota_version }}
+              OTA_MIN_NATIVE_VERSION_CODE_INPUT: ${{ inputs.ota_min_native_version_code }}
            run: |
               RAW_VER="${{ inputs.version }}"
               CLEAN_VER="${RAW_VER#v}"
@@ -38,9 +53,22 @@ jobs:
               PATCH="${REST#*.}"
               VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
 
+              OTA_VERSION="${OTA_VERSION_INPUT:-$CLEAN_VER}"
+              if ! [[ "$OTA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+                echo "Invalid OTA version: $OTA_VERSION"
+                exit 1
+              fi
+              OTA_MIN_NATIVE_VERSION_CODE="${OTA_MIN_NATIVE_VERSION_CODE_INPUT:-$VERSION_CODE}"
+              if ! [[ "$OTA_MIN_NATIVE_VERSION_CODE" =~ ^[0-9]+$ ]] || [ "$OTA_MIN_NATIVE_VERSION_CODE" -lt 1 ]; then
+                echo "Invalid minimum native versionCode: $OTA_MIN_NATIVE_VERSION_CODE"
+                exit 1
+              fi
+
               echo "clean_version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
               echo "tag_name=v$CLEAN_VER" >> "$GITHUB_OUTPUT"
               echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+              echo "ota_version=$OTA_VERSION" >> "$GITHUB_OUTPUT"
+              echo "ota_min_native_version_code=$OTA_MIN_NATIVE_VERSION_CODE" >> "$GITHUB_OUTPUT"
 
          - name: Update package.json and android/app/build.gradle
            run: |
@@ -161,11 +189,14 @@ jobs:
            if: always()
            run: rm -rf "${{ github.workspace }}/android/app/keystore"
 
-         - name: Prepare signed APK, SHA-256, and latest.json
+         - name: Prepare APK and OTA release assets
            env:
               CLEAN_VER: ${{ steps.ver.outputs.clean_version }}
               TAG_NAME: ${{ steps.ver.outputs.tag_name }}
               VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+              OTA_VERSION: ${{ steps.ver.outputs.ota_version }}
+              OTA_MIN_NATIVE_VERSION_CODE: ${{ steps.ver.outputs.ota_min_native_version_code }}
+              OTA_NOTES: ${{ inputs.ota_notes }}
               REPO_SLUG: ${{ github.repository }}
            run: |
               APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
@@ -178,6 +209,13 @@ jobs:
               mkdir -p release-assets
               APK_NAME="app-${CLEAN_VER}.apk"
               cp "$APK_SRC" "release-assets/${APK_NAME}"
+
+              if [ ! -f dist/index.html ]; then
+                echo "Web bundle is missing dist/index.html."
+                exit 1
+              fi
+              (cd dist && zip -rq "$GITHUB_WORKSPACE/release-assets/web-bundle.zip" .)
+              OTA_SHA256=$(sha256sum release-assets/web-bundle.zip | awk '{print $1}')
 
               SHA256=$(sha256sum "release-assets/${APK_NAME}" | awk '{print $1}')
               SIZE_BYTES=$(stat -c%s "release-assets/${APK_NAME}")
@@ -198,7 +236,29 @@ jobs:
               }
               EOF
 
+              OTA_REPO_SLUG="$REPO_SLUG" \
+              OTA_TAG_NAME="$TAG_NAME" \
+              OTA_VERSION="$OTA_VERSION" \
+              OTA_MIN_NATIVE_VERSION_CODE="$OTA_MIN_NATIVE_VERSION_CODE" \
+              OTA_SHA256="$OTA_SHA256" \
+              OTA_NOTES="${OTA_NOTES:-Bug-fix web bundle}" \
+              node <<'NODE'
+              const fs = require("node:fs");
+              const manifest = {
+                version: process.env.OTA_VERSION,
+                minNativeVersionCode: Number(process.env.OTA_MIN_NATIVE_VERSION_CODE),
+                url: `https://github.com/${process.env.OTA_REPO_SLUG}/releases/download/${process.env.OTA_TAG_NAME}/web-bundle.zip`,
+                sha256: process.env.OTA_SHA256,
+                notes: process.env.OTA_NOTES,
+              };
+              fs.writeFileSync(
+                "release-assets/ota-manifest.json",
+                `${JSON.stringify(manifest, null, 2)}\n`,
+              );
+              NODE
+
               cat release-assets/latest.json
+              cat release-assets/ota-manifest.json
 
          - name: Commit version bump and push tag
            env:
@@ -234,7 +294,7 @@ jobs:
                 git stash pop || true
               fi
 
-         - name: Create GitHub Release and upload APK + latest.json
+         - name: Create GitHub Release and upload APK + OTA assets
            uses: softprops/action-gh-release@v2
            with:
               tag_name: ${{ steps.ver.outputs.tag_name }}
@@ -242,4 +302,6 @@ jobs:
               files: |
                  release-assets/*.apk
                  release-assets/latest.json
+                 release-assets/web-bundle.zip
+                 release-assets/ota-manifest.json
               generate_release_notes: true

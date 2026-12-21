@@ -14,6 +14,11 @@
 			"androidScaleType": "CENTER_CROP",
 			"splashFullScreen": true,
 			"splashImmersive": false
+		},
+		"CapacitorUpdater": {
+			"autoUpdate": false,
+			"httpsOnly": true,
+			"statsUrl": ""
 		}
 	}
 }
