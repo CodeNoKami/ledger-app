@@ -505,22 +505,14 @@ async function createNativeLedgerConnection() {
 		await sqlite.closeConnection(DB_NAME, false);
 	}
 
-	const secretStored = await sqlite.isSecretStored();
-	if (!secretStored.result) {
-		const passphrase = `${crypto.randomUUID()}${crypto.randomUUID()}`;
-		await sqlite.setEncryptionSecret(passphrase);
-	}
-
 	const databaseExists = await sqlite.isDatabase(DB_NAME);
-	let mode = "encryption";
-	if (databaseExists.result) {
-		const encrypted = await sqlite.isDatabaseEncrypted(DB_NAME);
-		mode = encrypted.result ? "secret" : "encryption";
-	}
+	const encrypted = databaseExists.result
+		? (await sqlite.isDatabaseEncrypted(DB_NAME)).result
+		: false;
 	return sqlite.createConnection(
 		DB_NAME,
-		true,
-		mode,
+		encrypted,
+		encrypted ? "secret" : "no-encryption",
 		DB_VERSION,
 		false,
 	);
@@ -648,9 +640,28 @@ async function openAndInitializeNativeSchema(conn) {
 
 async function resetAndReopenNativeLedgerDB(error, stage) {
 	recordLedgerDiagnostic("NATIVE_DB_CONNECTION_RESET", stage, error);
-	const staleConn = dbConn;
+	let staleConn = dbConn;
 	dbConn = null;
 	nativeSchemaReady = false;
+
+	try {
+		if (!staleConn && (await sqlite.isConnection(DB_NAME, false)).result) {
+			staleConn = await sqlite.retrieveConnection(DB_NAME, false);
+		}
+		if (
+			stage === "open" &&
+			staleConn &&
+			(await sqlite.isDatabase(DB_NAME)).result
+		) {
+			await staleConn.delete();
+		}
+	} catch (cleanupError) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_RECOVERY_CLEANUP_FAILED",
+			"open",
+			cleanupError,
+		);
+	}
 
 	try {
 		if (staleConn) await staleConn.close();
@@ -687,14 +698,19 @@ async function resetAndReopenNativeLedgerDB(error, stage) {
 			stage,
 			recoveryError,
 		);
-		const recoveryErrorWithContext = createLedgerDbError(
-			"NATIVE_DB_RECOVERY_FAILED",
-			stage,
-			`Could not recover the ledger database after ${error?.message || String(error)}`,
-			recoveryError,
-		);
-		recoveryErrorWithContext.initialError = error;
-		throw recoveryErrorWithContext;
+		const reportedError =
+			error?.code && error?.stage
+				? error
+				: createLedgerDbError(
+						"NATIVE_DB_OPEN_FAILED",
+						stage,
+						"Could not open the ledger database",
+						error,
+				  );
+		reportedError.message = `${reportedError.message}; recovery attempt failed: ${
+			recoveryError?.stack || recoveryError?.message || String(recoveryError)
+		}`;
+		throw reportedError;
 	}
 }
 
@@ -797,15 +813,42 @@ export async function resetLedgerDatabase() {
 		return initLedgerDB();
 	}
 
-	const staleConn = dbConn;
+	let staleConn = dbConn;
 	dbConn = null;
 	nativeSchemaReady = false;
+	try {
+		if (!staleConn && (await sqlite.isConnection(DB_NAME, false)).result) {
+			staleConn = await sqlite.retrieveConnection(DB_NAME, false);
+		}
+	} catch (error) {
+		recordLedgerDiagnostic(
+			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
+			"open",
+			error,
+		);
+	}
 	try {
 		if (staleConn) await staleConn.close();
 	} catch (error) {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
 			"open",
+			error,
+		);
+	}
+	try {
+		if (
+			staleConn &&
+			(await sqlite.isDatabase(DB_NAME)).result
+		) {
+			await staleConn.delete();
+		}
+	} catch (error) {
+		recordLedgerDiagnostic("NATIVE_DB_RESET_FAILED", "open", error);
+		throw createLedgerDbError(
+			"NATIVE_DB_RESET_FAILED",
+			"open",
+			"Could not delete the local ledger database",
 			error,
 		);
 	}
@@ -817,18 +860,6 @@ export async function resetLedgerDatabase() {
 		recordLedgerDiagnostic(
 			"NATIVE_DB_CONNECTION_CLOSE_FAILED",
 			"open",
-			error,
-		);
-	}
-
-	try {
-		await sqlite.deleteDatabase(DB_NAME);
-	} catch (error) {
-		recordLedgerDiagnostic("NATIVE_DB_RESET_FAILED", "open", error);
-		throw createLedgerDbError(
-			"NATIVE_DB_RESET_FAILED",
-			"open",
-			"Could not delete the local ledger database",
 			error,
 		);
 	}
