@@ -169,30 +169,32 @@ function Card({
 			<div className="ios-calc-head">
 				<div>
 					<h2 className="ios-calc-name">{entry.customerName}</h2>
-					<div className="ios-calc-sub tabular">
-						{primaryContact ? (
-							primaryContact.startsWith("@") ? (
-								<a
-									href={`https://t.me/${primaryContact.slice(1)}`}
-									className="ios-link"
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{primaryContact}
-								</a>
-							) : (
-								<a href={`tel:${primaryContact}`} className="ios-link">
-									{primaryContact}
-								</a>
-							)
-						) : null}
-						{primaryContact && secondaryMeta ? (
-							<span className="ios-calc-meta-separator"> </span>
-						) : null}
-						{secondaryMeta ? (
-							<span className="ios-calc-meta">{secondaryMeta}</span>
-						) : null}
-					</div>
+					{(primaryContact || secondaryMeta) && (
+						<div className="ios-calc-sub tabular">
+							{primaryContact ? (
+								primaryContact.startsWith("@") ? (
+									<a
+										href={`https://t.me/${primaryContact.slice(1)}`}
+										className="ios-link"
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										{primaryContact}
+									</a>
+								) : (
+									<a href={`tel:${primaryContact}`} className="ios-link">
+										{primaryContact}
+									</a>
+								)
+							) : null}
+							{primaryContact && secondaryMeta ? (
+								<span className="ios-calc-meta-separator"> </span>
+							) : null}
+							{secondaryMeta ? (
+								<span className="ios-calc-meta">{secondaryMeta}</span>
+							) : null}
+						</div>
+					)}
 				</div>
 
 				{showActions && (
@@ -276,7 +278,7 @@ function Card({
 				</div>
 
 				<div className="ios-calc-cell">
-					<div className="ios-cell-label">Morning Win / Evening Win</div>
+					<div className="ios-cell-label">AM Win / PM Win</div>
 					<div className="ios-cell-value">
 						{formatNumber(entry.morningWin)} /{" "}
 						{formatNumber(entry.eveningWin)}

@@ -137,7 +137,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custGameX3d">
-						3D ဒဲ့X (Direct)
+						3D DirectX (ဒဲ့)
 					</label>
 					<input
 						type="number"
@@ -152,7 +152,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custRoundX3d">
-						3D တွဒ်X (Round)
+						3D RoundX (တွဒ်)
 					</label>
 					<input
 						type="number"

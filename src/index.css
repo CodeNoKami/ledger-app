@@ -540,15 +540,15 @@ button:disabled,
 	top: 0;
 	left: 0;
 	right: 0;
-	z-index: 9999;
+	z-index: 20;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
 	min-height: calc(var(--topbar-height) + var(--safe-top));
 	padding: var(--safe-top) clamp(0.75rem, 3vw, 1.25rem) 0;
-	background-color: transparent;
-	border-bottom: 0.5px solid transparent;
+	background: var(--ios-glass-bg);
+	border-bottom: 0.5px solid var(--ios-glass-border);
 	transform: translateZ(0);
 	backface-visibility: hidden;
 	backdrop-filter: blur(20px) saturate(1.8);
@@ -711,6 +711,34 @@ button:disabled,
 .ios-group-row--col {
 	flex-direction: column;
 	align-items: stretch;
+}
+
+.ios-date-filter-row {
+	flex-wrap: wrap;
+}
+
+.ios-date-filter-picker {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.ios-date-filter-picker .ios-datepicker__trigger {
+	gap: 0.3rem;
+	padding-inline: 0.5rem;
+}
+
+.ios-date-filter-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.2rem;
+	flex-shrink: 0;
+}
+
+.ios-date-filter-actions .ios-chip {
+	padding-inline: 0.5rem;
 }
 
 .ios-calc-meta-separator {
@@ -902,6 +930,7 @@ button:disabled,
 .ios-calc-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: start;
 	border-bottom: 0.5px solid var(--ios-separator);
 }
 
@@ -923,6 +952,28 @@ button:disabled,
 	font-size: 0.72rem;
 	font-weight: 500;
 	color: var(--ios-label-3);
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.ios-pagination-row {
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.ios-pagination-button {
+	min-height: 1.9rem;
+	padding-inline: 0.5rem;
+}
+
+.ios-pagination-summary {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin-top: 0;
+	text-align: center;
+	line-height: 1.2;
 }
 
 .ios-cell-value {
@@ -1124,11 +1175,11 @@ button:disabled,
 .home-wrapper {
 	position: relative;
 	min-height: 100%;
-	padding-bottom: calc(6.5rem + var(--safe-bottom));
+	padding-bottom: calc(11rem + var(--safe-bottom));
 }
 
 .home-wrapper .ios-fab {
-	bottom: calc(5.5rem + var(--safe-bottom));
+	bottom: calc(7rem + var(--safe-bottom));
 }
 
 .ios-fab {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, ListFilter, Search, X } from "lucide-react";
-import { calculate3dEntry, get3dSign } from "../utils/ledger3dCalc";
+import { calculate3dEntry } from "../utils/ledger3dCalc";
 import {
 	formatNumber,
 	formatSlashDate,
@@ -125,7 +125,7 @@ export default function Ledger3D({
 		return {
 			count,
 			netTotal,
-			sign: get3dSign(netTotal),
+			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
 		};
 	}, [visibleEntries]);
 
@@ -144,16 +144,8 @@ export default function Ledger3D({
 			</h1>
 
 			<div className="ios-group">
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.45rem",
-							flexWrap: "wrap",
-							flex: 1,
-						}}
-					>
+				<div className="ios-group-row ios-date-filter-row">
+					<div className="ios-date-filter-picker">
 						<CustomDatePicker
 							id="filter3dDateInput"
 							ariaLabel="Filter 3D Date"
@@ -165,13 +157,7 @@ export default function Ledger3D({
 						/>
 					</div>
 
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.4rem",
-						}}
-					>
+					<div className="ios-date-filter-actions">
 						<button
 							type="button"
 							className={`ios-chip ${!activeShowAll ? "is-active" : ""}`}
@@ -244,7 +230,7 @@ export default function Ledger3D({
 									: ""
 							}
 						>
-							u{summaryStats.sign}{" "}
+							{summaryStats.sign}
 							{formatNumber(Math.abs(summaryStats.netTotal))}
 						</strong>
 					</div>

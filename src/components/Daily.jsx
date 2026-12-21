@@ -4,7 +4,6 @@ import {
 	calcEntryResult,
 	formatNumber,
 	formatSlashDate,
-	getUSign,
 } from "../utils/ledgerCalc";
 import { haptic } from "../utils/haptics";
 import Card from "./Card";
@@ -87,7 +86,7 @@ export default function Daily({
 		return {
 			count,
 			netTotal,
-			sign: getUSign(netTotal),
+			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
 		};
 	}, [visibleEntries]);
 
@@ -106,16 +105,8 @@ export default function Daily({
 			</h1>
 
 			<div className="ios-group">
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.45rem",
-							flexWrap: "wrap",
-							flex: 1,
-						}}
-					>
+				<div className="ios-group-row ios-date-filter-row">
+					<div className="ios-date-filter-picker">
 						<CustomDatePicker
 							id="filterDateInput"
 							ariaLabel="Filter Date"
@@ -127,13 +118,7 @@ export default function Daily({
 						/>
 					</div>
 
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.4rem",
-						}}
-					>
+					<div className="ios-date-filter-actions">
 						<button
 							type="button"
 							className={`ios-chip ${!showAllDates ? "is-active" : ""}`}
@@ -206,7 +191,7 @@ export default function Daily({
 									: ""
 							}
 						>
-							{summaryStats.sign === "u+" ? "u-" : "u+"}{" "}
+							{summaryStats.sign}
 							{formatNumber(Math.abs(summaryStats.netTotal))}
 						</strong>
 					</div>

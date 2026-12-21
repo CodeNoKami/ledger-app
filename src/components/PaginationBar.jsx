@@ -15,11 +15,11 @@ export default function PaginationBar({
 	const endItem = Math.min(safePage * pageSize, totalItems);
 
 	return (
-		<nav aria-label={ariaLabel} className="ios-group">
-			<div className="ios-group-row">
+		<nav aria-label={ariaLabel} className="ios-group ios-pagination">
+			<div className="ios-group-row ios-pagination-row">
 				<button
 					type="button"
-					className="ios-pill-btn"
+					className="ios-pill-btn ios-pagination-button"
 					disabled={safePage <= 1}
 					onClick={() => onPageChange?.(safePage - 1)}
 					aria-label="Previous page"
@@ -29,20 +29,16 @@ export default function PaginationBar({
 				</button>
 
 				<div
-					className="ios-calc-sub tabular"
-					style={{
-						marginTop: 0,
-						textAlign: "center",
-					}}
+					className="ios-calc-sub tabular ios-pagination-summary"
 				>
-					Page <strong>{safePage}</strong> / {totalPages}{" "}
+					Page <strong>{safePage}</strong>/{totalPages}{" "}
 					<span className="ios-calc-meta-separator"> </span>
 					{startItem}–{endItem} of {totalItems}
 				</div>
 
 				<button
 					type="button"
-					className="ios-pill-btn"
+					className="ios-pill-btn ios-pagination-button"
 					disabled={safePage >= totalPages}
 					onClick={() => onPageChange?.(safePage + 1)}
 					aria-label="Next page"

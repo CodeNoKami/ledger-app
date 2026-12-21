@@ -17,7 +17,6 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import packageInfo from "../package.json";
 import Topbar from "./components/Topbar";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
@@ -54,6 +53,15 @@ import { getHolidayDates } from "./utils/holidayDates";
 import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
+import {
+	captureDiagnosticError,
+	consumePendingDiagnostic,
+	copyDiagnosticError,
+	DEVELOPER_MODE_CHANGED_EVENT,
+	DIAGNOSTIC_CAPTURED_EVENT,
+	getDeveloperMode,
+	initializeDeveloperMode,
+} from "./utils/developerDiagnostics";
 
 const EditCalcRoute = lazy(() => import("./components/EditCalcRoute"));
 const CalcFormView = lazy(() => import("./views/CalcFormView"));
@@ -83,6 +91,7 @@ const SETTINGS_CATEGORY_TITLES = {
 	calendar: "Calendar & Schedule",
 	security: "Security & Backup",
 	about: "About & Support",
+	diagnostics: "Diagnostics",
 	danger: "Data Management",
 };
 
@@ -105,34 +114,6 @@ function getPageTitle(path, tab) {
 	if (ROUTE_TITLES[path]) return ROUTE_TITLES[path];
 	if (path === "/") return HOME_TAB_TITLES[tab] || "Calculations";
 	return HOME_TAB_TITLES[tab] || "Calculations";
-}
-
-function serializeLedgerError(error, fallback = {}) {
-	const errorStack = [];
-	const seen = new Set();
-	let rootError = error;
-	while (rootError?.cause) rootError = rootError.cause;
-	const appendStack = (current, relation = "") => {
-		if (!current || seen.has(current)) return;
-		seen.add(current);
-		errorStack.push(
-			`${relation}${current.stack || `${current.name || "Error"}: ${current.message || String(current)}`}`,
-		);
-		appendStack(current.cause, "Caused by: ");
-		appendStack(current.initialError, "Initial error: ");
-	};
-	appendStack(error);
-
-	return {
-		name: rootError?.name || error?.name || "Error",
-		message: error?.message || String(error),
-		code: error?.code || fallback.code || "LEDGER_LOAD_FAILED",
-		stage: error?.stage || fallback.stage || "init",
-		stack: errorStack.join("\nCaused by: "),
-		platform: Capacitor.getPlatform(),
-		version: packageInfo.version,
-		timestamp: new Date().toISOString(),
-	};
 }
 
 function LedgerShell() {
@@ -164,7 +145,9 @@ function LedgerShell() {
 	const [editingCustomerId, setEditingCustomerId] = useState(null);
 	const [modal, setModal] = useState(null);
 	const [toastMsg, setToastMsg] = useState("");
+	const [developerMode, setDeveloperMode] = useState(getDeveloperMode);
 	const [ledgerLoadError, setLedgerLoadError] = useState(null);
+	const [activeErrorLog, setActiveErrorLog] = useState(null);
 	const [resettingLedger, setResettingLedger] = useState(false);
 	const [undoAction, setUndoAction] = useState(null);
 	const [undoSeconds, setUndoSeconds] = useState(0);
@@ -178,7 +161,10 @@ function LedgerShell() {
 	const justUnlockedAtRef = useRef(0);
 
 	const isAnyModalOpen =
-		Boolean(modal) || Boolean(ledgerLoadError) || isLocked || updateModalOpen;
+		Boolean(modal) ||
+		Boolean(activeErrorLog && developerMode) ||
+		isLocked ||
+		updateModalOpen;
 
 	const clearUndoTimer = useCallback(() => {
 		if (undoTimerRef.current) {
@@ -205,6 +191,69 @@ function LedgerShell() {
 		},
 		[clearUndoTimer],
 	);
+
+	useEffect(() => {
+		let ready = false;
+		let isMounted = true;
+		const queuedErrors = [];
+		const handleCapturedError = (entry) => {
+			if (!entry) return;
+			if (entry.source === "db-recovery") {
+				setLedgerLoadError(entry);
+			}
+			if (getDeveloperMode()) {
+				setActiveErrorLog(entry);
+			} else {
+				showToast("An error was captured. View Settings > Diagnostics.");
+			}
+		};
+		const handleCaptureEvent = (event) => {
+			consumePendingDiagnostic();
+			if (!ready) {
+				queuedErrors.push(event.detail);
+				return;
+			}
+			handleCapturedError(event.detail);
+		};
+		const handleModeChange = (event) => {
+			const enabled = Boolean(event.detail);
+			setDeveloperMode(enabled);
+			if (!enabled) setActiveErrorLog(null);
+		};
+
+		window.addEventListener(
+			DIAGNOSTIC_CAPTURED_EVENT,
+			handleCaptureEvent,
+		);
+		window.addEventListener(
+			DEVELOPER_MODE_CHANGED_EVENT,
+			handleModeChange,
+		);
+
+		initializeDeveloperMode().then((enabled) => {
+			if (!isMounted) return;
+			setDeveloperMode(enabled);
+			ready = true;
+			const pending = consumePendingDiagnostic();
+			const latestQueuedError =
+				queuedErrors.length > 0
+					? queuedErrors[queuedErrors.length - 1]
+					: pending;
+			if (latestQueuedError) handleCapturedError(latestQueuedError);
+		});
+
+		return () => {
+			isMounted = false;
+			window.removeEventListener(
+				DIAGNOSTIC_CAPTURED_EVENT,
+				handleCaptureEvent,
+			);
+			window.removeEventListener(
+				DEVELOPER_MODE_CHANGED_EVENT,
+				handleModeChange,
+			);
+		};
+	}, [showToast]);
 
 	useEffect(() => {
 		return () => clearUndoTimer();
@@ -373,6 +422,7 @@ function LedgerShell() {
 		setEntries(entryList);
 		setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
 		setLedgerLoadError(null);
+		setActiveErrorLog(null);
 	}, []);
 
 	const forceRetryLedgerLoad = useCallback(async () => {
@@ -382,13 +432,11 @@ function LedgerShell() {
 			await loadLedgerData();
 			showToast("Ledger data loaded");
 		} catch (error) {
-			setLedgerLoadError(serializeLedgerError(error));
-			console.error("Ledger force retry failed:", error);
-			showToast(
-				import.meta.env.DEV
-					? `Could not load ledger data [${error?.code || "unknown"}/${error?.stage || "init"}]`
-					: "Could not load ledger data",
-			);
+			captureDiagnosticError(error, {
+				source: "db-recovery",
+				code: "LEDGER_LOAD_FAILED",
+				stage: "init",
+			});
 		} finally {
 			setResettingLedger(false);
 		}
@@ -399,13 +447,11 @@ function LedgerShell() {
 			try {
 				await loadLedgerData();
 			} catch (error) {
-				setLedgerLoadError(serializeLedgerError(error));
-				console.error("Ledger initialization failed:", error);
-				showToast(
-					import.meta.env.DEV
-						? `Could not load ledger data [${error?.code || "unknown"}/${error?.stage || "init"}]`
-						: "Could not load ledger data",
-				);
+				captureDiagnosticError(error, {
+					source: "db-recovery",
+					code: "LEDGER_LOAD_FAILED",
+					stage: "init",
+				});
 			} finally {
 				if (Capacitor.isNativePlatform()) {
 					try {
@@ -421,7 +467,6 @@ function LedgerShell() {
 				}
 			}
 		})();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [loadLedgerData, triggerUnlock]);
 
 	useEffect(() => {
@@ -933,16 +978,14 @@ function LedgerShell() {
 			});
 			handleRestoreComplete(restored);
 			setLedgerLoadError(null);
+			setActiveErrorLog(null);
 			showToast("Backup restored");
 		} catch (error) {
-			setLedgerLoadError(
-				serializeLedgerError(error, {
-					code: "BACKUP_IMPORT_FAILED",
-					stage: "restore",
-				}),
-			);
-			console.error("Ledger backup import failed:", error);
-			showToast(error?.message || "Could not import backup");
+			captureDiagnosticError(error, {
+				source: "db-recovery",
+				code: "BACKUP_IMPORT_FAILED",
+				stage: "restore",
+			});
 		} finally {
 			setResettingLedger(false);
 		}
@@ -1200,13 +1243,13 @@ function LedgerShell() {
 				enabled={!isLocked}
 				onVisibilityChange={setUpdateModalOpen}
 			/>
-			{ledgerLoadError && (
+			{developerMode && activeErrorLog && (
 				<div
 					className="ios-modal-backdrop is-open"
 					role="presentation"
 					onClick={(event) => {
 						if (event.target === event.currentTarget) {
-							setLedgerLoadError(null);
+							setActiveErrorLog(null);
 						}
 					}}
 				>
@@ -1218,13 +1261,15 @@ function LedgerShell() {
 					>
 						<header className="ios-modal__head">
 							<h2 className="ios-modal__title" id="ledger-error-title">
-								Ledger failed to load
+								{activeErrorLog.source === "db-recovery"
+									? "Ledger recovery error"
+									: "Application error"}
 							</h2>
 							<button
 								type="button"
 								className="ios-modal__btn"
 								aria-label="Dismiss error details"
-								onClick={() => setLedgerLoadError(null)}
+								onClick={() => setActiveErrorLog(null)}
 							>
 								Dismiss
 							</button>
@@ -1239,7 +1284,7 @@ function LedgerShell() {
 									overflowWrap: "anywhere",
 								}}
 							>
-								{JSON.stringify(ledgerLoadError, null, 2)}
+								{JSON.stringify(activeErrorLog, null, 2)}
 							</pre>
 						</div>
 						<footer
@@ -1251,72 +1296,46 @@ function LedgerShell() {
 								className="ios-modal__btn"
 								onClick={async () => {
 									try {
-										const errorText = JSON.stringify(
-											ledgerLoadError,
-											null,
-											2,
-										);
-										let clipboardError = null;
-										try {
-											if (!navigator.clipboard?.writeText) {
-												throw new Error("Clipboard API is unavailable");
-											}
-											await navigator.clipboard.writeText(errorText);
-										} catch (error) {
-											clipboardError = error;
-										}
-										if (clipboardError) {
-											const textarea = document.createElement("textarea");
-											textarea.value = errorText;
-											textarea.style.position = "fixed";
-											textarea.style.opacity = "0";
-											document.body.appendChild(textarea);
-											textarea.select();
-											let copied = false;
-											try {
-												copied = document.execCommand("copy");
-											} finally {
-												textarea.remove();
-											}
-											if (!copied) {
-												throw new Error(
-													`Clipboard access failed: ${clipboardError.message}`,
-													{ cause: clipboardError },
-												);
-											}
-										}
+										await copyDiagnosticError(activeErrorLog);
 										showToast("Error details copied");
 									} catch (error) {
-										console.error("Could not copy ledger error:", error);
 										showToast(error?.message || "Could not copy error");
 									}
 								}}
 							>
 								Copy Error
 							</button>
-							<button
-								type="button"
-								className="ios-modal__btn"
-								disabled={resettingLedger}
-								onClick={forceRetryLedgerLoad}
-							>
-								{resettingLedger ? "Retrying…" : "Force Reset & Retry"}
-							</button>
-							<button
-								type="button"
-								className="ios-modal__btn ios-modal__btn--primary"
-								disabled={resettingLedger}
-								onClick={() => backupFileInputRef.current?.click()}
-							>
-								Import JSON Backup
-							</button>
-							<input
-								ref={backupFileInputRef}
-								type="file"
-								accept="application/json,.json"
-								hidden
-								onChange={handleImportBackupFileChange}
-							/>
+							{activeErrorLog.source === "db-recovery" && (
+								<>
+									<button
+										type="button"
+										className="ios-modal__btn"
+										disabled={resettingLedger}
+										onClick={forceRetryLedgerLoad}
+									>
+										{resettingLedger
+											? "Retrying…"
+											: "Force Reset & Retry"}
+									</button>
+									<button
+										type="button"
+										className="ios-modal__btn ios-modal__btn--primary"
+										disabled={resettingLedger}
+										onClick={() =>
+											backupFileInputRef.current?.click()
+										}
+									>
+										Import JSON Backup
+									</button>
+									<input
+										ref={backupFileInputRef}
+										type="file"
+										accept="application/json,.json"
+										hidden
+										onChange={handleImportBackupFileChange}
+									/>
+								</>
+							)}
 						</footer>
 					</section>
 				</div>

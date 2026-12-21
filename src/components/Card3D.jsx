@@ -172,30 +172,32 @@ function Card3D({
       <div className="ios-calc-head">
         <div>
           <h2 className="ios-calc-name">{entry.customerName}</h2>
-          <div className="ios-calc-sub tabular">
-            {primaryContact ? (
-              primaryContact.startsWith("@") ? (
-                <a
-                  href={`https://t.me/${primaryContact.slice(1)}`}
-                  className="ios-link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {primaryContact}
-                </a>
-              ) : (
-                <a href={`tel:${primaryContact}`} className="ios-link">
-                  {primaryContact}
-                </a>
-              )
-            ) : null}
-            {primaryContact && secondaryMeta ? (
-              <span className="ios-calc-meta-separator"> </span>
-            ) : null}
-            {secondaryMeta ? (
-              <span className="ios-calc-meta">{secondaryMeta}</span>
-            ) : null}
-          </div>
+          {(primaryContact || secondaryMeta) && (
+            <div className="ios-calc-sub tabular">
+              {primaryContact ? (
+                primaryContact.startsWith("@") ? (
+                  <a
+                    href={`https://t.me/${primaryContact.slice(1)}`}
+                    className="ios-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {primaryContact}
+                  </a>
+                ) : (
+                  <a href={`tel:${primaryContact}`} className="ios-link">
+                    {primaryContact}
+                  </a>
+                )
+              ) : null}
+              {primaryContact && secondaryMeta ? (
+                <span className="ios-calc-meta-separator"> </span>
+              ) : null}
+              {secondaryMeta ? (
+                <span className="ios-calc-meta">{secondaryMeta}</span>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {showActions && (
@@ -277,7 +279,7 @@ function Card3D({
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">ဒဲ့ Win / တွဒ် Win</div>
+          <div className="ios-cell-label">ခွဲ Win / တွဲ Win</div>
           <div className="ios-cell-value">
             {formatNumber(calc3d.directWin3d)} /{" "}
             {formatNumber(calc3d.roundWin3d)}
@@ -285,7 +287,7 @@ function Card3D({
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">ဒဲ့ X / တွဒ် X</div>
+          <div className="ios-cell-label">ခွဲ X / တွဲ X</div>
           <div className="ios-cell-value">
             {calc3d.gameX3d}x / {calc3d.roundX3d}x
           </div>

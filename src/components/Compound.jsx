@@ -6,7 +6,6 @@ import {
   calcEntryResult,
   formatNumber,
   formatSlashDate,
-  getUSign,
   roundNearest100,
 } from "../utils/ledgerCalc";
 import {
@@ -277,7 +276,8 @@ export default function Compound({
 
     return {
       ...stats,
-      sign: getUSign(stats.netTotal),
+      sign:
+        stats.netTotal > 0 ? "+" : stats.netTotal < 0 ? "-" : "",
     };
   }, [filteredEntries]);
 
@@ -567,7 +567,7 @@ export default function Compound({
           <div className="ios-calc-cell">
             <div className="ios-cell-label">Net Sign</div>
             <div className="ios-cell-value">
-              {weeklySummary.sign === "u+" ? "u-" : "u+"}{" "}
+              {weeklySummary.sign}
               {formatNumber(Math.abs(weeklySummary.netTotal))}
             </div>
           </div>
