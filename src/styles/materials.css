@@ -1,0 +1,99 @@
+@layer utilities {
+	.ios-glass-material {
+		border: 1px solid var(--ios-glass-border);
+		background: var(--ios-surface-material);
+		box-shadow:
+			inset 0 1px 0 var(--ios-glass-highlight),
+			var(--ios-glass-shadow);
+		-webkit-backdrop-filter: blur(26px) saturate(1.7);
+		backdrop-filter: blur(26px) saturate(1.7);
+	}
+
+	.ios-topbar.ios-glass-material {
+		border: 0;
+		border-bottom: 0.5px solid var(--ios-glass-border);
+		box-shadow: inset 0 -0.5px 0 var(--ios-glass-highlight);
+	}
+
+	.floating-bottom-bar__pill.ios-glass-material {
+		border-radius: var(--ios-radius-pill);
+	}
+
+	.ios-glass-material--clear {
+		background: color-mix(in srgb, var(--ios-surface-material) 66%, transparent);
+		-webkit-backdrop-filter: blur(16px) saturate(1.7);
+		backdrop-filter: blur(16px) saturate(1.7);
+	}
+
+	.ios-topbar .ios-pill-btn:not(.ios-pill-btn--tint):not(.is-active) {
+		border: 1px solid var(--ios-glass-border);
+		background: color-mix(in srgb, var(--ios-surface-elevated) 64%, transparent);
+		box-shadow: inset 0 1px 0 var(--ios-glass-highlight);
+	}
+
+	.ios-topbar .ios-pill-btn--tint {
+		border: 1px solid color-mix(in srgb, var(--ios-accent) 24%, transparent);
+		background: color-mix(in srgb, var(--ios-accent-soft) 78%, transparent);
+		color: var(--ios-accent);
+	}
+
+	.ios-glass-backdrop {
+		background: rgba(5, 7, 12, 0.48);
+		-webkit-backdrop-filter: blur(18px) saturate(1.2);
+		backdrop-filter: blur(18px) saturate(1.2);
+	}
+
+	.ios-interactive {
+		transition:
+			background-color var(--ios-motion-fast) var(--ios-ease),
+			border-color var(--ios-motion-fast) var(--ios-ease),
+			color var(--ios-motion-fast) var(--ios-ease),
+			transform var(--ios-motion-fast) var(--ios-ease-spring);
+		touch-action: manipulation;
+	}
+
+	.ios-interactive:active {
+		transform: scale(0.98);
+	}
+
+	.ios-tabular {
+		font-variant-numeric: var(--ios-numeric);
+	}
+
+	.ios-safe-bottom {
+		padding-bottom: max(0.75rem, var(--safe-bottom));
+	}
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+	@layer utilities {
+		.ios-glass-material,
+		.ios-glass-material--clear {
+			background: var(--ios-surface-elevated);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+
+		.ios-glass-backdrop {
+			background: rgba(0, 0, 0, 0.62);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	@layer utilities {
+		.ios-glass-material,
+		.ios-glass-material--clear {
+			background: var(--ios-surface-elevated);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+
+		.ios-glass-backdrop {
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+}

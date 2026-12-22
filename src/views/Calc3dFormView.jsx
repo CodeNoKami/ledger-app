@@ -143,7 +143,7 @@ function Calc3dFormInner({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry ? "Edit 3D Calculation" : "New 3D Calculation"}
 			</h1>
 

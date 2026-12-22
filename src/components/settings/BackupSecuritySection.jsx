@@ -1580,62 +1580,35 @@ export default function BackupSecuritySection({
 
 			{pullPreviewModal && (
 				<div
+					className="ios-sheet-backdrop ios-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-pull-preview-title"
-					style={{
-						position: "fixed",
-						inset: 0,
-						zIndex: 9999,
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						padding: "1rem",
-						backgroundColor: "rgba(0, 0, 0, 0.62)",
-						backdropFilter: "blur(12px)",
-					}}
 				>
-					<div
-						className="ios-group"
-						style={{
-							width: "100%",
-							maxWidth: "24rem",
-							padding: "1.15rem",
-							borderRadius: "1.1rem",
-							border: "1px solid rgba(255, 255, 255, 0.14)",
-							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
-						}}
-					>
-						<div
-							style={{
-								display: "flex",
-								alignItems: "center",
-								gap: "0.6rem",
-							}}
-						>
-							<span
-								className="ios-icon"
-								style={{ backgroundColor: "var(--ios-orange)" }}
-							>
-								<AlertTriangle size={16} />
-							</span>
-							<div>
-								<div
-									id="drive-pull-preview-title"
-									className="ios-setting-title"
+					<div className="ios-sheet-panel">
+						<div className="ios-sheet-header">
+							<div className="ios-sheet-header__content">
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-orange)" }}
 								>
-									Review Drive Changes
-								</div>
-								<div className="ios-setting-desc">
-									Destructive or divergent records were detected
+									<AlertTriangle size={16} />
+								</span>
+								<div>
+									<div
+										id="drive-pull-preview-title"
+										className="ios-setting-title"
+									>
+										Review Drive Changes
+									</div>
+									<div className="ios-setting-desc">
+										Destructive or divergent records were detected
+									</div>
 								</div>
 							</div>
 						</div>
 
-						<p
-							className="ios-setting-desc"
-							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
-						>
+						<p className="ios-setting-desc ios-sheet-copy">
 							Review before merging. This pull includes{" "}
 							{pullPreviewModal.destructive} deletion
 							{pullPreviewModal.destructive === 1 ? "" : "s"} and{" "}
@@ -1643,16 +1616,7 @@ export default function BackupSecuritySection({
 							{pullPreviewModal.divergent === 1 ? "" : "s"}.
 						</p>
 
-						<div
-							style={{
-								display: "flex",
-								justifyContent: "flex-end",
-								flexWrap: "wrap",
-								gap: "0.6rem",
-								minWidth: 0,
-								marginTop: "1.1rem",
-							}}
-						>
+						<div className="ios-action-row ios-action-row--equal">
 							<button
 								type="button"
 								className="ios-pill-btn"
@@ -1666,7 +1630,7 @@ export default function BackupSecuritySection({
 								className="ios-pill-btn ios-pill-btn--tint"
 								style={{
 									backgroundColor: "var(--ios-orange)",
-									color: "#fff",
+									color: "var(--ios-on-warning)",
 								}}
 								disabled={busyBackup}
 								onClick={handleConfirmPullPreview}
@@ -1681,49 +1645,14 @@ export default function BackupSecuritySection({
 
 			{conflictModal && (
 				<div
+					className="ios-sheet-backdrop ios-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-conflict-title"
-					style={{
-						position: "fixed",
-						inset: 0,
-						zIndex: 9999,
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						padding: "1rem",
-						backgroundColor: "rgba(0, 0, 0, 0.62)",
-						backdropFilter: "blur(12px)",
-					}}
 				>
-					<div
-						className="ios-group drive-conflict-modal"
-						style={{
-							width: "100%",
-							maxWidth: "24rem",
-							minWidth: 0,
-							boxSizing: "border-box",
-							padding: "1.15rem",
-							borderRadius: "1.1rem",
-							border: "1px solid rgba(255, 255, 255, 0.14)",
-							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
-						}}
-					>
-						<div
-							style={{
-								display: "flex",
-								alignItems: "flex-start",
-								justifyContent: "space-between",
-								gap: "0.75rem",
-							}}
-						>
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									gap: "0.6rem",
-								}}
-							>
+					<div className="ios-sheet-panel drive-conflict-modal">
+						<div className="ios-sheet-header">
+							<div className="ios-sheet-header__content">
 								<span
 									className="ios-icon"
 									style={{ backgroundColor: "var(--ios-orange)" }}
@@ -1756,23 +1685,17 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<p
-							className="ios-setting-desc"
-							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
-						>
+						<p className="ios-setting-desc ios-sheet-copy">
 							{conflictModal.message}
 						</p>
 
-						<div
-							className="ios-setting-desc tabular"
-							style={{ marginTop: "0.5rem", opacity: 0.85 }}
-						>
+						<div className="ios-setting-desc tabular ios-sheet-meta">
 							Local snapshot: {conflictModal.counts.customers} customers,{" "}
 							{conflictModal.counts.entries} 2D &amp;{" "}
 							{conflictModal.counts.entries3d} 3D records.
 						</div>
 
-						<div className="drive-conflict-actions">
+						<div className="ios-action-row ios-action-row--conflict drive-conflict-actions">
 							<button
 								type="button"
 								className="ios-pill-btn drive-conflict-action"
@@ -1795,7 +1718,7 @@ export default function BackupSecuritySection({
 								className="ios-pill-btn ios-pill-btn--tint drive-conflict-action"
 								style={{
 									backgroundColor: "var(--ios-orange)",
-									color: "#fff",
+									color: "var(--ios-on-warning)",
 								}}
 								disabled={busyBackup}
 								onClick={handleConfirmForcePush}
@@ -1814,47 +1737,14 @@ export default function BackupSecuritySection({
 
 			{quarantineModal && (
 				<div
+					className="ios-sheet-backdrop ios-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-quarantine-title"
-					style={{
-						position: "fixed",
-						inset: 0,
-						zIndex: 9999,
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						padding: "1rem",
-						backgroundColor: "rgba(0, 0, 0, 0.62)",
-						backdropFilter: "blur(12px)",
-					}}
 				>
-					<div
-						className="ios-group"
-						style={{
-							width: "100%",
-							maxWidth: "24rem",
-							padding: "1.15rem",
-							borderRadius: "1.1rem",
-							border: "1px solid rgba(255, 255, 255, 0.14)",
-							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
-						}}
-					>
-						<div
-							style={{
-								display: "flex",
-								alignItems: "flex-start",
-								justifyContent: "space-between",
-								gap: "0.75rem",
-							}}
-						>
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									gap: "0.6rem",
-								}}
-							>
+					<div className="ios-sheet-panel">
+						<div className="ios-sheet-header">
+							<div className="ios-sheet-header__content">
 								<span
 									className="ios-icon"
 									style={{ backgroundColor: "var(--ios-orange)" }}
@@ -1883,31 +1773,18 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<p
-							className="ios-setting-desc"
-							style={{ marginTop: "0.85rem", lineHeight: 1.45 }}
-						>
+						<p className="ios-setting-desc ios-sheet-copy">
 							{quarantineModal.message} The file has been quarantined and
 							will not be merged. Re-baselining pushes this device's full
 							backup to Google Drive and overwrites the remote backup and
 							settings; remote changes may be lost.
 						</p>
 
-						<p
-							className="ios-setting-desc tabular"
-							style={{ marginTop: "0.5rem", opacity: 0.85 }}
-						>
+						<p className="ios-setting-desc tabular ios-sheet-meta">
 							Quarantined file: {quarantineModal.file?.name || "unknown"}
 						</p>
 
-						<div
-							style={{
-								display: "flex",
-								justifyContent: "flex-end",
-								gap: "0.6rem",
-								marginTop: "1.1rem",
-							}}
-						>
+						<div className="ios-action-row">
 							<button
 								type="button"
 								className="ios-pill-btn"
@@ -1921,7 +1798,7 @@ export default function BackupSecuritySection({
 								className="ios-pill-btn ios-pill-btn--tint"
 								style={{
 									backgroundColor: "#b91c1c",
-									color: "#fff",
+									color: "#ffffff",
 								}}
 								disabled={busyBackup}
 								onClick={handleRebaselineFromQuarantine}
@@ -1940,40 +1817,13 @@ export default function BackupSecuritySection({
 
 			{driveSnapshotModal && (
 				<div
+					className="ios-sheet-backdrop ios-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-snapshot-title"
-					style={{
-						position: "fixed",
-						inset: 0,
-						zIndex: 9999,
-						display: "flex",
-						alignItems: "center",
-						justifyContent: "center",
-						padding: "1rem",
-						backgroundColor: "rgba(0, 0, 0, 0.62)",
-						backdropFilter: "blur(12px)",
-					}}
 				>
-					<div
-						className="ios-group"
-						style={{
-							width: "100%",
-							maxWidth: "48rem",
-							padding: "1.15rem",
-							borderRadius: "1.1rem",
-							border: "1px solid rgba(255, 255, 255, 0.14)",
-							boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
-						}}
-					>
-						<div
-							style={{
-								display: "flex",
-								alignItems: "center",
-								justifyContent: "space-between",
-								gap: "0.75rem",
-							}}
-						>
+					<div className="ios-sheet-panel ios-sheet-panel--wide">
+						<div className="ios-sheet-header">
 							<div>
 								<div
 									id="drive-snapshot-title"
@@ -2004,14 +1854,7 @@ export default function BackupSecuritySection({
 							</code>
 						</pre>
 
-						<div
-							style={{
-								display: "flex",
-								justifyContent: "flex-end",
-								gap: "0.5rem",
-								marginTop: "0.85rem",
-							}}
-						>
+						<div className="ios-action-row">
 							<button
 								type="button"
 								className="ios-pill-btn"

@@ -139,7 +139,7 @@ function CalcFormInner({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry ? "Edit Calculation" : "New Calculation"}
 			</h1>
 

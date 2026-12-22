@@ -5,7 +5,9 @@ export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 
 	return (
 		<header
-			className={`ios-topbar ${isScrolled ? "is-scrolled" : ""}`}
+			className={`ios-topbar ios-glass-material ${
+				isScrolled ? "is-scrolled" : ""
+			}`}
 			id="topbar"
 		>
 			<button
@@ -28,7 +30,9 @@ export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 				<span>{isHome ? "Ledger" : "Back"}</span>
 			</button>
 
-			<div className="ios-topbar__title">{titleText}</div>
+			<div className="ios-topbar__title ios-navigation-title--inline">
+				{titleText}
+			</div>
 
 			<div className="ios-topbar__right">
 				<button

@@ -100,7 +100,7 @@ export default function Daily({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				2D Entries
 			</h1>
 

@@ -682,14 +682,14 @@ export default function AboutPrivacySection({
       {whatsNewOpen &&
         createPortal(
           <div
-            className="about-modal-backdrop"
+            className="about-modal-backdrop ios-glass-backdrop"
             role="dialog"
             aria-modal="true"
             aria-labelledby="whats-new-title"
             onClick={handleCloseWhatsNew}
           >
             <div
-              className="about-modal-sheet"
+              className="about-modal-sheet ios-sheet-panel"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="about-modal-grabber" aria-hidden="true" />
@@ -749,13 +749,13 @@ export default function AboutPrivacySection({
       {availableUpdate &&
         createPortal(
           <div
-            className="about-modal-backdrop"
+            className="about-modal-backdrop ios-glass-backdrop"
             role="dialog"
             aria-modal="true"
             aria-labelledby="manual-update-title"
           >
             <div
-              className="about-modal-sheet"
+              className="about-modal-sheet ios-sheet-panel"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="about-modal-grabber" aria-hidden="true" />
@@ -808,18 +808,10 @@ export default function AboutPrivacySection({
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "0.6rem",
-                  marginTop: "1.05rem",
-                }}
-              >
+              <div className="ios-action-row ios-action-row--equal about-modal-actions">
                 <button
                   type="button"
                   className="ios-pill-btn about-modal-done"
-                  style={{ marginTop: 0 }}
                   onClick={handleCancelUpdate}
                 >
                   Cancel
@@ -827,12 +819,6 @@ export default function AboutPrivacySection({
                 <button
                   type="button"
                   className="ios-pill-btn ios-pill-btn--tint about-modal-done"
-                  style={{
-                    marginTop: 0,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.35rem",
-                  }}
                   onClick={handleConfirmUpdate}
                 >
                   <Download size={15} />

@@ -1080,7 +1080,11 @@ function LedgerShell() {
 				}}
 			/>
 
-			<main className="ios-container" id="appRoot" ref={appRootRef}>
+			<main
+				className="ios-container ios-safe-area"
+				id="appRoot"
+				ref={appRootRef}
+			>
 				<Suspense
 					fallback={
 						<div
@@ -1302,21 +1306,12 @@ function LedgerShell() {
 						</header>
 						<div className="ios-modal__body">
 							<pre
-								className="ios-preview-box"
-								style={{
-									maxHeight: "45vh",
-									overflow: "auto",
-									whiteSpace: "pre-wrap",
-									overflowWrap: "anywhere",
-								}}
+								className="ios-preview-box ios-preview-box--wrapped"
 							>
 								{JSON.stringify(activeErrorLog, null, 2)}
 							</pre>
 						</div>
-						<footer
-							className="ios-modal__foot"
-							style={{ flexWrap: "wrap" }}
-						>
+						<footer className="ios-modal__foot ios-modal__foot--wrap">
 							<button
 								type="button"
 								className="ios-modal__btn"

@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./styles/theme.css";
 import "./index.css";
 import "./custom-controls.css";
+import "./styles/layout-primitives.css";
+import "./styles/materials.css";
 import App from "./App.jsx";
 import OtaReadinessSignal from "./components/OtaReadinessSignal";
 import { captureDiagnosticError } from "./utils/developerDiagnostics";

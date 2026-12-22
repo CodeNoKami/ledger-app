@@ -292,7 +292,7 @@ export default function SettingsView({
     if (!activeConfig) {
       return (
         <section className="settings-not-found">
-          <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+          <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
             Setting not found
           </h1>
           <p className="settings-not-found__description">
@@ -313,7 +313,7 @@ export default function SettingsView({
       <>
         <header className="settings-category-page__header">
           <h1
-            className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}
+            className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}
           >
             {activeConfig.title}
           </h1>
@@ -345,11 +345,14 @@ export default function SettingsView({
 
   return (
     <>
-      <h1 className={`ios-large-title ${isScrolled ? "is-scrolled" : ""}`}>
+      <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
         Settings
       </h1>
 
-      <section className="settings-overview" aria-labelledby="settings-overview-title">
+      <section
+        className="settings-overview ios-inset-grouped"
+        aria-labelledby="settings-overview-title"
+      >
         <div className="settings-overview__header">
           <div>
             <h2 id="settings-overview-title" className="settings-overview__title">
@@ -388,7 +391,7 @@ export default function SettingsView({
           aria-label="Search settings"
         />
       </label>
-      <div className="settings-category-list">
+      <div className="settings-category-list ios-inset-grouped">
         {searchResults.map(({ category, setting }) => {
           const Icon = category.icon;
           return (

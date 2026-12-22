@@ -388,7 +388,7 @@ export default function HomeView({
 			<nav className="floating-bottom-bar" aria-label="Settlement Mode">
 				<div
 					ref={pillRef}
-					className={`floating-bottom-bar__pill ${
+					className={`floating-bottom-bar__pill ios-glass-material ios-segmented-control ${
 						isDragging ? "is-dragging" : ""
 					}`}
 					onPointerDown={handlePointerDown}

@@ -46,343 +46,10 @@
 	font-display: swap;
 }
 
-/* ================================
-   iOS HIG Design Tokens & Themes
-   ================================ */
-:root {
-	--ios-mono-font: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo,
-		Monaco, Consolas, monospace;
-
-	--ios-system-font: "Inter", "Noto Sans Myanmar", -apple-system,
-		BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto,
-		Helvetica, Arial, sans-serif;
-	--ios-system-rounded: ui-rounded, "SF Pro Rounded",
-		"Hiragino Maru Gothic ProN", Quicksand, Manrope, "Segoe UI", sans-serif;
-
-	--ios-font: var(--ios-system-font);
-	--ios-font-rounded: var(--ios-system-rounded);
-
-	/* Default Dark */
-	--ios-bg: #000000;
-	--ios-bg-elevated: #0b0b0e;
-	--ios-grouped-bg: #000000;
-	--ios-card: #1c1c1e;
-	--ios-card-2: #2c2c2e;
-	--ios-card-hover: #242427;
-	--ios-separator: rgba(84, 84, 88, 0.36);
-	--ios-separator-opaque: #2c2c2e;
-	--ios-border: rgba(84, 84, 88, 0.68);
-
-	--ios-label: #ffffff;
-	--ios-label-2: rgba(235, 235, 245, 0.72);
-	--ios-label-3: rgba(235, 235, 245, 0.44);
-	--ios-label-4: rgba(235, 235, 245, 0.24);
-	--ios-placeholder: var(--ios-label-3);
-
-	--ios-fill: rgba(120, 120, 128, 0.36);
-	--ios-fill-2: rgba(120, 120, 128, 0.28);
-	--ios-fill-3: rgba(118, 118, 128, 0.18);
-
-	--ios-glass-bg: rgba(22, 22, 24, 0.92);
-	--ios-glass-border: rgba(255, 255, 255, 0.11);
-
-	/* Surface & Switch Tokens (Dark) */
-	--lg-btn-bg: rgba(255, 255, 255, 0.08);
-	--lg-btn-hover-bg: rgba(255, 255, 255, 0.14);
-	--lg-btn-filter: none;
-	--lg-btn-shadow: none;
-	--lg-btn-active-shadow: none;
-
-	--lg-switch-off-bg: rgba(120, 120, 128, 0.32);
-	--lg-switch-off-filter: none;
-	--lg-switch-off-shadow: none;
-
-	--lg-thumb-bg: #ffffff;
-	--lg-thumb-shadow: none;
-
-	--ios-blue: #0a84ff;
-	--ios-green: #30d158;
-	--ios-red: #ff453a;
-	--ios-orange: #ff9f0a;
-	--ios-purple: #bf5af2;
-	--ios-pink: #ff375f;
-	--ios-teal: #64d2ff;
-	--ios-indigo: #615fff;
-	--ios-fuchsia: #e12afb;
-
-	--ios-accent: #0a84ff;
-	--ios-accent-soft: rgba(10, 132, 255, 0.18);
-	--ios-red-soft: rgba(255, 69, 58, 0.16);
-	--ios-orange-soft: rgba(255, 159, 10, 0.18);
-
-	--ios-on-accent: #ffffff;
-
-	--ios-radius-card: 20px;
-	--ios-radius-item: 14px;
-	--ios-radius-control: 10px;
-	--ios-radius-modal: 18px;
-	--ios-radius-pill: 999px;
-
-	--ios-switch-height: 26px;
-	--ios-switch-width: 44px;
-	--ios-switch-thumb-size: 22px;
-
-	--ios-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.12);
-	--ios-shadow-fab: 0 8px 20px rgba(0, 0, 0, 0.22);
-	--ios-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.32);
-	--sticky-table-shadow: rgba(255, 255, 255, 0.3);
-
-	--ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
-	--ios-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-	--ios-motion-fast: 120ms;
-	--ios-motion-base: 220ms;
-
-	--safe-top: env(safe-area-inset-top, 0px);
-	--safe-bottom: env(safe-area-inset-bottom, 0px);
-	--topbar-height: 3.25rem;
-}
-
-:root[data-ios-theme="light"] {
-	--ios-bg: #f2f2f7;
-	--ios-bg-elevated: #ffffff;
-	--ios-grouped-bg: #f2f2f7;
-	--ios-card: #ffffff;
-	--ios-card-2: #f2f2f7;
-	--ios-card-hover: #f9f9fb;
-	--ios-separator: rgba(60, 60, 67, 0.16);
-	--ios-separator-opaque: #e5e5ea;
-	--ios-border: rgba(60, 60, 67, 0.29);
-
-	--ios-label: #000000;
-	--ios-label-2: rgba(60, 60, 67, 0.72);
-	--ios-label-3: rgba(60, 60, 67, 0.48);
-	--ios-label-4: rgba(60, 60, 67, 0.28);
-	--ios-placeholder: var(--ios-label-3);
-
-	--ios-fill: rgba(120, 120, 128, 0.2);
-	--ios-fill-2: rgba(120, 120, 128, 0.14);
-	--ios-fill-3: rgba(118, 118, 128, 0.09);
-
-	--ios-glass-bg: rgba(249, 249, 251, 0.94);
-	--ios-glass-border: rgba(0, 0, 0, 0.08);
-
-	/* Surface & Switch Tokens (Light) */
-	--lg-btn-bg: rgba(120, 120, 128, 0.12);
-	--lg-btn-hover-bg: rgba(120, 120, 128, 0.2);
-	--lg-btn-filter: none;
-	--lg-btn-shadow: none;
-	--lg-btn-active-shadow: none;
-
-	--lg-switch-off-bg: rgba(120, 120, 128, 0.2);
-	--lg-switch-off-filter: none;
-	--lg-switch-off-shadow: none;
-
-	--lg-thumb-bg: #ffffff;
-	--lg-thumb-shadow: none;
-
-	--ios-blue: #007aff;
-	--ios-green: #28cd41;
-	--ios-red: #ff3b30;
-	--ios-orange: #ff9500;
-	--ios-purple: #af52de;
-	--ios-pink: #ff2d55;
-	--ios-teal: #32ade6;
-	--ios-indigo: #432dd7;
-	--ios-fuchsia: #c800de;
-
-	--ios-red-soft: rgba(255, 59, 48, 0.14);
-	--ios-orange-soft: rgba(255, 149, 0, 0.16);
-	--ios-on-accent: #ffffff;
-
-	--ios-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
-	--ios-shadow-fab: 0 8px 20px rgba(0, 0, 0, 0.16);
-	--ios-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.18);
-	--sticky-table-shadow: rgba(0, 0, 0, 0.4);
-
-	--ios-status-bar-bg: transparent;
-}
-
-:root[data-ios-accent="blue"] {
-	--ios-accent: var(--ios-blue);
-	--ios-accent-soft: rgba(10, 132, 255, 0.18);
-}
-:root[data-ios-accent="green"] {
-	--ios-accent: var(--ios-green);
-	--ios-accent-soft: rgba(48, 209, 88, 0.18);
-}
-:root[data-ios-accent="orange"] {
-	--ios-accent: var(--ios-orange);
-	--ios-accent-soft: rgba(255, 159, 10, 0.18);
-}
-:root[data-ios-accent="purple"] {
-	--ios-accent: var(--ios-purple);
-	--ios-accent-soft: rgba(191, 90, 242, 0.18);
-}
-:root[data-ios-accent="pink"] {
-	--ios-accent: var(--ios-pink);
-	--ios-accent-soft: rgba(255, 55, 95, 0.18);
-}
-:root[data-ios-accent="teal"] {
-	--ios-accent: var(--ios-teal);
-	--ios-accent-soft: rgba(100, 210, 255, 0.18);
-}
-:root[data-ios-accent="indigo"] {
-	--ios-accent: var(--ios-indigo);
-	--ios-accent-soft: rgba(97, 95, 255, 0.18);
-}
-:root[data-ios-accent="fuchsia"] {
-	--ios-accent: var(--ios-fuchsia);
-	--ios-accent-soft: rgba(225, 42, 251, 0.18);
-}
-
-:root[data-ios-theme="light"][data-ios-accent="blue"] {
-	--ios-accent-soft: rgba(0, 122, 255, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="green"] {
-	--ios-accent-soft: rgba(40, 205, 65, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="orange"] {
-	--ios-accent-soft: rgba(255, 149, 0, 0.15);
-}
-:root[data-ios-theme="light"][data-ios-accent="purple"] {
-	--ios-accent-soft: rgba(175, 82, 222, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="pink"] {
-	--ios-accent-soft: rgba(255, 45, 85, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="teal"] {
-	--ios-accent-soft: rgba(50, 173, 230, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="indigo"] {
-	--ios-accent-soft: rgba(67, 45, 215, 0.14);
-}
-:root[data-ios-theme="light"][data-ios-accent="fuchsia"] {
-	--ios-accent-soft: rgba(200, 0, 222, 0.14);
-}
-
-/* ================================
-   Accent-driven Surfaces & Labels (Dark)
-   ================================ */
-:root[data-ios-accent]:not([data-ios-theme="light"]) {
-	--ios-bg: color-mix(in srgb, var(--ios-accent) 6%, #000000);
-	--ios-grouped-bg: var(--ios-bg);
-	--ios-bg-elevated: color-mix(in srgb, var(--ios-accent) 12%, #0b0b0e);
-	--ios-card: color-mix(in srgb, var(--ios-accent) 11%, #1c1c1e);
-	--ios-card-2: color-mix(in srgb, var(--ios-accent) 15%, #2c2c2e);
-	--ios-card-hover: color-mix(in srgb, var(--ios-accent) 13%, #242427);
-
-	--ios-border: color-mix(
-		in srgb,
-		var(--ios-accent) 26%,
-		rgba(84, 84, 88, 0.68)
-	);
-	--ios-separator: color-mix(
-		in srgb,
-		var(--ios-accent) 18%,
-		rgba(84, 84, 88, 0.36)
-	);
-	--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 16%, #2c2c2e);
-
-	--ios-glass-bg: color-mix(
-		in srgb,
-		var(--ios-accent) 10%,
-		rgba(22, 22, 24, 0.92)
-	);
-	--ios-glass-border: color-mix(
-		in srgb,
-		var(--ios-accent) 24%,
-		rgba(255, 255, 255, 0.11)
-	);
-
-	--ios-label: color-mix(in srgb, var(--ios-accent) 5%, #ffffff);
-	--ios-label-2: color-mix(
-		in srgb,
-		var(--ios-accent) 14%,
-		rgba(235, 235, 245, 0.72)
-	);
-	--ios-label-3: color-mix(
-		in srgb,
-		var(--ios-accent) 18%,
-		rgba(235, 235, 245, 0.44)
-	);
-	--ios-placeholder: var(--ios-label-3);
-}
-
-/* ================================
-   Accent-driven Surfaces & Labels (Light)
-   ================================ */
-:root[data-ios-theme="light"][data-ios-accent] {
-	/* Background ကို subtle tint ထားပြီး Card/Elevated ကို သိသာအောင် ခွဲခြားခြင်း */
-	--ios-bg: color-mix(in srgb, var(--ios-accent) 7%, #eef2f7);
-	--ios-grouped-bg: var(--ios-bg);
-	--ios-bg-elevated: color-mix(in srgb, var(--ios-accent) 3%, #ffffff);
-	--ios-card: color-mix(in srgb, var(--ios-accent) 2.5%, #ffffff);
-	--ios-card-2: color-mix(in srgb, var(--ios-accent) 8%, #f4f6fa);
-	--ios-card-hover: color-mix(in srgb, var(--ios-accent) 5%, #f8faff);
-
-	/* Card နဲ့ Group edges တွေ ပြတ်သားအောင် */
-	--ios-border: color-mix(
-		in srgb,
-		var(--ios-accent) 26%,
-		rgba(60, 60, 67, 0.22)
-	);
-	--ios-separator: color-mix(
-		in srgb,
-		var(--ios-accent) 20%,
-		rgba(60, 60, 67, 0.16)
-	);
-	--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 16%, #dfe3ea);
-
-	--ios-glass-bg: color-mix(
-		in srgb,
-		var(--ios-accent) 6%,
-		rgba(255, 255, 255, 0.92)
-	);
-	--ios-glass-border: color-mix(
-		in srgb,
-		var(--ios-accent) 24%,
-		rgba(0, 0, 0, 0.1)
-	);
-
-	--ios-label: color-mix(in srgb, var(--ios-accent) 14%, #0b0f17);
-	--ios-label-2: color-mix(
-		in srgb,
-		var(--ios-accent) 20%,
-		rgba(60, 60, 67, 0.78)
-	);
-	--ios-label-3: color-mix(
-		in srgb,
-		var(--ios-accent) 22%,
-		rgba(60, 60, 67, 0.52)
-	);
-	--ios-placeholder: var(--ios-label-3);
-}
-
+@layer components {
 /* ================================
    Base & Layout
    ================================ */
-*,
-*::before,
-*::after {
-	box-sizing: border-box;
-	-webkit-tap-highlight-color: transparent;
-	-webkit-user-select: none;
-	user-select: none;
-	-webkit-touch-callout: none;
-	scrollbar-width: thin;
-	scrollbar-color: rgba(120, 120, 128, 0.35) transparent;
-}
-
-input,
-textarea,
-select,
-pre,
-[contenteditable="true"] {
-	-webkit-user-select: text;
-	user-select: text;
-	-webkit-touch-callout: default;
-}
-
 input::placeholder,
 textarea::placeholder {
 	color: var(--ios-placeholder);
@@ -434,47 +101,13 @@ html.font-offline {
 	border-radius: 9999px;
 }
 
-html,
-body {
-	margin: 0;
-	padding: 0;
-	background-color: var(--ios-bg);
-	color: var(--ios-label);
-	font-family: var(--ios-font);
-	font-size: 16px;
-	font-weight: 400;
-	line-height: 1.45;
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
-	overflow-x: hidden;
-	text-rendering: optimizeLegibility;
-	transition: background-color 0.2s var(--ios-ease), color 0.2s var(--ios-ease);
-}
-
-button,
-input,
-textarea,
-select {
-	font: inherit;
-}
-
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 [role="button"]:focus-visible {
-	outline: none;
+	outline: 2px solid var(--ios-accent);
 	outline-offset: 2px;
-}
-
-button:disabled,
-[aria-disabled="true"] {
-	cursor: default;
-	opacity: 0.45;
-}
-
-.tabular {
-	font-variant-numeric: tabular-nums;
 }
 
 .ios-container {
@@ -482,7 +115,9 @@ button:disabled,
 	width: 100%;
 	margin: 0 auto;
 	padding: calc(var(--topbar-height) + var(--safe-top) + 0.5rem)
-		clamp(0.875rem, 3.5vw, 1.5rem) calc(6.75rem + var(--safe-bottom));
+		max(clamp(0.875rem, 3.5vw, 1.5rem), var(--safe-right))
+		calc(6.75rem + var(--safe-bottom))
+		max(clamp(0.875rem, 3.5vw, 1.5rem), var(--safe-left));
 }
 
 /* ================================
@@ -502,6 +137,7 @@ button:disabled,
 	padding: var(--safe-top) clamp(0.75rem, 3vw, 1.25rem) 0;
 	background: var(--ios-glass-bg);
 	border-bottom: 0.5px solid var(--ios-glass-border);
+	-webkit-backdrop-filter: blur(20px) saturate(1.8);
 	transform: translateZ(0);
 	backface-visibility: hidden;
 	backdrop-filter: blur(20px) saturate(1.8);
@@ -553,7 +189,8 @@ button:disabled,
 	align-items: center;
 	justify-content: center;
 	gap: 0.3rem;
-	min-height: 2.1rem;
+	min-height: var(--ios-touch-target-min);
+	min-width: var(--ios-touch-target-min);
 	padding: 0 0.76rem;
 	border-radius: var(--ios-radius-pill);
 	border: none;
@@ -571,6 +208,18 @@ button:disabled,
 	transition: transform var(--ios-motion-fast) var(--ios-ease-spring),
 		background-color var(--ios-motion-fast) var(--ios-ease),
 		color var(--ios-motion-fast) var(--ios-ease);
+}
+
+.ios-action-row .ios-pill-btn {
+	flex-wrap: wrap;
+	line-height: 1.2;
+	white-space: normal;
+}
+
+.ios-action-row .ios-pill-btn > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	white-space: normal;
 }
 
 .ios-pill-btn:active {
@@ -601,35 +250,6 @@ button:disabled,
 .ios-pill-btn.is-active {
 	background: var(--ios-accent);
 	color: var(--ios-on-accent);
-}
-
-.drive-conflict-modal {
-	overflow: hidden;
-}
-
-.drive-conflict-actions {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.6rem;
-	min-width: 0;
-	margin-top: 1.1rem;
-}
-
-.drive-conflict-actions .drive-conflict-action {
-	width: 100%;
-	min-width: 0;
-	padding-inline: 0.45rem;
-	flex-shrink: 1;
-	white-space: normal;
-}
-
-.drive-conflict-actions .drive-conflict-action > span {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.drive-conflict-actions .drive-conflict-action:last-child {
-	grid-column: 1 / -1;
 }
 
 /* ================================
@@ -764,7 +384,8 @@ button:disabled,
 	padding: 0.35rem;
 	border-radius: var(--ios-radius-item);
 	background: var(--ios-bg-elevated);
-	border: none;
+	border: 0.5px solid var(--ios-glass-border);
+	-webkit-backdrop-filter: blur(14px) saturate(1.6);
 	backdrop-filter: blur(14px) saturate(1.8);
 	display: flex;
 	flex-direction: column;
@@ -772,9 +393,7 @@ button:disabled,
 	transform-origin: top right;
 	will-change: transform, opacity;
 	animation: moreMenuIn var(--ios-motion-base) var(--ios-ease-spring) both;
-	box-shadow: rgba(255, 255, 255, 0.1) 0px 1px 1px 0px inset,
-		rgba(50, 50, 93, 0.25) 0px 50px 100px -20px,
-		rgba(0, 0, 0, 0.3) 0px 30px 60px -30px;
+	box-shadow: var(--ios-elevation-2);
 }
 
 .ios-more-menu__item {
@@ -824,7 +443,7 @@ button:disabled,
 	align-items: center;
 	justify-content: center;
 	gap: 0.35rem;
-	min-height: 2rem;
+	min-height: var(--ios-touch-target-min);
 	padding: 0 0.82rem;
 	border-radius: var(--ios-radius-pill);
 	border: none;
@@ -1213,6 +832,7 @@ button:disabled,
 	border-radius: var(--ios-radius-pill);
 	background: var(--ios-glass-bg);
 	border: 1px solid var(--ios-glass-border);
+	-webkit-backdrop-filter: blur(20px) saturate(1.8);
 	transform: translate3d(0, 0, 0);
 	backface-visibility: hidden;
 	backdrop-filter: blur(20px) saturate(1.8);
@@ -1253,7 +873,7 @@ button:disabled,
 	align-items: center;
 	justify-content: center;
 	gap: 0.45rem;
-	min-height: 2.35rem;
+	min-height: var(--ios-touch-target-min);
 	padding: 0.48rem 1.05rem;
 	border: none;
 	border-radius: var(--ios-radius-pill);
@@ -1323,20 +943,25 @@ button:disabled,
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: clamp(0.85rem, 4vw, 1.5rem);
+	padding:
+		max(clamp(0.85rem, 4vw, 1.5rem), var(--safe-top))
+		max(clamp(0.85rem, 4vw, 1.5rem), var(--safe-right))
+		max(clamp(0.85rem, 4vw, 1.5rem), var(--safe-bottom))
+		max(clamp(0.85rem, 4vw, 1.5rem), var(--safe-left));
 	overscroll-behavior: none;
 	touch-action: none;
 	transform: translateZ(0);
 	animation: modalBackdropIn 0.16s var(--ios-ease) both;
 	will-change: opacity;
 	backface-visibility: hidden;
+	-webkit-backdrop-filter: blur(20px) saturate(1.8);
 	backdrop-filter: blur(20px) saturate(1.8);
 }
 
 .ios-modal {
 	width: 100%;
 	max-width: 24rem;
-	max-height: 85dvh;
+	max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1rem);
 	display: flex;
 	flex-direction: column;
 	background: var(--ios-card);
@@ -1460,7 +1085,7 @@ button:disabled,
 	align-items: center;
 	justify-content: center;
 	gap: 0.42rem;
-	min-height: 2.9rem;
+	min-height: var(--ios-touch-target-min);
 	border: none;
 	background: transparent;
 	color: var(--ios-accent);
@@ -1618,12 +1243,10 @@ button:disabled,
 
 .settings-overview {
 	padding: 1rem;
-	border: 0.5px solid var(--ios-glass-border);
+	border: 0.5px solid var(--ios-border);
 	border-radius: var(--ios-radius-card);
-	background: var(--ios-glass-bg);
+	background: var(--ios-card);
 	box-shadow: var(--ios-shadow-card);
-	-webkit-backdrop-filter: blur(20px) saturate(1.6);
-	backdrop-filter: blur(20px) saturate(1.6);
 }
 
 .settings-overview__header {
@@ -1695,6 +1318,7 @@ button:disabled,
 	border: 0.5px solid var(--ios-glass-border);
 	border-radius: var(--ios-radius-card);
 	background: var(--ios-card);
+	background-clip: padding-box;
 	box-shadow: var(--ios-shadow-card);
 }
 
@@ -1703,6 +1327,7 @@ button:disabled,
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
+	min-height: var(--ios-touch-target-min);
 	padding: 0.85rem 0.95rem;
 	border: none;
 	border-bottom: 0.5px solid var(--ios-separator);
@@ -1922,9 +1547,10 @@ button:disabled,
 
 .ios-switch {
 	position: relative;
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
 	width: var(--ios-switch-width);
-	height: var(--ios-switch-height);
+	height: var(--ios-touch-target-min);
 	flex-shrink: 0;
 	touch-action: manipulation;
 	user-select: none;
@@ -1943,7 +1569,7 @@ button:disabled,
 	position: relative;
 	display: block;
 	width: 100%;
-	height: 100%;
+	height: var(--ios-switch-height);
 	border-radius: 9999px;
 	background: var(--lg-switch-off-bg);
 	cursor: pointer;
@@ -1997,6 +1623,23 @@ button:disabled,
 .ios-switch__input:focus-visible + .ios-switch__track {
 	outline: 2px solid var(--ios-accent);
 	outline-offset: 2px;
+}
+
+.ios-preview-box--wrapped {
+	max-height: 45vh;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.ios-modal__foot--wrap {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.ios-modal__foot--wrap .ios-modal__btn {
+	flex: 1 1 10rem;
+	padding-inline: 0.5rem;
 }
 
 /* ================================
@@ -2172,9 +1815,10 @@ button:disabled,
 	display: flex;
 	align-items: flex-end;
 	justify-content: center;
-	padding: 0.75rem;
-	padding-bottom: calc(0.75rem + var(--safe-bottom));
+	padding: max(0.75rem, var(--safe-top)) max(0.75rem, var(--safe-right))
+		max(0.75rem, var(--safe-bottom)) max(0.75rem, var(--safe-left));
 	background: rgba(0, 0, 0, 0.42);
+	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
 	animation: aboutBackdropIn 0.2s var(--ios-ease) forwards;
 }
@@ -2182,7 +1826,7 @@ button:disabled,
 .about-modal-sheet {
 	width: 100%;
 	max-width: 28rem;
-	max-height: 82vh;
+	max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem);
 	overflow-y: auto;
 	padding: 0.65rem 1.15rem 1.15rem;
 	border-radius: var(--ios-radius-modal);
@@ -2226,8 +1870,8 @@ button:disabled,
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 1.85rem;
-	height: 1.85rem;
+	width: var(--ios-touch-target-min);
+	height: var(--ios-touch-target-min);
 	border: none;
 	border-radius: 9999px;
 	background: var(--ios-fill-3);
@@ -2343,6 +1987,16 @@ button:disabled,
 	font-weight: 600;
 }
 
+.about-modal-actions .about-modal-done {
+	margin-top: 0;
+}
+
+.about-modal-actions .ios-pill-btn--tint {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
 @keyframes aboutBackdropIn {
 	from {
 		opacity: 0;
@@ -2427,4 +2081,5 @@ button:disabled,
 		width: 3px;
 		height: 3px;
 	}
+}
 }
