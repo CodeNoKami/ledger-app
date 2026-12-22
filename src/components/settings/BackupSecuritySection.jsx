@@ -1649,7 +1649,9 @@ export default function BackupSecuritySection({
 							style={{
 								display: "flex",
 								justifyContent: "flex-end",
+								flexWrap: "wrap",
 								gap: "0.6rem",
+								minWidth: 0,
 								marginTop: "1.1rem",
 							}}
 						>
