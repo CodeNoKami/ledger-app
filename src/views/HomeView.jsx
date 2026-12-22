@@ -12,6 +12,7 @@ import Compound from "../components/Compound";
 import Ledger3D from "../components/Ledger3D";
 import { Icon2D } from "../components/icon/Icon2D";
 import { Icon3D } from "../components/icon/Icon3D";
+import YearlySummaryBottomLink from "../components/YearlySummaryBottomLink";
 
 function lerp(start, end, factor) {
 	return start + (end - start) * factor;
@@ -385,7 +386,10 @@ export default function HomeView({
 				/>
 			)}
 
-			<nav className="floating-bottom-bar" aria-label="Settlement Mode">
+			<nav
+				className="floating-bottom-bar floating-bottom-bar--with-yearly"
+				aria-label="Settlement modes and reports"
+			>
 				<div
 					ref={pillRef}
 					className={`floating-bottom-bar__pill ios-glass-material ios-segmented-control ${
@@ -424,6 +428,7 @@ export default function HomeView({
 						);
 					})}
 				</div>
+				<YearlySummaryBottomLink />
 			</nav>
 		</div>
 	);

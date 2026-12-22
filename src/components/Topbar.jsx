@@ -1,4 +1,9 @@
-import { ChevronLeft, Users, Layers, Settings } from "lucide-react";
+import {
+	ChevronLeft,
+	Users,
+	Layers,
+	Settings,
+} from "lucide-react";
 
 export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 	const isHome = path === "/";

@@ -69,6 +69,7 @@ const CalcFormView = lazy(() => import("./views/CalcFormView"));
 const Calc3dFormView = lazy(() => import("./views/Calc3dFormView"));
 const CustomersView = lazy(() => import("./views/CustomersView"));
 const SettingsView = lazy(() => import("./views/SettingsView"));
+const YearlySummaryView = lazy(() => import("./views/YearlySummaryView"));
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
@@ -79,6 +80,7 @@ const ROUTE_TITLES = {
 	"/create3d": "New 3D Calculation",
 	"/customers": "Customers",
 	"/settings": "Settings",
+	"/yearly": "Yearly Summary",
 };
 
 const HOME_TAB_TITLES = {
@@ -1100,6 +1102,16 @@ function LedgerShell() {
 				>
 					<Routes>
 						<Route path="/" element={renderHomeView()} />
+
+						<Route
+							path="/yearly"
+							element={
+								<YearlySummaryView
+									entries={entries}
+									entries3d={entries3d}
+								/>
+							}
+						/>
 
 						<Route
 							path="/create"
