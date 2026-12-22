@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { GoogleSignIn } from "@capawesome/capacitor-google-sign-in";
+import { httpRequest } from "../services/httpClient.js";
 
 export const DRIVE_APPDATA_SCOPE =
 	"https://www.googleapis.com/auth/drive.appdata";
@@ -219,7 +220,7 @@ async function createProfileRecord(tokenResponse) {
 		);
 	}
 
-	const profileResponse = await fetch(
+	const profileResponse = await httpRequest(
 		"https://openidconnect.googleapis.com/v1/userinfo",
 		{
 			headers: {

@@ -20,6 +20,7 @@ import {
 	BIOMETRIC_STORAGE_KEY,
 	BIOMETRIC_GRACE_STORAGE_KEY,
 } from "./settingsBackup";
+import { httpRequest } from "../services/httpClient.js";
 
 const DRIVE_API_BASE = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD_BASE = "https://www.googleapis.com/upload/drive/v3";
@@ -639,7 +640,7 @@ async function resolveToken(tokenOverride) {
 }
 
 async function driveRequestWithHeaders(url, token, options = {}) {
-	const res = await fetch(url, {
+	const res = await httpRequest(url, {
 		...options,
 		headers: {
 			Authorization: `Bearer ${token}`,
@@ -819,7 +820,7 @@ async function uploadMultipartJson(
 
 	const method = existingFileId ? "PATCH" : "POST";
 
-	const res = await fetch(url, {
+	const res = await httpRequest(url, {
 		method,
 		headers: {
 			Authorization: `Bearer ${token}`,

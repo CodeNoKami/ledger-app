@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
+import { httpRequest } from "./httpClient.js";
 import { GITHUB_OWNER, GITHUB_REPO, getCurrentAppVersionInfo } from "../utils/appUpdate";
 
 const RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
@@ -85,16 +86,29 @@ function validateManifest(value) {
 	};
 }
 
+function describeRequestError(error) {
+	if (!(error instanceof Error)) return String(error);
+	const code = error.code ? ` [${error.code}]` : "";
+	const details =
+		error.data === undefined ? "" : `; details: ${JSON.stringify(error.data)}`;
+	const cause = error.cause
+		? `; cause: ${describeRequestError(error.cause)}`
+		: "";
+	return `${error.name}: ${error.message}${code}${details}${cause}`;
+}
+
 async function fetchManifest() {
-	const controller = new AbortController();
-	const timeoutId = setTimeout(() => controller.abort(), MANIFEST_TIMEOUT_MS);
+	const requestUrl = `${MANIFEST_URL}?t=${Date.now()}`;
+	let status = null;
 	try {
-		const response = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, {
+		const response = await httpRequest(requestUrl, {
 			cache: "no-store",
-			signal: controller.signal,
+			timeout: MANIFEST_TIMEOUT_MS,
+			responseType: "text",
 		});
-		if (!response.ok) {
-			throw new Error(`OTA manifest request failed with HTTP ${response.status}`);
+		status = response.status;
+		if (status < 200 || status >= 300) {
+			throw new Error(`Manifest request returned HTTP ${status}`);
 		}
 		const contentLength = Number(response.headers.get("content-length"));
 		if (Number.isFinite(contentLength) && contentLength > MAX_MANIFEST_BYTES) {
@@ -111,8 +125,11 @@ async function fetchManifest() {
 			throw new Error(`OTA manifest is not valid JSON: ${responseText.slice(0, 500)}`);
 		}
 		return { manifest: validateManifest(rawManifest), rawManifest };
-	} finally {
-		clearTimeout(timeoutId);
+	} catch (error) {
+		throw new Error(
+			`OTA manifest check failed for ${requestUrl} (HTTP status: ${status ?? "unavailable"}): ${describeRequestError(error)}`,
+			{ cause: error },
+		);
 	}
 }
 

@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
+import { httpRequest } from "../services/httpClient.js";
 
 export const GITHUB_OWNER = "CodeNoKami";
 export const GITHUB_REPO = "ledger-app";
@@ -69,7 +70,7 @@ export async function fetchLatestReleaseMeta() {
 
 	// 1. Primary: direct latest.json asset (avoids GitHub REST API rate limits)
 	try {
-		const manifestRes = await fetch(
+		const manifestRes = await httpRequest(
 			`https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest/download/latest.json${cacheBust}`,
 			{ cache: "no-store" },
 		);
@@ -94,7 +95,7 @@ export async function fetchLatestReleaseMeta() {
 	}
 
 	// 2. Fallback: GitHub REST API (for releases without latest.json)
-	const apiRes = await fetch(
+	const apiRes = await httpRequest(
 		`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
 		{
 			headers: {
