@@ -31,7 +31,6 @@ const DELTA_FILE_PREFIX = "ledger_delta_v1_";
 const MAX_REMOTE_MANIFEST_BYTES = 1024 * 1024;
 const MAX_REMOTE_SNAPSHOT_BYTES = 32 * 1024 * 1024;
 const MAX_REMOTE_DELTA_BYTES = 8 * 1024 * 1024;
-const DELTA_RETENTION_COUNT = 100;
 const DELTA_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const SYNC_META_KEY = "ledger_drive_sync_meta_v1";
 
@@ -1056,8 +1055,7 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		throw error;
 	}
 
-	const retainedDeltaIds = deltaFileIds.slice(-DELTA_RETENTION_COUNT);
-	await cleanupOldDeltaFiles(token, existingDeltaFiles, retainedDeltaIds);
+	await cleanupOldDeltaFiles(token, existingDeltaFiles, deltaFileIds);
 
 	const nextMeta = {
 		...localMeta,
@@ -1433,11 +1431,9 @@ async function pullBackupFromDriveInternal(
 				...(restored
 					? {
 							lastPushedAt: latestServerModifiedTime,
-							lastPushedVersions: buildVersionMap({
-								customers: restored.allCustomers,
-								entries: restored.allEntries,
-								entries3d: restored.allEntries3d,
-							}),
+							// The merge may retain local-only records; only remote records
+							// belong in the checkpoint used to decide what to push next.
+							lastPushedVersions: buildVersionMap(parsedData),
 					  }
 					: {}),
 			},
