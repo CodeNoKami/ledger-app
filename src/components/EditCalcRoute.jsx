@@ -4,6 +4,7 @@ import CalcFormView from "../views/CalcFormView";
 export default function EditCalcRoute({
 	customers,
 	entries,
+	entries3d = [],
 	defaultDate,
 	onConfirmSave,
 	onToast,
@@ -15,6 +16,8 @@ export default function EditCalcRoute({
 	return (
 		<CalcFormView
 			customers={customers}
+			entries={entries}
+			entries3d={entries3d}
 			editingEntry={editingEntry}
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}

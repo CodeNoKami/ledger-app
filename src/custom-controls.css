@@ -406,6 +406,27 @@
 	z-index: 1;
 }
 
+.ios-datepicker__entry-dot,
+.ios-datepicker__entry-dot-preview {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--ios-accent);
+	pointer-events: none;
+}
+
+.ios-datepicker__entry-dot {
+	position: absolute;
+	bottom: 4px;
+	left: 50%;
+	z-index: 3;
+	transform: translateX(-50%);
+}
+
+.ios-datepicker__day.is-selected .ios-datepicker__entry-dot {
+	background: var(--ios-on-accent);
+}
+
 .ios-datepicker__holiday-x {
 	position: absolute;
 	inset: 0;
@@ -445,6 +466,27 @@
 	padding: 0.32rem 0.72rem;
 	cursor: pointer;
 	transition: background-color 0.14s var(--ios-ease);
+}
+
+.ios-datepicker__foot-btn.is-dot-toggle {
+	display: inline-flex;
+	min-height: var(--ios-touch-target-min, 44px);
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	padding-inline: 0.55rem;
+	white-space: nowrap;
+}
+
+.ios-datepicker__foot-btn.is-dot-toggle.is-active {
+	background: var(--ios-accent-soft);
+	color: var(--ios-accent-readable, var(--ios-accent));
+}
+
+.ios-datepicker__foot-btn.is-dot-toggle:not(.is-active)
+	.ios-datepicker__entry-dot-preview {
+	background: var(--ios-label-3);
 }
 
 .ios-datepicker__foot-btn:hover {

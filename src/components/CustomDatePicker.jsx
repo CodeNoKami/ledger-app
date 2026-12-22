@@ -28,6 +28,8 @@ const MONTHS = [
 	"November",
 	"December",
 ];
+const ENTRY_DOTS_STORAGE_KEY = "ledger_calendar_entry_dots_enabled";
+const ENTRY_DOTS_CHANGED_EVENT = "ledger:calendar-entry-dots-changed";
 
 function pad2(num) {
 	return String(num).padStart(2, "0");
@@ -35,6 +37,19 @@ function pad2(num) {
 
 function toIsoDate(year, monthIndex, day) {
 	return `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
+}
+
+function normalizeLedgerDate(value) {
+	const parts = parseIsoParts(value);
+	return parts ? toIsoDate(parts.year, parts.monthIndex, parts.day) : null;
+}
+
+function getEntryDotsPreference() {
+	try {
+		return localStorage.getItem(ENTRY_DOTS_STORAGE_KEY) !== "false";
+	} catch {
+		return true;
+	}
 }
 
 function getTodayIsoLocal() {
@@ -109,6 +124,8 @@ export default function CustomDatePicker({
 	ariaLabel = "Select Date",
 	value = "",
 	placeholder = "Select date",
+	entries = [],
+	entries3d = [],
 	holidayDates,
 	disabled = false,
 	allowClear = false,
@@ -151,11 +168,32 @@ export default function CustomDatePicker({
 	const [viewYear, setViewYear] = useState(initialView.year);
 	const [viewMonth, setViewMonth] = useState(initialView.monthIndex);
 	const [popoverStyle, setPopoverStyle] = useState(null);
+	const [showEntryDots, setShowEntryDots] = useState(getEntryDotsPreference);
+
+	useEffect(() => {
+		const syncPreference = (event) =>
+			setShowEntryDots(Boolean(event.detail));
+		window.addEventListener(ENTRY_DOTS_CHANGED_EVENT, syncPreference);
+		return () =>
+			window.removeEventListener(ENTRY_DOTS_CHANGED_EVENT, syncPreference);
+	}, []);
 
 	const cells = useMemo(
 		() => buildCalendarCells(viewYear, viewMonth),
 		[viewYear, viewMonth],
 	);
+	const entryDateSet = useMemo(() => {
+		const dates = new Set();
+		if (!showEntryDots) return dates;
+		for (const source of [entries, entries3d]) {
+			if (!Array.isArray(source)) continue;
+			for (const entry of source) {
+				const date = normalizeLedgerDate(entry?.originalDate);
+				if (date) dates.add(date);
+			}
+		}
+		return dates;
+	}, [entries, entries3d, showEntryDots]);
 
 	const updatePosition = useCallback(() => {
 		const el = triggerRef.current;
@@ -250,6 +288,19 @@ export default function CustomDatePicker({
 			await haptic("selection");
 			onChange?.({ target: { value: nextIso } });
 		}
+	};
+
+	const toggleEntryDots = () => {
+		const next = !showEntryDots;
+		try {
+			localStorage.setItem(ENTRY_DOTS_STORAGE_KEY, String(next));
+		} catch (error) {
+			console.error("Could not save calendar entry-dot preference:", error);
+		}
+		setShowEntryDots(next);
+		window.dispatchEvent(
+			new CustomEvent(ENTRY_DOTS_CHANGED_EVENT, { detail: next }),
+		);
 	};
 
 	const handlePrevMonth = async () => {
@@ -364,6 +415,7 @@ export default function CustomDatePicker({
 								const isSelected = cell.iso === validValue;
 								const isToday = cell.iso === todayIso;
 								const isHoliday = holidaySet.has(cell.iso);
+								const hasEntries = showEntryDots && entryDateSet.has(cell.iso);
 								return (
 									<button
 										key={cell.iso}
@@ -383,6 +435,12 @@ export default function CustomDatePicker({
 										<span className="ios-datepicker__day-num">
 											{cell.day}
 										</span>
+										{hasEntries && (
+											<span
+												aria-hidden="true"
+												className="ios-datepicker__entry-dot"
+											/>
+										)}
 										{isHoliday && (
 											<span
 												aria-hidden="true"
@@ -421,6 +479,25 @@ export default function CustomDatePicker({
 						</div>
 
 						<div className="ios-datepicker__foot">
+							<button
+								type="button"
+								className={`ios-datepicker__foot-btn is-dot-toggle ${
+									showEntryDots ? "is-active" : ""
+								}`}
+								aria-label={
+									showEntryDots
+										? "Hide ledger entry indicators"
+										: "Show ledger entry indicators"
+								}
+								aria-pressed={showEntryDots}
+								onClick={toggleEntryDots}
+							>
+								<span
+									aria-hidden="true"
+									className="ios-datepicker__entry-dot-preview"
+								/>
+								<span>Dots</span>
+							</button>
 							{allowClear ? (
 								<button
 									type="button"

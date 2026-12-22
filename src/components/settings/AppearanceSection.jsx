@@ -17,6 +17,8 @@ const ACCENTS = [
 	{ key: "pink", label: "Pink", color: "var(--ios-pink)" },
 	{ key: "indigo", label: "Indigo", color: "var(--ios-indigo)" },
 	{ key: "fuchsia", label: "Fuchsia", color: "var(--ios-fuchsia)" },
+	{ key: "black", label: "Pure Black", color: "#000000" },
+	{ key: "white", label: "White", color: "#ffffff" },
 ];
 
 function getFontWheelTransform(distance) {
@@ -47,6 +49,11 @@ export default function AppearanceSection({
 	const fontWheelFrameRef = useRef(null);
 	const [fontWheelTransforms, setFontWheelTransforms] = useState({});
 	const isDark = theme === "dark";
+	const visibleAccents = ACCENTS.filter(
+		(item) =>
+			!(isDark && item.key === "black") &&
+			!(!isDark && item.key === "white"),
+	);
 
 	useEffect(() => {
 		const refresh = () => setHapticEnabled(getHapticSetting());
@@ -207,7 +214,7 @@ export default function AppearanceSection({
 							paddingLeft: "0.2rem",
 						}}
 					>
-						{ACCENTS.map((item) => {
+						{visibleAccents.map((item) => {
 							const active = accent === item.key;
 							return (
 								<button
@@ -234,9 +241,19 @@ export default function AppearanceSection({
 											? "scale(1.07) translateZ(0)"
 											: "scale(1) translateZ(0)",
 										outline: active
-											? `2.5px solid ${item.color}`
+											? `2.5px solid ${
+													item.key === "black"
+														? "#ffffff"
+														: item.key === "white"
+															? "#000000"
+															: item.color
+											  }`
 											: "none",
 										outlineOffset: active ? "3px" : "0px",
+										boxShadow:
+											item.key === "black" || item.key === "white"
+												? "0 0 0 1px rgba(127, 127, 127, 0.55)"
+												: "none",
 										transition:
 											"transform 0.16s var(--ios-ease-spring), outline-offset 0.16s var(--ios-ease)",
 									}}

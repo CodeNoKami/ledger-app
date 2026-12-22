@@ -14,6 +14,7 @@ import PaginationBar from "./PaginationBar";
 const PAGE_SIZE = 10;
 
 export default function Ledger3D({
+	entries = [],
 	entries3d = [],
 	selectedDate,
 	showAllDates,
@@ -150,6 +151,8 @@ export default function Ledger3D({
 							id="filter3dDateInput"
 							ariaLabel="Filter 3D Date"
 							value={activeDate}
+							entries={entries}
+							entries3d={entries3d}
 							disabled={activeShowAll}
 							showIcon
 							compact

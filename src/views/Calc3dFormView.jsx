@@ -23,6 +23,8 @@ function hasAny3dFigure({ sale3d, directWin3d, roundWin3d }) {
 
 function Calc3dFormInner({
 	customers = [],
+	entries = [],
+	entries3d = [],
 	editingEntry = null,
 	defaultDate,
 	onConfirmSave,
@@ -150,6 +152,8 @@ function Calc3dFormInner({
 			<form onSubmit={handleSubmit}>
 				<Customer3dRateSection
 					customers={sortedCustomers}
+					entries={entries}
+					entries3d={entries3d}
 					customerId={customerId}
 					onCustomerChange={(nextId) => {
 						setCustomerId(nextId);
@@ -203,6 +207,8 @@ function Calc3dFormInner({
 
 export default function Calc3dFormView({
 	customers = [],
+	entries = [],
+	entries3d = [],
 	editingEntry = null,
 	defaultDate,
 	onConfirmSave,
@@ -216,6 +222,8 @@ export default function Calc3dFormView({
 		<Calc3dFormInner
 			key={formKey}
 			customers={customers}
+			entries={entries}
+			entries3d={entries3d}
 			editingEntry={editingEntry}
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}

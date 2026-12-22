@@ -55,6 +55,10 @@ import LoadingIndicator from "../LoadingIndicator";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { getStoredGoogleAccount } from "../../utils/googleAuthDrive";
 import { copyPlainText } from "../../utils/ledgerCalc";
+import {
+	DEVELOPER_MODE_CHANGED_EVENT,
+	getDeveloperMode,
+} from "../../utils/developerDiagnostics";
 
 const DRIVE_LAST_BACKUP_SYNC_KEY = "ledger_drive_last_backup_synced_at";
 const DRIVE_LAST_SETTINGS_SYNC_KEY = "ledger_drive_last_settings_synced_at";
@@ -159,6 +163,7 @@ export default function BackupSecuritySection({
 	const [biometricEnabled, setBiometricEnabled] = useState(() =>
 		getBiometricSetting(),
 	);
+	const [developerMode, setDeveloperMode] = useState(getDeveloperMode);
 	const [graceMs, setGraceMs] = useState(() => getBiometricGraceMs());
 	const [busyAction, setBusyAction] = useState(null);
 	const busyBackup = busyAction !== null;
@@ -221,6 +226,20 @@ export default function BackupSecuritySection({
 		};
 		window.addEventListener(SETTINGS_RESTORED_EVENT, refresh);
 		return () => window.removeEventListener(SETTINGS_RESTORED_EVENT, refresh);
+	}, []);
+
+	useEffect(() => {
+		const refreshDeveloperMode = (event) =>
+			setDeveloperMode(Boolean(event.detail));
+		window.addEventListener(
+			DEVELOPER_MODE_CHANGED_EVENT,
+			refreshDeveloperMode,
+		);
+		return () =>
+			window.removeEventListener(
+				DEVELOPER_MODE_CHANGED_EVENT,
+				refreshDeveloperMode,
+			);
 	}, []);
 
 	const resolveDriveToken = async ({ interactive = true } = {}) => {
@@ -915,7 +934,7 @@ export default function BackupSecuritySection({
 	};
 
 	const handleViewDriveSnapshot = async () => {
-		if (busyBackup) return;
+		if (busyBackup || !developerMode) return;
 		setBusyAction(BACKUP_ACTION.viewSnapshot);
 		try {
 			await haptic("light");
@@ -1434,47 +1453,49 @@ export default function BackupSecuritySection({
 
 				{driveAccount.connected && (
 					<>
-						<div className="ios-group-row">
-							<div
-								style={{
-									display: "flex",
-									alignItems: "center",
-									gap: "0.65rem",
-									flex: 1,
-								}}
-							>
-								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-indigo)" }}
+						{developerMode && (
+							<div className="ios-group-row">
+								<div
+									style={{
+										display: "flex",
+										alignItems: "center",
+										gap: "0.65rem",
+										flex: 1,
+									}}
 								>
-									<Eye size={16} />
-								</span>
-								<div>
-									<div
-										className="ios-setting-title"
-										data-setting-title="View Google Drive Snapshot"
+									<span
+										className="ios-icon"
+										style={{ backgroundColor: "var(--ios-indigo)" }}
 									>
-										View Google Drive Snapshot
-									</div>
-									<div className="ios-setting-desc">
-										Read appDataFolder backup without applying it
+										<Eye size={16} />
+									</span>
+									<div>
+										<div
+											className="ios-setting-title"
+											data-setting-title="View Google Drive Snapshot"
+										>
+											View Google Drive Snapshot
+										</div>
+										<div className="ios-setting-desc">
+											Read appDataFolder backup without applying it
+										</div>
 									</div>
 								</div>
+								<button
+									type="button"
+									className="ios-pill-btn"
+									disabled={busyBackup}
+									onClick={handleViewDriveSnapshot}
+								>
+									{busyAction === BACKUP_ACTION.viewSnapshot ? (
+										<LoadingIndicator label="Working" />
+									) : (
+										<Eye size={14} />
+									)}
+									<span>View</span>
+								</button>
 							</div>
-							<button
-								type="button"
-								className="ios-pill-btn"
-								disabled={busyBackup}
-								onClick={handleViewDriveSnapshot}
-							>
-								{busyAction === BACKUP_ACTION.viewSnapshot ? (
-									<LoadingIndicator label="Working" />
-								) : (
-									<Eye size={14} />
-								)}
-								<span>View</span>
-							</button>
-						</div>
+						)}
 
 						<div className="ios-group-row">
 							<div

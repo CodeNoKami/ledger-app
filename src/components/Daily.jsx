@@ -14,6 +14,7 @@ const PAGE_SIZE = 10;
 
 export default function Daily({
 	entries = [],
+	entries3d = [],
 	selectedDate,
 	showAllDates,
 	isScrolled,
@@ -111,6 +112,8 @@ export default function Daily({
 							id="filterDateInput"
 							ariaLabel="Filter Date"
 							value={selectedDate}
+							entries={entries}
+							entries3d={entries3d}
 							disabled={showAllDates}
 							showIcon
 							compact

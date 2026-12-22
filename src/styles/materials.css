@@ -32,9 +32,13 @@
 	}
 
 	.ios-topbar .ios-pill-btn--tint {
-		border: 1px solid color-mix(in srgb, var(--ios-accent) 24%, transparent);
+		border: 1px solid color-mix(
+			in srgb,
+			var(--ios-accent-outline, var(--ios-accent)) 24%,
+			transparent
+		);
 		background: color-mix(in srgb, var(--ios-accent-soft) 78%, transparent);
-		color: var(--ios-accent);
+		color: var(--ios-accent-readable, var(--ios-accent));
 	}
 
 	.ios-glass-backdrop {

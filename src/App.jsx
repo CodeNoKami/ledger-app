@@ -75,6 +75,12 @@ const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
 const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
 
+function getAccentForTheme(theme, accent) {
+	if (theme === "light" && accent === "white") return "blue";
+	if (theme === "dark" && accent === "black") return "white";
+	return accent;
+}
+
 const ROUTE_TITLES = {
 	"/create": "New 2D Calculation",
 	"/create3d": "New 3D Calculation",
@@ -132,7 +138,12 @@ function LedgerShell() {
 
 	const [isScrolled, setIsScrolled] = useState(false);
 	const [theme, setTheme] = useState(initialPrefs.theme || "dark");
-	const [accent, setAccent] = useState(initialPrefs.accent || "blue");
+	const [accent, setAccent] = useState(() =>
+		getAccentForTheme(
+			initialPrefs.theme || "dark",
+			initialPrefs.accent || "blue",
+		),
+	);
 	const [font, setFont] = useState(getFontPreset(initialPrefs.font).key);
 	const [startWeekMarker, setStartWeekMarker] = useState(() =>
 		getStartWeekMarker(),
@@ -703,6 +714,15 @@ function LedgerShell() {
 
 	const titleText = getPageTitle(path, homeTab);
 
+	const handleToggleTheme = () => {
+		haptic("selection");
+		const nextTheme = theme === "dark" ? "light" : "dark";
+		setTheme(nextTheme);
+		setAccent((currentAccent) =>
+			getAccentForTheme(nextTheme, currentAccent),
+		);
+	};
+
 	const handleConfirmCalcSave = ({
 		editingEntry: prev,
 		draftItem,
@@ -942,8 +962,11 @@ function LedgerShell() {
 		if (!restored) return;
 		if (restored.type === "settings") {
 			const prefs = loadPrefs();
-			setTheme(prefs.theme || "dark");
-			setAccent(prefs.accent || "blue");
+			const restoredTheme = prefs.theme || "dark";
+			setTheme(restoredTheme);
+			setAccent(
+				getAccentForTheme(restoredTheme, prefs.accent || "blue"),
+			);
 			setFont(getFontPreset(prefs.font).key);
 			setStartWeekMarker(getStartWeekMarker());
 			setHolidayDates(getHolidayDates());
@@ -1118,6 +1141,8 @@ function LedgerShell() {
 							element={
 								<CalcFormView
 									customers={customers}
+									entries={entries}
+									entries3d={entries3d}
 									editingEntry={null}
 									defaultDate={selectedDate}
 									onConfirmSave={handleConfirmCalcSave}
@@ -1132,6 +1157,8 @@ function LedgerShell() {
 						element={
 							<Calc3dFormView
 								customers={customers}
+								entries={entries}
+								entries3d={entries3d}
 								editingEntry={null}
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirm3dSave}
@@ -1150,6 +1177,8 @@ function LedgerShell() {
 						element={
 							<Calc3dFormView
 								customers={customers}
+								entries={entries}
+								entries3d={entries3d}
 								editingEntry={editing3dEntry}
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirm3dSave}
@@ -1170,6 +1199,7 @@ function LedgerShell() {
 							<EditCalcRoute
 								customers={customers}
 								entries={entries}
+								entries3d={entries3d}
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirmCalcSave}
 								onToast={showToast}
@@ -1210,10 +1240,7 @@ function LedgerShell() {
 								customersCount={customers.length}
 								entriesCount={entries.length}
 								entries3dCount={entries3d.length}
-								onToggleTheme={() => {
-									haptic("selection");
-									setTheme((t) => (t === "dark" ? "light" : "dark"));
-								}}
+								onToggleTheme={handleToggleTheme}
 								onSelectAccent={(c) => {
 									haptic("light");
 									setAccent(c);
@@ -1245,12 +1272,7 @@ function LedgerShell() {
 								customersCount={customers.length}
 								entriesCount={entries.length}
 								entries3dCount={entries3d.length}
-								onToggleTheme={() => {
-									haptic("selection");
-									setTheme((t) =>
-										t === "dark" ? "light" : "dark",
-									);
-								}}
+								onToggleTheme={handleToggleTheme}
 								onSelectAccent={(c) => {
 									haptic("light");
 									setAccent(c);

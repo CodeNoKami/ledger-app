@@ -26,6 +26,8 @@ function hasAnyFigure({ morning, evening, morningWin, eveningWin }) {
 
 function CalcFormInner({
 	customers,
+	entries = [],
+	entries3d = [],
 	editingEntry,
 	defaultDate,
 	onConfirmSave,
@@ -146,6 +148,8 @@ function CalcFormInner({
 			<form onSubmit={handleSubmit}>
 				<CustomerRateSection
 					customers={customers}
+					entries={entries}
+					entries3d={entries3d}
 					customerId={customerId}
 					onCustomerChange={(nextId) => {
 						setCustomerId(nextId);
@@ -181,6 +185,8 @@ function CalcFormInner({
 
 export default function CalcFormView({
 	customers,
+	entries = [],
+	entries3d = [],
 	editingEntry,
 	defaultDate,
 	onConfirmSave,
@@ -193,6 +199,8 @@ export default function CalcFormView({
 		<CalcFormInner
 			key={formKey}
 			customers={customers}
+			entries={entries}
+			entries3d={entries3d}
 			editingEntry={editingEntry}
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}

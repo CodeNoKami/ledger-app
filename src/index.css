@@ -516,9 +516,32 @@
 	}
 
 	.ios-link {
-		color: var(--ios-accent);
+		display: inline-flex;
+		max-width: 100%;
+		align-items: center;
+		padding: 0.2rem 0.55rem;
+		border: 1px solid
+			color-mix(
+				in srgb,
+				var(--ios-accent-outline, var(--ios-accent)) 22%,
+				transparent
+			);
+		border-radius: var(--ios-radius-pill);
+		background: var(--ios-accent-soft);
+		color: var(--ios-accent-readable, var(--ios-accent));
 		text-decoration: none;
-		font-weight: 500;
+		font-weight: 600;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+		vertical-align: middle;
+		transition:
+			background-color var(--ios-motion-fast) var(--ios-ease),
+			border-color var(--ios-motion-fast) var(--ios-ease);
+	}
+
+	.ios-link:focus-visible {
+		outline: 2px solid var(--ios-accent);
+		outline-offset: 2px;
 	}
 
 	.ios-calc-actions {

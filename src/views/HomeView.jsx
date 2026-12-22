@@ -350,6 +350,7 @@ export default function HomeView({
 			{activeTab === "daily" ? (
 				<Daily
 					entries={entries}
+					entries3d={entries3d}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}
@@ -365,6 +366,7 @@ export default function HomeView({
 				<Compound
 					customers={customers}
 					entries={entries}
+					entries3d={entries3d}
 					onCopySuccess={onCopySuccess}
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
@@ -372,6 +374,7 @@ export default function HomeView({
 				/>
 			) : (
 				<Ledger3D
+					entries={entries}
 					entries3d={entries3d}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}

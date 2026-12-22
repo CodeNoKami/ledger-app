@@ -7,8 +7,8 @@
 		--ios-mono-font: "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo,
 			Monaco, Consolas, monospace;
 		--ios-system-font: "Inter", "Noto Sans Myanmar", -apple-system,
-			BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI",
-			Roboto, Helvetica, Arial, sans-serif;
+			BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto,
+			Helvetica, Arial, sans-serif;
 		--ios-system-rounded: ui-rounded, "SF Pro Rounded",
 			"Hiragino Maru Gothic ProN", Quicksand, Manrope, "Segoe UI", sans-serif;
 		--ios-font: var(--ios-system-font);
@@ -238,14 +238,38 @@
 		--ios-card: color-mix(in srgb, var(--ios-accent) 4%, #191a1f);
 		--ios-card-2: color-mix(in srgb, var(--ios-accent) 7%, #25272d);
 		--ios-card-hover: color-mix(in srgb, var(--ios-accent) 5%, #202228);
-		--ios-border: color-mix(in srgb, var(--ios-accent) 12%, rgba(235, 235, 245, 0.13));
-		--ios-separator: color-mix(in srgb, var(--ios-accent) 7%, rgba(84, 84, 88, 0.36));
+		--ios-border: color-mix(
+			in srgb,
+			var(--ios-accent) 12%,
+			rgba(235, 235, 245, 0.13)
+		);
+		--ios-separator: color-mix(
+			in srgb,
+			var(--ios-accent) 7%,
+			rgba(84, 84, 88, 0.36)
+		);
 		--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 6%, #33353b);
-		--ios-glass-bg: color-mix(in srgb, var(--ios-accent) 4%, rgba(27, 29, 34, 0.76));
-		--ios-glass-border: color-mix(in srgb, var(--ios-accent) 12%, rgba(255, 255, 255, 0.2));
+		--ios-glass-bg: color-mix(
+			in srgb,
+			var(--ios-accent) 4%,
+			rgba(27, 29, 34, 0.76)
+		);
+		--ios-glass-border: color-mix(
+			in srgb,
+			var(--ios-accent) 12%,
+			rgba(255, 255, 255, 0.2)
+		);
 		--ios-label: color-mix(in srgb, var(--ios-accent) 1.5%, #ffffff);
-		--ios-label-2: color-mix(in srgb, var(--ios-accent) 4%, rgba(235, 235, 245, 0.72));
-		--ios-label-3: color-mix(in srgb, var(--ios-accent) 3%, rgba(235, 235, 245, 0.6));
+		--ios-label-2: color-mix(
+			in srgb,
+			var(--ios-accent) 4%,
+			rgba(235, 235, 245, 0.72)
+		);
+		--ios-label-3: color-mix(
+			in srgb,
+			var(--ios-accent) 3%,
+			rgba(235, 235, 245, 0.6)
+		);
 		--ios-placeholder: var(--ios-label-3);
 	}
 
@@ -256,15 +280,80 @@
 		--ios-card: color-mix(in srgb, var(--ios-accent) 0.5%, #ffffff);
 		--ios-card-2: color-mix(in srgb, var(--ios-accent) 3%, #f2f2f7);
 		--ios-card-hover: color-mix(in srgb, var(--ios-accent) 2%, #f9f9fb);
-		--ios-border: color-mix(in srgb, var(--ios-accent) 8%, rgba(60, 60, 67, 0.22));
-		--ios-separator: color-mix(in srgb, var(--ios-accent) 5%, rgba(60, 60, 67, 0.16));
+		--ios-border: color-mix(
+			in srgb,
+			var(--ios-accent) 8%,
+			rgba(60, 60, 67, 0.22)
+		);
+		--ios-separator: color-mix(
+			in srgb,
+			var(--ios-accent) 5%,
+			rgba(60, 60, 67, 0.16)
+		);
 		--ios-separator-opaque: color-mix(in srgb, var(--ios-accent) 4%, #e5e5ea);
-		--ios-glass-bg: color-mix(in srgb, var(--ios-accent) 3%, rgba(248, 249, 252, 0.76));
-		--ios-glass-border: color-mix(in srgb, var(--ios-accent) 8%, rgba(255, 255, 255, 0.74));
+		--ios-glass-bg: color-mix(
+			in srgb,
+			var(--ios-accent) 3%,
+			rgba(248, 249, 252, 0.76)
+		);
+		--ios-glass-border: color-mix(
+			in srgb,
+			var(--ios-accent) 8%,
+			rgba(255, 255, 255, 0.74)
+		);
 		--ios-label: color-mix(in srgb, var(--ios-accent) 2%, #0b0f17);
-		--ios-label-2: color-mix(in srgb, var(--ios-accent) 5%, rgba(60, 60, 67, 0.78));
-		--ios-label-3: color-mix(in srgb, var(--ios-accent) 3%, rgba(60, 60, 67, 0.6));
+		--ios-label-2: color-mix(
+			in srgb,
+			var(--ios-accent) 5%,
+			rgba(60, 60, 67, 0.78)
+		);
+		--ios-label-3: color-mix(
+			in srgb,
+			var(--ios-accent) 3%,
+			rgba(60, 60, 67, 0.6)
+		);
 		--ios-placeholder: var(--ios-label-3);
+	}
+
+	:root[data-ios-accent="black"],
+	:root[data-ios-accent="white"] {
+		--ios-on-accent: #000000;
+		--ios-accent-readable: #ffffff;
+		--ios-accent-outline: #ffffff;
+	}
+
+	:root[data-ios-accent="black"] {
+		--ios-accent: #000000;
+		--ios-on-accent: #ffffff;
+		--ios-accent-soft: rgba(255, 255, 255, 0.16);
+	}
+
+	:root[data-ios-accent="white"] {
+		--ios-accent: #ffffff;
+		--ios-accent-soft: rgba(255, 255, 255, 0.16);
+	}
+
+	:root[data-ios-theme="light"][data-ios-accent="black"],
+	:root[data-ios-theme="light"][data-ios-accent="white"] {
+		--ios-accent-readable: #000000;
+		--ios-accent-outline: #000000;
+		--ios-accent-soft: rgba(0, 0, 0, 0.08);
+		--ios-glass-bg: color-mix(in srgb, #000000 3%, rgba(248, 249, 252, 0.76));
+		--ios-glass-border: rgba(0, 0, 0, 0.18);
+	}
+
+	:root[data-ios-theme="light"][data-ios-accent="white"] {
+		--ios-on-accent: #000000;
+	}
+
+	:root[data-ios-theme="light"][data-ios-accent="black"] {
+		--ios-on-accent: #ffffff;
+	}
+
+	:root[data-ios-accent="black"]:not([data-ios-theme="light"]),
+	:root[data-ios-accent="white"]:not([data-ios-theme="light"]) {
+		--ios-glass-bg: color-mix(in srgb, #ffffff 4%, rgba(27, 29, 34, 0.76));
+		--ios-glass-border: rgba(255, 255, 255, 0.3);
 	}
 
 	*,
@@ -293,7 +382,8 @@
 		-moz-osx-font-smoothing: grayscale;
 		overflow-x: hidden;
 		text-rendering: optimizeLegibility;
-		transition: background-color 0.2s var(--ios-ease), color 0.2s var(--ios-ease);
+		transition: background-color 0.2s var(--ios-ease),
+			color 0.2s var(--ios-ease);
 	}
 
 	button,
@@ -322,5 +412,12 @@
 		-webkit-user-select: text;
 		user-select: text;
 		-webkit-touch-callout: default;
+	}
+
+	a {
+		--webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+		-webkit-user-drag: none;
+		-webkit-touch-callout: none;
+		user-select: none;
 	}
 }

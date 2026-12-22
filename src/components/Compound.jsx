@@ -81,6 +81,7 @@ async function copyTextToClipboard(text) {
 export default function Compound({
   customers = [],
   entries = [],
+  entries3d = [],
   startWeekMarker,
   isScrolled,
   onCopySuccess,
@@ -390,6 +391,8 @@ export default function Compound({
               id="compoundStartDate"
               ariaLabel="Start Date"
               value={startDate}
+              entries={entries}
+              entries3d={entries3d}
               fullWidth
               onChange={(e) => setStartDate(e.target.value)}
             />
@@ -413,6 +416,8 @@ export default function Compound({
               id="compoundEndDate"
               ariaLabel="End Date"
               value={endDate}
+              entries={entries}
+              entries3d={entries3d}
               fullWidth
               onChange={(e) => setEndDate(e.target.value)}
             />

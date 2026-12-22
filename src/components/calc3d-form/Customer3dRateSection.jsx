@@ -5,6 +5,8 @@ import CustomDatePicker from "../CustomDatePicker";
 
 export default function Customer3dRateSection({
   customers = [],
+  entries = [],
+  entries3d = [],
   customerId,
   onCustomerChange,
   commission3d = 0,
@@ -96,6 +98,8 @@ export default function Customer3dRateSection({
             id="form3dDateInput"
             ariaLabel="3D Calculation Date"
             value={dateVal}
+            entries={entries}
+            entries3d={entries3d}
             disabled={Boolean(isEditing)}
             compact
             onChange={(e) => onDateChange?.(e.target.value)}
