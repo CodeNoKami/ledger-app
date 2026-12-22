@@ -75,6 +75,7 @@ export default function AboutPrivacySection({
   const [statusNote, setStatusNote] = useState("");
   const [availableUpdate, setAvailableUpdate] = useState(null);
   const [otaStatus, setOtaStatus] = useState(null);
+  const [otaCheckResult, setOtaCheckResult] = useState(null);
   const [checkingOta, setCheckingOta] = useState(false);
   const [otaMessage, setOtaMessage] = useState("");
   const [otaDebug, setOtaDebug] = useState("");
@@ -212,19 +213,10 @@ export default function AboutPrivacySection({
     setCheckingOta(true);
     setOtaMessage("");
     setOtaDebug("");
-    setOtaStatus((previous) => ({
-      ...previous,
-      status: "checking",
-      apkReleaseUrl: "",
-    }));
+    setOtaCheckResult(null);
     try {
       const result = await checkForOtaUpdate();
-      setOtaStatus((previous) => ({
-        ...previous,
-        ...result,
-        supported: result.status !== "unsupported",
-        isOtaActive: previous?.isOtaActive || false,
-      }));
+      setOtaCheckResult(result);
       setOtaDebug(
         result.debug ? JSON.stringify(result.debug, null, 2) : "",
       );
@@ -236,10 +228,6 @@ export default function AboutPrivacySection({
         setOtaMessage(
           `v${result.latestVersion} is downloaded and will apply when the app restarts or moves to the background.${result.notes ? ` ${result.notes}` : ""}`,
         );
-        setOtaStatus((previous) => ({
-          ...previous,
-          pendingVersion: result.latestVersion,
-        }));
       } else if (result.status === "update-pending") {
         setOtaMessage(
           `v${result.pendingVersion} is queued and will apply when the app restarts or moves to the background.`,
@@ -255,13 +243,7 @@ export default function AboutPrivacySection({
     } finally {
       setCheckingOta(false);
       getOtaStatus()
-        .then((status) =>
-          setOtaStatus((previous) => ({
-            ...previous,
-            ...status,
-            status: previous?.status,
-          })),
-        )
+        .then((status) => setOtaStatus(status))
         .catch((error) => {
           setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
         });
@@ -447,6 +429,20 @@ export default function AboutPrivacySection({
                   Last checked {new Date(otaStatus.lastOtaCheckAt).toLocaleString()}
                 </div>
               )}
+              {otaCheckResult?.manifestVersion && (
+                <div className="ios-setting-desc tabular">
+                  Manifest v{otaCheckResult.manifestVersion}
+                  {otaCheckResult.status === "update-queued"
+                    ? " · queued"
+                    : otaCheckResult.status === "update-pending"
+                      ? " · already queued"
+                      : otaCheckResult.status === "up-to-date"
+                        ? " · no newer bundle"
+                        : otaCheckResult.status === "requires-apk-update"
+                          ? " · requires newer APK"
+                          : ""}
+                </div>
+              )}
             </div>
           </div>
           <div className="ios-setting-desc">
@@ -490,7 +486,7 @@ export default function AboutPrivacySection({
           <ChevronRight size={16} className="about-row__chevron" />
         </button>
 
-        {otaStatus?.status === "requires-apk-update" && (
+        {otaCheckResult?.status === "requires-apk-update" && (
           <button
             type="button"
             className="ios-group-row ios-group-row--btn"

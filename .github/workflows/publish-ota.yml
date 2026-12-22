@@ -1,0 +1,178 @@
+name: Publish Android OTA Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New OTA semantic version (for example 2.3.2-hotfix.1)"
+        required: true
+        type: string
+      min_native_version_code:
+        description: "Minimum installed Android versionCode allowed to apply this bundle"
+        required: true
+        type: number
+      notes:
+        description: "Short bug-fix note"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-android-ota-stable
+  cancel-in-progress: false
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current app source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: master
+
+      - name: Validate OTA version and reserve release tag
+        id: ota
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAW_OTA_VERSION: ${{ inputs.version }}
+          MIN_NATIVE_VERSION_CODE: ${{ inputs.min_native_version_code }}
+        run: |
+          OTA_VERSION="${RAW_OTA_VERSION#v}"
+          if ! [[ "$MIN_NATIVE_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid minimum native versionCode: $MIN_NATIVE_VERSION_CODE"
+            exit 1
+          fi
+
+          OTA_VERSION="$OTA_VERSION" node <<'NODE'
+          const value = process.env.OTA_VERSION;
+          const match = value.match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/);
+          if (!match) {
+            console.error(`Invalid OTA semantic version: ${value}`);
+            process.exit(1);
+          }
+          const prerelease = match[4]?.split(".") ?? [];
+          if (prerelease.some((part) => /^\d+$/.test(part) && part.length > 1 && part.startsWith("0"))) {
+            console.error(`Invalid numeric prerelease identifier in: ${value}`);
+            process.exit(1);
+          }
+          NODE
+
+          OTA_TAG="ota-v${OTA_VERSION}"
+          if gh release view "$OTA_TAG" >/dev/null 2>&1; then
+            echo "OTA release $OTA_TAG already exists; publish a new OTA version instead of replacing a bundle."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${OTA_TAG}" >/dev/null 2>&1; then
+            echo "Git tag $OTA_TAG already exists."
+            exit 1
+          fi
+
+          echo "version=$OTA_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$OTA_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Build web bundle
+        env:
+          VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID }}
+        run: |
+          if [ -z "$VITE_GOOGLE_DRIVE_CLIENT_ID" ]; then
+            echo "Missing VITE_GOOGLE_DRIVE_CLIENT_ID repository variable."
+            exit 1
+          fi
+          npm ci
+          npm run build
+
+      - name: Package OTA bundle and verify manifest checksum
+        env:
+          OTA_TAG: ${{ steps.ota.outputs.tag }}
+          OTA_VERSION: ${{ steps.ota.outputs.version }}
+          MIN_NATIVE_VERSION_CODE: ${{ inputs.min_native_version_code }}
+          OTA_NOTES: ${{ inputs.notes }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if [ ! -f dist/index.html ]; then
+            echo "Web bundle is missing dist/index.html."
+            exit 1
+          fi
+          mkdir -p release-assets
+          (cd dist && zip -rq "$GITHUB_WORKSPACE/release-assets/web-bundle.zip" .)
+          OTA_SHA256="$(sha256sum release-assets/web-bundle.zip | awk '{print $1}')"
+
+          OTA_REPO_SLUG="$REPO_SLUG" \
+          OTA_TAG_NAME="$OTA_TAG" \
+          OTA_CHANNEL_TAG="$CHANNEL_TAG" \
+          OTA_VERSION="$OTA_VERSION" \
+          OTA_MIN_NATIVE_VERSION_CODE="$MIN_NATIVE_VERSION_CODE" \
+          OTA_SHA256="$OTA_SHA256" \
+          OTA_NOTES="${OTA_NOTES:-Bug-fix web bundle}" \
+          node <<'NODE'
+          const fs = require("node:fs");
+          const manifest = {
+            version: process.env.OTA_VERSION,
+            minNativeVersionCode: Number(process.env.OTA_MIN_NATIVE_VERSION_CODE),
+            url: `https://github.com/${process.env.OTA_REPO_SLUG}/releases/download/${process.env.OTA_TAG_NAME}/web-bundle.zip`,
+            sha256: process.env.OTA_SHA256,
+            notes: process.env.OTA_NOTES,
+          };
+          fs.writeFileSync(
+            "release-assets/ota-manifest.json",
+            `${JSON.stringify(manifest, null, 2)}\n`,
+          );
+          const { createHash } = require("node:crypto");
+          const zip = fs.readFileSync("release-assets/web-bundle.zip");
+          const actualSha256 = createHash("sha256").update(zip).digest("hex");
+          if (manifest.sha256 !== actualSha256) {
+            throw new Error("OTA manifest SHA-256 does not match web-bundle.zip");
+          }
+          if (!Number.isSafeInteger(manifest.minNativeVersionCode) || manifest.minNativeVersionCode < 1) {
+            throw new Error("Invalid minNativeVersionCode");
+          }
+          NODE
+
+      - name: Publish immutable OTA bundle and update stable channel manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OTA_TAG: ${{ steps.ota.outputs.tag }}
+          OTA_VERSION: ${{ steps.ota.outputs.version }}
+          OTA_NOTES: ${{ inputs.notes }}
+          CHANNEL_TAG: ota-channel-stable
+        run: |
+          gh release create "$OTA_TAG" \
+            release-assets/web-bundle.zip \
+            --title "Android OTA $OTA_VERSION" \
+            --notes "${OTA_NOTES:-Bug-fix web bundle}" \
+            --prerelease
+
+          mkdir -p release-assets/verify-bundle
+          gh release download "$OTA_TAG" \
+            --pattern web-bundle.zip \
+            --dir release-assets/verify-bundle
+          cmp release-assets/web-bundle.zip release-assets/verify-bundle/web-bundle.zip
+          EXPECTED_SHA256="$(node -p "require('./release-assets/ota-manifest.json').sha256")"
+          ACTUAL_SHA256="$(sha256sum release-assets/verify-bundle/web-bundle.zip | awk '{print $1}')"
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "Published web-bundle.zip SHA-256 does not match ota-manifest.json."
+            exit 1
+          fi
+
+          if ! gh release view "$CHANNEL_TAG" >/dev/null 2>&1; then
+            gh release create "$CHANNEL_TAG" \
+              --title "Android OTA channel: stable" \
+              --notes "Rolling manifest for the stable Android OTA channel." \
+              --prerelease
+          fi
+
+          gh release upload "$CHANNEL_TAG" release-assets/ota-manifest.json --clobber
+          mkdir -p release-assets/verify-manifest
+          gh release download "$CHANNEL_TAG" \
+            --pattern ota-manifest.json \
+            --dir release-assets/verify-manifest
+          cmp release-assets/ota-manifest.json release-assets/verify-manifest/ota-manifest.json

@@ -5,7 +5,8 @@ import { httpRequest } from "./httpClient.js";
 import { GITHUB_OWNER, GITHUB_REPO, getCurrentAppVersionInfo } from "../utils/appUpdate";
 
 const RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
-const MANIFEST_URL = `${RELEASES_URL}/latest/download/ota-manifest.json`;
+const OTA_CHANNEL_TAG = "ota-channel-stable";
+const MANIFEST_URL = `${RELEASES_URL}/download/${OTA_CHANNEL_TAG}/ota-manifest.json`;
 const MANIFEST_TIMEOUT_MS = 10000;
 const MAX_MANIFEST_BYTES = 32768;
 const APPLIED_OTA_KEY = "ledger_applied_ota_version";
@@ -18,19 +19,42 @@ function parseSemver(value) {
 		/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/,
 	);
 	if (!match) throw new Error(`Invalid semantic version: ${value}`);
+	const core = match.slice(1, 4);
+	const prerelease = match[4] ? match[4].split(".") : [];
+	if (
+		core.some((part) => part.length > 1 && part.startsWith("0")) ||
+		prerelease.some(
+			(part) =>
+				/^\d+$/.test(part) &&
+				part.length > 1 &&
+				part.startsWith("0"),
+		)
+	) {
+		throw new Error(`Invalid semantic version: ${value}`);
+	}
 	return {
-		core: match.slice(1, 4).map(Number),
-		prerelease: match[4] ? match[4].split(".") : [],
+		core,
+		prerelease,
 	};
+}
+
+function compareNumericIdentifiers(left, right) {
+	if (left.length !== right.length) {
+		return left.length > right.length ? 1 : -1;
+	}
+	if (left === right) return 0;
+	return left > right ? 1 : -1;
 }
 
 function compareSemver(left, right) {
 	const a = parseSemver(left);
 	const b = parseSemver(right);
 	for (let index = 0; index < 3; index += 1) {
-		if (a.core[index] !== b.core[index]) {
-			return a.core[index] > b.core[index] ? 1 : -1;
-		}
+		const coreComparison = compareNumericIdentifiers(
+			a.core[index],
+			b.core[index],
+		);
+		if (coreComparison !== 0) return coreComparison;
 	}
 	if (!a.prerelease.length || !b.prerelease.length) {
 		if (a.prerelease.length === b.prerelease.length) return 0;
@@ -47,12 +71,35 @@ function compareSemver(left, right) {
 		const leftNumeric = /^\d+$/.test(leftPart);
 		const rightNumeric = /^\d+$/.test(rightPart);
 		if (leftNumeric && rightNumeric) {
-			return Number(leftPart) > Number(rightPart) ? 1 : -1;
+			return compareNumericIdentifiers(leftPart, rightPart);
 		}
 		if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
 		return leftPart > rightPart ? 1 : -1;
 	}
 	return 0;
+}
+
+function isNewerOtaVersion(candidate, currentState, nativeVersion) {
+	const comparisonVersion =
+		currentState.pendingVersion || currentState.currentVersion;
+	const comparison = compareSemver(candidate, comparisonVersion);
+	if (comparison > 0) return true;
+	if (comparison === 0 || currentState.pendingVersion || currentState.isOtaActive) {
+		return false;
+	}
+
+	const candidateSemver = parseSemver(candidate);
+	const nativeSemver = parseSemver(nativeVersion);
+	const sameCore = candidateSemver.core.every(
+		(part, index) => part === nativeSemver.core[index],
+	);
+
+	// A same-baseline prerelease is an OTA hotfix to the built-in APK, not a downgrade.
+	return (
+		sameCore &&
+		candidateSemver.prerelease.length > 0 &&
+		nativeSemver.prerelease.length === 0
+	);
 }
 
 function validateManifest(value) {
@@ -224,6 +271,7 @@ export async function checkForOtaUpdate() {
 			manifest: rawManifest,
 			installedNativeVersionCode: nativeVersionCode,
 			activeVersion: currentState.currentVersion,
+			pendingVersion: currentState.pendingVersion,
 		};
 
 		if (!nativeVersionCode) {
@@ -235,18 +283,23 @@ export async function checkForOtaUpdate() {
 				requiresApkUpdate: true,
 				currentVersion: currentState.currentVersion,
 				latestVersion: manifest.version,
+				manifestVersion: manifest.version,
 				apkReleaseUrl: RELEASES_URL,
 				debug,
 			};
 		} else {
-			const comparisonVersion =
-				currentState.pendingVersion || currentState.currentVersion;
-			const comparison = compareSemver(manifest.version, comparisonVersion);
-			if (comparison <= 0) {
+			if (
+				!isNewerOtaVersion(
+					manifest.version,
+					currentState,
+					appInfo.version,
+				)
+			) {
 				result = {
 					status: currentState.pendingVersion ? "update-pending" : "up-to-date",
 					currentVersion: currentState.currentVersion,
 					latestVersion: manifest.version,
+					manifestVersion: manifest.version,
 					pendingVersion: currentState.pendingVersion,
 					debug,
 				};
@@ -281,6 +334,8 @@ export async function checkForOtaUpdate() {
 					status: "update-queued",
 					currentVersion: currentState.currentVersion,
 					latestVersion: manifest.version,
+					manifestVersion: manifest.version,
+					pendingVersion: manifest.version,
 					notes: manifest.notes,
 					debug,
 				};

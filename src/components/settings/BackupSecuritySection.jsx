@@ -132,10 +132,7 @@ function saveStoredDriveSyncAt(key, iso, account) {
 	if (!scope) return;
 	try {
 		if (iso) {
-			localStorage.setItem(
-				`${key}:${encodeURIComponent(scope)}`,
-				iso,
-			);
+			localStorage.setItem(`${key}:${encodeURIComponent(scope)}`, iso);
 		}
 	} catch {
 		// ignore storage errors
@@ -1437,145 +1434,146 @@ export default function BackupSecuritySection({
 
 				{driveAccount.connected && (
 					<>
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.65rem",
-							flex: 1,
-						}}
-					>
-						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-indigo)" }}
-						>
-							<Eye size={16} />
-						</span>
-						<div>
+						<div className="ios-group-row">
 							<div
-								className="ios-setting-title"
-								data-setting-title="View Google Drive Snapshot"
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "0.65rem",
+									flex: 1,
+								}}
 							>
-								View Google Drive Snapshot
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-indigo)" }}
+								>
+									<Eye size={16} />
+								</span>
+								<div>
+									<div
+										className="ios-setting-title"
+										data-setting-title="View Google Drive Snapshot"
+									>
+										View Google Drive Snapshot
+									</div>
+									<div className="ios-setting-desc">
+										Read appDataFolder backup without applying it
+									</div>
+								</div>
 							</div>
-							<div className="ios-setting-desc">
-								Read appDataFolder backup without applying it
-							</div>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handleViewDriveSnapshot}
+							>
+								{busyAction === BACKUP_ACTION.viewSnapshot ? (
+									<LoadingIndicator label="Working" />
+								) : (
+									<Eye size={14} />
+								)}
+								<span>View</span>
+							</button>
 						</div>
-					</div>
-					<button
-						type="button"
-						className="ios-pill-btn"
-						disabled={busyBackup}
-						onClick={handleViewDriveSnapshot}
-					>
-						{busyAction === BACKUP_ACTION.viewSnapshot ? (
-							<LoadingIndicator label="Working" />
-						) : (
-							<Eye size={14} />
-						)}
-						<span>View</span>
-					</button>
-				</div>
 
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.65rem",
-							flex: 1,
-						}}
-					>
-						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-indigo)" }}
-						>
-							<CloudUpload size={16} />
-						</span>
-						<div>
+						<div className="ios-group-row">
 							<div
-								className="ios-setting-title"
-								data-setting-title="Push to Google Drive"
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "0.65rem",
+									flex: 1,
+								}}
 							>
-								Push to Google Drive
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-indigo)" }}
+								>
+									<CloudUpload size={16} />
+								</span>
+								<div>
+									<div
+										className="ios-setting-title"
+										data-setting-title="Push to Google Drive"
+									>
+										Push to Google Drive
+									</div>
+									<div className="ios-setting-desc tabular">
+										{lastBackupSyncAt || lastSettingsSyncAt
+											? `Backup: ${
+													lastBackupSyncAt
+														? new Date(
+																lastBackupSyncAt,
+														  ).toLocaleString()
+														: "not synced"
+											  } · Settings: ${
+													lastSettingsSyncAt
+														? new Date(
+																lastSettingsSyncAt,
+														  ).toLocaleString()
+														: "not synced"
+											  }`
+											: "Upload latest backup & settings to appDataFolder"}
+									</div>
+								</div>
 							</div>
-							<div className="ios-setting-desc tabular">
-								{lastBackupSyncAt || lastSettingsSyncAt
-									? `Backup: ${
-											lastBackupSyncAt
-												? new Date(
-														lastBackupSyncAt,
-												  ).toLocaleString()
-												: "not synced"
-									  } · Settings: ${
-											lastSettingsSyncAt
-												? new Date(
-														lastSettingsSyncAt,
-												  ).toLocaleString()
-												: "not synced"
-									  }`
-									: "Upload latest backup & settings to appDataFolder"}
-							</div>
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint"
+								disabled={busyBackup}
+								onClick={handlePushToDrive}
+							>
+								{busyAction === BACKUP_ACTION.push ? (
+									<LoadingIndicator label="Working" />
+								) : (
+									<CloudUpload size={14} />
+								)}
+								<span>Push</span>
+							</button>
 						</div>
-					</div>
-					<button
-						type="button"
-						className="ios-pill-btn ios-pill-btn--tint"
-						disabled={busyBackup}
-						onClick={handlePushToDrive}
-					>
-						{busyAction === BACKUP_ACTION.push ? (
-							<LoadingIndicator label="Working" />
-						) : (
-							<CloudUpload size={14} />
-						)}
-						<span>Push</span>
-					</button>
-				</div>
 
-				<div className="ios-group-row">
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "0.65rem",
-							flex: 1,
-						}}
-					>
-						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-green)" }}
-						>
-							<CloudDownload size={16} />
-						</span>
-						<div>
+						<div className="ios-group-row">
 							<div
-								className="ios-setting-title"
-								data-setting-title="Pull from Google Drive"
+								style={{
+									display: "flex",
+									alignItems: "center",
+									gap: "0.65rem",
+									flex: 1,
+								}}
 							>
-								Pull from Google Drive
+								<span
+									className="ios-icon"
+									style={{ backgroundColor: "var(--ios-green)" }}
+								>
+									<CloudDownload size={16} />
+								</span>
+								<div>
+									<div
+										className="ios-setting-title"
+										data-setting-title="Pull from Google Drive"
+									>
+										Pull from Google Drive
+									</div>
+									<div className="ios-setting-desc">
+										Merge newer backup &amp; settings (keeps local
+										lock)
+									</div>
+								</div>
 							</div>
-							<div className="ios-setting-desc">
-								Merge newer backup &amp; settings (keeps local lock)
-							</div>
+							<button
+								type="button"
+								className="ios-pill-btn"
+								disabled={busyBackup}
+								onClick={handlePullFromDrive}
+							>
+								{busyAction === BACKUP_ACTION.pull ? (
+									<LoadingIndicator label="Working" />
+								) : (
+									<CloudDownload size={14} />
+								)}
+								<span>Pull</span>
+							</button>
 						</div>
-					</div>
-					<button
-						type="button"
-						className="ios-pill-btn"
-						disabled={busyBackup}
-						onClick={handlePullFromDrive}
-					>
-						{busyAction === BACKUP_ACTION.pull ? (
-							<LoadingIndicator label="Working" />
-						) : (
-							<CloudDownload size={14} />
-						)}
-						<span>Pull</span>
-					</button>
-				</div>
 					</>
 				)}
 			</div>
@@ -1699,10 +1697,12 @@ export default function BackupSecuritySection({
 					}}
 				>
 					<div
-						className="ios-group"
+						className="ios-group drive-conflict-modal"
 						style={{
 							width: "100%",
 							maxWidth: "24rem",
+							minWidth: 0,
+							boxSizing: "border-box",
 							padding: "1.15rem",
 							borderRadius: "1.1rem",
 							border: "1px solid rgba(255, 255, 255, 0.14)",
@@ -1772,17 +1772,10 @@ export default function BackupSecuritySection({
 							{conflictModal.counts.entries3d} 3D records.
 						</div>
 
-						<div
-							style={{
-								display: "flex",
-								justifyContent: "flex-end",
-								gap: "0.6rem",
-								marginTop: "1.1rem",
-							}}
-						>
+						<div className="drive-conflict-actions">
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="ios-pill-btn drive-conflict-action"
 								disabled={busyBackup}
 								onClick={handleCancelForcePush}
 							>
@@ -1790,7 +1783,7 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="ios-pill-btn drive-conflict-action"
 								disabled={busyBackup}
 								onClick={handlePullLatestPreview}
 							>
@@ -1799,7 +1792,7 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
+								className="ios-pill-btn ios-pill-btn--tint drive-conflict-action"
 								style={{
 									backgroundColor: "var(--ios-orange)",
 									color: "#fff",
