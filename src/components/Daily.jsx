@@ -22,6 +22,7 @@ export default function Daily({
 	selectedDate,
 	showAllDates,
 	isScrolled,
+	isKeyboardOpen = false,
 	onDateChange,
 	onTodayClick,
 	onToggleAllDates,
@@ -109,7 +110,11 @@ export default function Daily({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1
+				className={`ios-large-title ios-navigation-title--large ${
+					isScrolled ? "is-scrolled" : ""
+				}`}
+			>
 				2D Entries
 			</h1>
 
@@ -173,11 +178,11 @@ export default function Daily({
 						{searchQuery && (
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="ios-search-close"
 								aria-label="Clear search"
 								onClick={() => setSearchQuery("")}
 							>
-								<X size={14} />
+								<X size={12} />
 							</button>
 						)}
 					</div>
@@ -264,8 +269,9 @@ export default function Daily({
 
 			<button
 				type="button"
-				className="ios-fab"
+				className={`ios-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
 				aria-label="New Calculation"
+				aria-hidden={isKeyboardOpen}
 				onClick={onCreateClick}
 			>
 				<Plus size={24} strokeWidth={2.4} />

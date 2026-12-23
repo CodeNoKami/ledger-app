@@ -23,6 +23,7 @@ export default function Ledger3D({
 	selectedDate,
 	showAllDates,
 	isScrolled = false,
+	isKeyboardOpen = false,
 	onDateChange,
 	onTodayClick,
 	onToggleAllDates,
@@ -148,7 +149,11 @@ export default function Ledger3D({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1
+				className={`ios-large-title ios-navigation-title--large ${
+					isScrolled ? "is-scrolled" : ""
+				}`}
+			>
 				3D Calculations
 			</h1>
 
@@ -212,11 +217,11 @@ export default function Ledger3D({
 						{searchQuery && (
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="ios-search-close"
 								aria-label="Clear 3D search"
 								onClick={() => setSearchQuery("")}
 							>
-								<X size={14} />
+								<X size={12} />
 							</button>
 						)}
 					</div>
@@ -303,8 +308,9 @@ export default function Ledger3D({
 
 			<button
 				type="button"
-				className="ios-fab"
+				className={`ios-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
 				aria-label="New 3D Calculation"
+				aria-hidden={isKeyboardOpen}
 				onClick={onCreate3d}
 			>
 				<Plus size={24} strokeWidth={2.4} />

@@ -252,6 +252,32 @@
 		color: var(--ios-on-accent);
 	}
 
+	.ios-search-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem;
+		min-height: 1rem;
+		min-width: 1rem;
+		padding: 0.56rem 0.56rem;
+		border-radius: var(--ios-radius-pill);
+		border: none;
+		background: var(--lg-btn-bg);
+		color: var(--ios-label);
+		font-family: inherit;
+		font-size: 0.875rem;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		cursor: pointer;
+		white-space: nowrap;
+		flex-shrink: 0;
+		touch-action: manipulation;
+		transform: translateZ(0);
+		transition: transform var(--ios-motion-fast) var(--ios-ease-spring),
+			background-color var(--ios-motion-fast) var(--ios-ease),
+			color var(--ios-motion-fast) var(--ios-ease);
+	}
+
 	/* ================================
    Large Title & Section Headers
    ================================ */
@@ -534,8 +560,7 @@
 		line-height: 1.25;
 		overflow-wrap: anywhere;
 		vertical-align: middle;
-		transition:
-			background-color var(--ios-motion-fast) var(--ios-ease),
+		transition: background-color var(--ios-motion-fast) var(--ios-ease),
 			border-color var(--ios-motion-fast) var(--ios-ease);
 	}
 
@@ -824,8 +849,16 @@
 		box-shadow: var(--ios-shadow-fab);
 		touch-action: manipulation;
 		transform: translateZ(0);
-		transition: transform 0.18s var(--ios-ease-spring),
+		transition: opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
+			transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
 			background-color 0.18s var(--ios-ease);
+	}
+
+	.ios-fab.is-keyboard-open {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96) translateZ(0);
+		pointer-events: none;
+		transition-duration: 150ms;
 	}
 
 	.ios-fab:active {
@@ -843,6 +876,20 @@
 		padding-inline: 1rem;
 		pointer-events: none;
 		contain: layout style;
+		transform: translate3d(0, 0, 0);
+		transition: opacity 200ms cubic-bezier(0.32, 0.72, 0, 1),
+			transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	.floating-bottom-bar.is-keyboard-open {
+		opacity: 0;
+		transform: translateY(16px) scale(0.96);
+		pointer-events: none;
+		transition-duration: 150ms;
+	}
+
+	.floating-bottom-bar.is-keyboard-open * {
+		pointer-events: none;
 	}
 
 	.floating-bottom-bar__pill {
@@ -866,6 +913,13 @@
 
 	.floating-bottom-bar__pill.is-dragging {
 		cursor: grabbing;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ios-fab,
+		.floating-bottom-bar {
+			transition-duration: 0.01ms;
+		}
 	}
 
 	.floating-bottom-bar__thumb {
@@ -968,10 +1022,8 @@
 		-webkit-backdrop-filter: blur(20px) saturate(1.8);
 		backdrop-filter: blur(20px) saturate(1.8);
 		touch-action: manipulation;
-		transition:
-			background-color 0.18s var(--ios-ease),
-			border-color 0.18s var(--ios-ease),
-			color 0.18s var(--ios-ease),
+		transition: background-color 0.18s var(--ios-ease),
+			border-color 0.18s var(--ios-ease), color 0.18s var(--ios-ease),
 			transform 0.15s var(--ios-ease-spring);
 	}
 

@@ -28,6 +28,23 @@ function isValidTab(key) {
 	return TAB_ITEMS.some((t) => t.key === key);
 }
 
+function isTextEntryTarget(target) {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target.isContentEditable || target.tagName === "TEXTAREA") return true;
+	if (target.tagName !== "INPUT") return false;
+	return ![
+		"button",
+		"checkbox",
+		"color",
+		"file",
+		"hidden",
+		"image",
+		"radio",
+		"reset",
+		"submit",
+	].includes(target.type);
+}
+
 export default function HomeView({
 	customers = [],
 	entries = [],
@@ -59,6 +76,7 @@ export default function HomeView({
 
 	const [activeTab, setActiveTab] = useState(initialTab);
 	const [isDragging, setIsDragging] = useState(false);
+	const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 	const [previewTab, setPreviewTab] = useState(initialTab);
 	const [prevDefaultTab, setPrevDefaultTab] = useState(defaultTab);
 
@@ -69,6 +87,67 @@ export default function HomeView({
 			setPreviewTab(defaultTab);
 		}
 	}
+
+	useEffect(() => {
+		const getViewportHeight = () =>
+			window.visualViewport?.height ?? window.innerHeight;
+		let baselineHeight = getViewportHeight();
+		let hasFocusedTextEntry = isTextEntryTarget(document.activeElement);
+		let keyboardOpen = false;
+		let focusoutTimer;
+
+		const syncKeyboardState = () => {
+			const height = getViewportHeight();
+
+			if (!hasFocusedTextEntry) {
+				baselineHeight = height;
+				keyboardOpen = false;
+				setIsKeyboardOpen(false);
+				return;
+			}
+
+			const shrinkThreshold = Math.max(120, baselineHeight * 0.15);
+			const nextKeyboardOpen =
+				baselineHeight - height >= shrinkThreshold;
+			if (nextKeyboardOpen !== keyboardOpen) {
+				keyboardOpen = nextKeyboardOpen;
+				setIsKeyboardOpen(nextKeyboardOpen);
+			}
+			if (!nextKeyboardOpen && height > baselineHeight - 80) {
+				baselineHeight = height;
+			}
+		};
+
+		const handleFocusIn = (event) => {
+			if (!isTextEntryTarget(event.target)) return;
+			hasFocusedTextEntry = true;
+			if (!keyboardOpen) baselineHeight = getViewportHeight();
+			syncKeyboardState();
+		};
+
+		const handleFocusOut = () => {
+			window.clearTimeout(focusoutTimer);
+			focusoutTimer = window.setTimeout(() => {
+				hasFocusedTextEntry = isTextEntryTarget(document.activeElement);
+				syncKeyboardState();
+			}, 0);
+		};
+
+		const visualViewport = window.visualViewport;
+		document.addEventListener("focusin", handleFocusIn);
+		document.addEventListener("focusout", handleFocusOut);
+		window.addEventListener("resize", syncKeyboardState);
+		visualViewport?.addEventListener("resize", syncKeyboardState);
+		syncKeyboardState();
+
+		return () => {
+			window.clearTimeout(focusoutTimer);
+			document.removeEventListener("focusin", handleFocusIn);
+			document.removeEventListener("focusout", handleFocusOut);
+			window.removeEventListener("resize", syncKeyboardState);
+			visualViewport?.removeEventListener("resize", syncKeyboardState);
+		};
+	}, []);
 
 	const pillRef = useRef(null);
 	const thumbRef = useRef(null);
@@ -373,6 +452,7 @@ export default function HomeView({
 					onDeleteDraft={onDeleteDraft}
 					onClearDrafts={onClearDrafts}
 					isScrolled={isScrolled}
+					isKeyboardOpen={isKeyboardOpen}
 				/>
 			) : activeTab === "compound" ? (
 				<Compound
@@ -404,12 +484,16 @@ export default function HomeView({
 					onDeleteDraft={onDeleteDraft}
 					onClearDrafts={onClearDrafts}
 					isScrolled={isScrolled}
+					isKeyboardOpen={isKeyboardOpen}
 				/>
 			)}
 
 			<nav
-				className="floating-bottom-bar floating-bottom-bar--with-yearly"
+				className={`floating-bottom-bar floating-bottom-bar--with-yearly ${
+					isKeyboardOpen ? "is-keyboard-open" : ""
+				}`}
 				aria-label="Settlement modes and reports"
+				aria-hidden={isKeyboardOpen}
 			>
 				<div
 					ref={pillRef}
