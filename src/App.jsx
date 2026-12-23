@@ -37,6 +37,11 @@ import {
 	get3dEntries,
 	upsert3dEntry,
 	delete3dEntryById,
+	getDrafts,
+	upsertDraft,
+	deleteDraftById,
+	clearDrafts,
+	publishDraft,
 	restoreLedgerData,
 	restoreLedgerDataBatch,
 	loadPrefs,
@@ -165,6 +170,10 @@ function LedgerShell() {
 	const [customers, setCustomers] = useState([]);
 	const [entries, setEntries] = useState([]);
 	const [entries3d, setEntries3d] = useState([]);
+	const [drafts2d, setDrafts2d] = useState([]);
+	const [drafts3d, setDrafts3d] = useState([]);
+	const [activeDraft2d, setActiveDraft2d] = useState(null);
+	const [activeDraft3d, setActiveDraft3d] = useState(null);
 	const [editing3dEntry, setEditing3dEntry] = useState(null);
 	const [homeTab, setHomeTab] = useState("daily");
 	const [selectedDate, setSelectedDate] = useState(getTodayISO);
@@ -455,14 +464,18 @@ function LedgerShell() {
 
 	const loadLedgerData = useCallback(async () => {
 		await initLedgerDB();
-		const [custList, entryList, entry3dList] = await Promise.all([
+		const [custList, entryList, entry3dList, draftList, draft3dList] = await Promise.all([
 			getCustomers(),
 			getEntries(),
 			typeof get3dEntries === "function" ? get3dEntries() : [],
+			getDrafts({ kind: "2d" }),
+			getDrafts({ kind: "3d" }),
 		]);
 		setCustomers(custList);
 		setEntries(entryList);
 		setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
+		setDrafts2d(draftList);
+		setDrafts3d(draft3dList);
 		setLedgerLoadError(null);
 		setActiveErrorLog(null);
 	}, []);
@@ -615,6 +628,12 @@ function LedgerShell() {
 				if (path !== "/") {
 					haptic("light");
 					setEditing3dEntry(null);
+					setActiveDraft2d((current) =>
+						current?.id === saved.id ? saved : current,
+					);
+					setActiveDraft3d((current) =>
+						current?.id === saved.id ? saved : current,
+					);
 					navigate("/");
 					return;
 				}
@@ -727,6 +746,71 @@ function LedgerShell() {
 
 	const titleText = getPageTitle(path, homeTab);
 
+	const handleSaveDraft = async ({ kind, draftId, draftItem }) => {
+		const saved = await upsertDraft({
+			id: draftId || undefined,
+			kind,
+			payload: draftItem,
+		});
+		if (kind === "2d") {
+			setDrafts2d((list) => [
+				saved,
+				...list.filter((item) => item.id !== saved.id),
+			]);
+			setActiveDraft2d(null);
+		} else {
+			setDrafts3d((list) => [
+				saved,
+				...list.filter((item) => item.id !== saved.id),
+			]);
+			setActiveDraft3d(null);
+		}
+		showToast("Draft saved");
+		return saved;
+	};
+
+	const handleDeleteDraft = (draft) => {
+		haptic("selection");
+		setModal({
+			title: "Remove Draft?",
+			subtitle: draft.customerName || "Draft",
+			message: "This draft will be permanently removed from this device.",
+			confirmLabel: "Remove",
+			danger: true,
+			onConfirm: async () => {
+				await deleteDraftById(draft.id);
+				if (draft.kind === "2d") {
+					setDrafts2d((list) =>
+						list.filter((item) => item.id !== draft.id),
+					);
+				} else {
+					setDrafts3d((list) =>
+						list.filter((item) => item.id !== draft.id),
+					);
+				}
+				showToast("Draft removed");
+			},
+		});
+	};
+
+	const handleClearDrafts = (kind) => {
+		const count = kind === "2d" ? drafts2d.length : drafts3d.length;
+		if (!count) return;
+		haptic("selection");
+		setModal({
+			title: `Clear All ${kind === "2d" ? "2D" : "3D"} Drafts?`,
+			message: `Permanently remove all ${count} drafts of this type from this device?`,
+			confirmLabel: "Clear All",
+			danger: true,
+			onConfirm: async () => {
+				await clearDrafts({ kind });
+				if (kind === "2d") setDrafts2d([]);
+				else setDrafts3d([]);
+				showToast("Drafts cleared");
+			},
+		});
+	};
+
 	const handleToggleTheme = () => {
 		haptic("selection");
 		const nextTheme = theme === "dark" ? "light" : "dark";
@@ -738,6 +822,7 @@ function LedgerShell() {
 
 	const handleConfirmCalcSave = ({
 		editingEntry: prev,
+		draftId,
 		draftItem,
 		previewText,
 	}) => {
@@ -785,18 +870,31 @@ function LedgerShell() {
 					);
 					showToast("Calculation updated");
 				} else {
+					const now = new Date().toISOString();
 					const created = {
 						...draftItem,
-						createdAt: draftItem.createdAt || new Date().toISOString(),
+						createdAt: now,
+						updatedAt: now,
 						deletedAt: null,
 						edited: false,
 						editedAt: null,
 					};
-					await upsertEntry(created);
-					setEntries((list) => [created, ...list]);
+					const saved = draftId
+						? await publishDraft(draftId, created)
+						: await upsertEntry(created);
+					setEntries((list) => [
+						saved,
+						...list.filter((entry) => entry.id !== saved.id),
+					]);
+					if (draftId) {
+						setDrafts2d((list) =>
+							list.filter((item) => item.id !== draftId),
+						);
+						setActiveDraft2d(null);
+					}
 					setSelectedDate(draftItem.originalDate);
 					setShowAllDates(false);
-					showToast("Calculation created");
+					showToast(draftId ? "Draft published" : "Calculation created");
 				}
 				setHomeTab("daily");
 				navigateTo("/");
@@ -826,6 +924,7 @@ function LedgerShell() {
 
 	const handleConfirm3dSave = ({
 		editingEntry: prev,
+		draftId,
 		draftItem,
 		previewText,
 	}) => {
@@ -876,21 +975,32 @@ function LedgerShell() {
 					setEditing3dEntry(null);
 					showToast("3D calculation updated");
 				} else {
+					const now = new Date().toISOString();
 					const created = {
 						...draftItem,
-						createdAt: draftItem.createdAt || new Date().toISOString(),
+						createdAt: now,
+						updatedAt: now,
 						deletedAt: null,
 						edited: false,
 						editedAt: null,
 					};
-					if (typeof upsert3dEntry === "function") {
-						await upsert3dEntry(created);
+					const saved = draftId
+						? await publishDraft(draftId, created)
+						: await upsert3dEntry(created);
+					setEntries3d((list) => [
+						saved,
+						...list.filter((entry) => entry.id !== saved.id),
+					]);
+					if (draftId) {
+						setDrafts3d((list) =>
+							list.filter((item) => item.id !== draftId),
+						);
 					}
-					setEntries3d((list) => [created, ...list]);
+					setActiveDraft3d(null);
 					setEditing3dEntry(null);
 					setSelectedDate(draftItem.originalDate);
 					setShowAllDates(false);
-					showToast("3D calculation created");
+					showToast(draftId ? "3D draft published" : "3D calculation created");
 				}
 				setHomeTab("3d");
 				navigateTo("/");
@@ -1103,6 +1213,8 @@ function LedgerShell() {
 			customers={customers}
 			entries={entries}
 			entries3d={entries3d}
+			drafts2d={drafts2d}
+			drafts3d={drafts3d}
 			entryEditLockDuration={entryEditLockDuration}
 			defaultTab={homeTab}
 			onTabChange={(tab) => setHomeTab(tab)}
@@ -1145,11 +1257,26 @@ function LedgerShell() {
 			onDeleteEntry={handleDeleteEntry}
 			onCreateClick={() => {
 				setHomeTab("daily");
+				setActiveDraft2d(null);
 				navigateTo("/create");
 			}}
+			onOpen2dDraft={(draft) => {
+				setHomeTab("daily");
+				setActiveDraft2d(draft);
+				navigateTo("/create");
+			}}
+			onDeleteDraft={handleDeleteDraft}
+			onClearDrafts={handleClearDrafts}
 			onCreate3dClick={() => {
 				setHomeTab("3d");
 				setEditing3dEntry(null);
+				setActiveDraft3d(null);
+				navigateTo("/create3d");
+			}}
+			onOpen3dDraft={(draft) => {
+				setHomeTab("3d");
+				setEditing3dEntry(null);
+				setActiveDraft3d(draft);
 				navigateTo("/create3d");
 			}}
 			onEdit3dEntry={(id) => {
@@ -1180,7 +1307,11 @@ function LedgerShell() {
 				titleText={titleText}
 				isScrolled={isScrolled}
 				onNavigate={(target) => {
-					if (target === "/") setEditing3dEntry(null);
+					if (target === "/") {
+						setEditing3dEntry(null);
+						setActiveDraft2d(null);
+						setActiveDraft3d(null);
+					}
 					navigateTo(target);
 				}}
 			/>
@@ -1224,8 +1355,16 @@ function LedgerShell() {
 									entries={entries}
 									entries3d={entries3d}
 									editingEntry={null}
+									draft={activeDraft2d}
 									defaultDate={selectedDate}
 									onConfirmSave={handleConfirmCalcSave}
+									onSaveDraft={({ draftId, draftItem }) =>
+										handleSaveDraft({
+											kind: "2d",
+											draftId,
+											draftItem,
+										})
+									}
 									onToast={showToast}
 									isScrolled={isScrolled}
 								/>
@@ -1240,10 +1379,19 @@ function LedgerShell() {
 								entries={entries}
 								entries3d={entries3d}
 								editingEntry={null}
+								draft={activeDraft3d}
 								defaultDate={selectedDate}
 								onConfirmSave={handleConfirm3dSave}
+								onSaveDraft={({ draftId, draftItem }) =>
+									handleSaveDraft({
+										kind: "3d",
+										draftId,
+										draftItem,
+									})
+								}
 								onCancel={() => {
 									setHomeTab("3d");
+									setActiveDraft3d(null);
 									navigateTo("/");
 								}}
 								onToast={showToast}

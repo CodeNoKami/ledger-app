@@ -10,13 +10,14 @@ import {
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const BATCH_CHUNK_SIZE = 500;
 
 const WEB_KEYS = {
 	CUSTOMERS: "pure_ios_ledger_customers_v2",
 	ENTRIES: "pure_ios_ledger_entries_v2",
 	ENTRIES_3D: "pure_ios_ledger_entries_3d_v1",
+	DRAFTS: "pure_ios_ledger_drafts_v1",
 	SETTINGS: "pure_ios_ledger_settings_v2",
 };
 
@@ -592,6 +593,13 @@ async function openAndInitializeNativeSchema(conn) {
 			edited INTEGER NOT NULL DEFAULT 0,
 			edited_at TEXT,
 			sync_version TEXT
+		);
+
+		CREATE TABLE IF NOT EXISTS drafts (
+			id TEXT PRIMARY KEY NOT NULL,
+			kind TEXT NOT NULL CHECK (kind IN ('2d', '3d')),
+			payload_json TEXT NOT NULL,
+			updated_at TEXT NOT NULL
 		);
 	`;
 
@@ -1263,6 +1271,144 @@ export async function deleteAll3dEntries() {
 		"UPDATE entries_3d SET deleted_at = COALESCE(deleted_at, ?), updated_at = ?, sync_version = ?",
 		[ts, ts, nextSyncVersion()],
 	);
+}
+
+function validateDraftKind(kind) {
+	if (kind !== "2d" && kind !== "3d") {
+		throw new TypeError('Draft kind must be "2d" or "3d"');
+	}
+}
+
+function draftToRecord(record) {
+	const payload =
+		record.payload && typeof record.payload === "object" &&
+		!Array.isArray(record.payload)
+			? record.payload
+			: JSON.parse(record.payload_json);
+	return {
+		...payload,
+		id: record.id,
+		kind: record.kind,
+		updatedAt: record.updated_at || record.updatedAt,
+	};
+}
+
+export async function getDrafts({ kind } = {}) {
+	if (kind !== undefined) validateDraftKind(kind);
+
+	if (!isNativeSQLiteAvailable()) {
+		const records = readWeb(WEB_KEYS.DRAFTS, []);
+		return (Array.isArray(records) ? records : [])
+			.filter((record) => !kind || record.kind === kind)
+			.map(draftToRecord)
+			.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+	}
+
+	const db = await initLedgerDB();
+	const result = kind
+		? await db.query(
+				"SELECT id, kind, payload_json, updated_at FROM drafts WHERE kind = ? ORDER BY updated_at DESC",
+				[kind],
+		  )
+		: await db.query(
+				"SELECT id, kind, payload_json, updated_at FROM drafts ORDER BY updated_at DESC",
+		  );
+	return (result.values || []).map(draftToRecord);
+}
+
+export async function upsertDraft(draft) {
+	const kind = draft?.kind;
+	validateDraftKind(kind);
+	const id = String(draft.id || uuidv4());
+	const payload = draft.payload ?? Object.fromEntries(
+		Object.entries(draft).filter(
+			([key]) => !["id", "kind", "updatedAt", "updated_at"].includes(key),
+		),
+	);
+	if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+		throw new TypeError("Draft payload must be an object");
+	}
+	const updatedAt = nowISO();
+
+	if (!isNativeSQLiteAvailable()) {
+		const records = readWeb(WEB_KEYS.DRAFTS, []);
+		const list = Array.isArray(records) ? records : [];
+		const record = { id, kind, payload, updatedAt };
+		const index = list.findIndex((item) => item.id === id);
+		if (index >= 0) list[index] = record;
+		else list.unshift(record);
+		writeWeb(WEB_KEYS.DRAFTS, list);
+		return draftToRecord(record);
+	}
+
+	const db = await initLedgerDB();
+	await db.run(
+		"INSERT OR REPLACE INTO drafts (id, kind, payload_json, updated_at) VALUES (?, ?, ?, ?)",
+		[id, kind, JSON.stringify(payload), updatedAt],
+	);
+	return { ...payload, id, kind, updatedAt };
+}
+
+export async function deleteDraftById(id) {
+	if (!isNativeSQLiteAvailable()) {
+		const list = readWeb(WEB_KEYS.DRAFTS, []);
+		writeWeb(
+			WEB_KEYS.DRAFTS,
+			(Array.isArray(list) ? list : []).filter(
+				(draft) => String(draft.id) !== String(id),
+			),
+		);
+		return;
+	}
+	const db = await initLedgerDB();
+	await db.run("DELETE FROM drafts WHERE id = ?", [String(id)]);
+}
+
+export async function clearDrafts({ kind } = {}) {
+	if (kind !== undefined) validateDraftKind(kind);
+	if (!isNativeSQLiteAvailable()) {
+		const records = readWeb(WEB_KEYS.DRAFTS, []);
+		const list = Array.isArray(records) ? records : [];
+		writeWeb(
+			WEB_KEYS.DRAFTS,
+			kind ? list.filter((draft) => draft.kind !== kind) : [],
+		);
+		return;
+	}
+	const db = await initLedgerDB();
+	if (kind) {
+		await db.run("DELETE FROM drafts WHERE kind = ?", [kind]);
+	} else {
+		await db.run("DELETE FROM drafts");
+	}
+}
+
+export async function publishDraft(draftId, finalPayload) {
+	const draft = (await getDrafts()).find(
+		(item) => String(item.id) === String(draftId),
+	);
+	if (!draft) {
+		throw new Error("Draft not found. It may have already been removed.");
+	}
+	if (!finalPayload || typeof finalPayload !== "object") {
+		throw new TypeError("A valid entry payload is required to publish a draft");
+	}
+
+	const publishedPayload = {
+		...finalPayload,
+		id: uuidv4(),
+		createdAt: nowISO(),
+		updatedAt: nowISO(),
+		edited: false,
+		editedAt: null,
+		deletedAt: null,
+	};
+	const saved =
+		draft.kind === "2d"
+			? await upsertEntry(publishedPayload)
+			: await upsert3dEntry(publishedPayload);
+	await deleteDraftById(draft.id);
+	return saved;
 }
 
 function mergeByUpdatedAt(

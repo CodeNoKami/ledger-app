@@ -9,12 +9,15 @@ import { haptic } from "../utils/haptics";
 import Card from "./Card";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
+import DraftList from "./DraftList";
+import IosSegmentedSlider from "./IosSegmentedSlider";
 
 const PAGE_SIZE = 10;
 
 export default function Daily({
 	entries = [],
 	entries3d = [],
+	drafts = [],
 	entryEditLockDuration,
 	selectedDate,
 	showAllDates,
@@ -26,9 +29,13 @@ export default function Daily({
 	onEditEntry,
 	onDeleteEntry,
 	onCreateClick,
+	onOpenDraft,
+	onDeleteDraft,
+	onClearDrafts,
 }) {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [currentPage, setCurrentPage] = useState(1);
+	const [activeView, setActiveView] = useState("entries");
 	const [filterSignature, setFilterSignature] = useState(
 		`${selectedDate || ""}|${Boolean(showAllDates)}|`,
 	);
@@ -200,9 +207,28 @@ export default function Daily({
 						</strong>
 					</div>
 				</div>
+				<div className="ios-group-row">
+					<IosSegmentedSlider
+						options={[
+							{ value: "entries", label: "Entries" },
+							{ value: "draft", label: `Draft (${drafts.length})` },
+						]}
+						value={activeView}
+						ariaLabel="2D entries and drafts"
+						onChange={setActiveView}
+					/>
+				</div>
 			</div>
 
-			{paginatedEntries.length === 0 ? (
+			{activeView === "draft" ? (
+				<DraftList
+					kind="2d"
+					drafts={drafts}
+					onOpen={onOpenDraft}
+					onDelete={onDeleteDraft}
+					onClear={onClearDrafts}
+				/>
+			) : paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						{searchQuery.trim()

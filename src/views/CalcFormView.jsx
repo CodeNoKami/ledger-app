@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import {
 	calculateEntry,
@@ -29,25 +29,30 @@ function CalcFormInner({
 	entries = [],
 	entries3d = [],
 	editingEntry,
+	draft,
 	defaultDate,
 	onConfirmSave,
+	onSaveDraft,
 	onToast,
 	isScrolled,
 }) {
-	const initialCustomerId = editingEntry?.customerId || customers[0]?.id || "";
+	const initialCustomerId =
+		editingEntry?.customerId || draft?.customerId || customers[0]?.id || "";
 
 	const [customerId, setCustomerId] = useState(initialCustomerId);
 	const [dateVal, setDateVal] = useState(
-		editingEntry?.originalDate || defaultDate || getTodayISO(),
+		editingEntry?.originalDate || draft?.originalDate || defaultDate || getTodayISO(),
 	);
 	const [figures, setFigures] = useState(() => ({
-		morning: editingEntry ? String(editingEntry.morning ?? "") : "",
-		evening: editingEntry ? String(editingEntry.evening ?? "") : "",
-		morningWin: editingEntry ? String(editingEntry.morningWin ?? "") : "",
-		eveningWin: editingEntry ? String(editingEntry.eveningWin ?? "") : "",
-		advance: editingEntry ? String(editingEntry.advance ?? "") : "",
+		morning: editingEntry || draft ? String((editingEntry || draft).morning ?? "") : "",
+		evening: editingEntry || draft ? String((editingEntry || draft).evening ?? "") : "",
+		morningWin: editingEntry || draft ? String((editingEntry || draft).morningWin ?? "") : "",
+		eveningWin: editingEntry || draft ? String((editingEntry || draft).eveningWin ?? "") : "",
+		advance: editingEntry || draft ? String((editingEntry || draft).advance ?? "") : "",
 	}));
 	const [submitFeedback, setSubmitFeedback] = useState("");
+	const [savedDraftId, setSavedDraftId] = useState(draft?.id || "");
+	const [isDraftSession, setIsDraftSession] = useState(Boolean(draft));
 
 	const activeCust = useMemo(
 		() => customers.find((c) => c.id === customerId) || null,
@@ -56,10 +61,10 @@ function CalcFormInner({
 
 	const gameX = activeCust
 		? Number(activeCust.gameX) || 0
-		: Number(editingEntry?.gameX) || 0;
+		: Number((editingEntry || draft)?.gameX) || 0;
 	const commission = activeCust
 		? Number(activeCust.commission) || 0
-		: Number(editingEntry?.commission) || 0;
+		: Number((editingEntry || draft)?.commission) || 0;
 
 	const advNum = Number(figures.advance) || 0;
 	const calc = calculateEntry({
@@ -86,7 +91,9 @@ function CalcFormInner({
 		e.preventDefault();
 
 		if (!activeCust && !editingEntry) {
-			const msg = "There are no customers yet. Please add a customer first.";
+			const msg = customerId
+				? "Customer not found. Please select a valid customer."
+				: "There are no customers yet. Please add a customer first.";
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -110,16 +117,16 @@ function CalcFormInner({
 			id: editingEntry ? editingEntry.id : uuidv4(),
 			customerId: activeCust
 				? activeCust.id
-				: editingEntry?.customerId || "",
+				: (editingEntry || draft)?.customerId || "",
 			customerName: activeCust
 				? activeCust.name
-				: editingEntry?.customerName || "Customer",
+				: (editingEntry || draft)?.customerName || "Customer",
 			telegram: activeCust
 				? activeCust.telegram || ""
-				: editingEntry?.telegram || "",
+				: (editingEntry || draft)?.telegram || "",
 			phoneNo: activeCust
 				? activeCust.phoneNo || ""
-				: editingEntry?.phoneNo || "",
+				: (editingEntry || draft)?.phoneNo || "",
 			originalDate: chosenDate,
 			morning: Number(figures.morning) || 0,
 			evening: Number(figures.evening) || 0,
@@ -134,15 +141,62 @@ function CalcFormInner({
 		const previewText = buildCopyText(draftItem, calculateEntry(draftItem));
 		onConfirmSave({
 			editingEntry,
+			draftId: savedDraftId || null,
 			draftItem,
 			previewText,
 		});
 	};
 
+	const handleSaveDraft = async () => {
+		const source = editingEntry || draft;
+		const draftItem = {
+			customerId: activeCust?.id || customerId || source?.customerId || "",
+			customerName: activeCust?.name || source?.customerName || "",
+			telegram: activeCust?.telegram || source?.telegram || "",
+			phoneNo: activeCust?.phoneNo || source?.phoneNo || "",
+			originalDate: dateVal || defaultDate || getTodayISO(),
+			morning: figures.morning,
+			evening: figures.evening,
+			morningWin: figures.morningWin,
+			eveningWin: figures.eveningWin,
+			gameX,
+			commission,
+			advance: figures.advance,
+		};
+		try {
+			const saved = await onSaveDraft?.({
+				draftId: savedDraftId || null,
+				draftItem,
+			});
+			if (saved?.id) {
+				setCustomerId(customers[0]?.id || "");
+				setDateVal(defaultDate || getTodayISO());
+				setFigures({
+					morning: "",
+					evening: "",
+					morningWin: "",
+					eveningWin: "",
+					advance: "",
+				});
+				setSavedDraftId("");
+				setIsDraftSession(false);
+				setSubmitFeedback("");
+			}
+		} catch (error) {
+			const message = error?.message || "Could not save draft";
+			setSubmitFeedback(message);
+			onToast?.(message);
+		}
+	};
+
 	return (
 		<>
 			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-				{editingEntry ? "Edit Calculation" : "New Calculation"}
+				{editingEntry
+					? "Edit Calculation"
+					: isDraftSession
+					? "Continue 2D Draft"
+					: "New Calculation"}
 			</h1>
 
 			<form onSubmit={handleSubmit}>
@@ -160,6 +214,9 @@ function CalcFormInner({
 					dateVal={dateVal}
 					onDateChange={setDateVal}
 					isEditing={Boolean(editingEntry)}
+					customerMissing={Boolean(
+						isDraftSession && draft?.customerId && !activeCust,
+					)}
 				/>
 
 				<FiguresInputSection
@@ -174,10 +231,23 @@ function CalcFormInner({
 					submitFeedback={submitFeedback}
 				/>
 
-				<button type="submit" className="ios-primary-cta">
-					<Check size={18} strokeWidth={2.4} />
-					<span>Done</span>
-				</button>
+				<div style={{ display: "flex", gap: "0.65rem" }}>
+					{!editingEntry && (
+						<button
+							type="button"
+							className="ios-pill-btn"
+							style={{ flex: "0 0 auto", paddingInline: "1rem" }}
+							onClick={handleSaveDraft}
+						>
+							<Save size={16} />
+							<span>Save to Draft</span>
+						</button>
+					)}
+					<button type="submit" className="ios-primary-cta" style={{ flex: 1, marginTop: 0 }}>
+						<Check size={18} strokeWidth={2.4} />
+						<span>Done</span>
+					</button>
+				</div>
 			</form>
 		</>
 	);
@@ -188,12 +258,18 @@ export default function CalcFormView({
 	entries = [],
 	entries3d = [],
 	editingEntry,
+	draft,
 	defaultDate,
 	onConfirmSave,
+	onSaveDraft,
 	onToast,
 	isScrolled,
 }) {
-	const formKey = editingEntry ? `edit-${editingEntry.id}` : "create-new";
+	const formKey = editingEntry
+		? `edit-${editingEntry.id}`
+		: draft
+		? `draft-${draft.id}`
+		: "create-new";
 
 	return (
 		<CalcFormInner
@@ -202,8 +278,10 @@ export default function CalcFormView({
 			entries={entries}
 			entries3d={entries3d}
 			editingEntry={editingEntry}
+			draft={draft}
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}
+			onSaveDraft={onSaveDraft}
 			onToast={onToast}
 			isScrolled={isScrolled}
 		/>

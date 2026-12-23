@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Save, X } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { calculate3dEntry, build3dCopyText } from "../utils/ledger3dCalc";
 import { getTodayISO } from "../utils/ledgerCalc";
@@ -26,8 +26,10 @@ function Calc3dFormInner({
 	entries = [],
 	entries3d = [],
 	editingEntry = null,
+	draft,
 	defaultDate,
 	onConfirmSave,
+	onSaveDraft,
 	onCancel,
 	onToast,
 	isScrolled = false,
@@ -35,24 +37,32 @@ function Calc3dFormInner({
 	const sortedCustomers = useMemo(() => sortCustomers(customers), [customers]);
 
 	const initialCustomerId =
-		editingEntry?.customerId || sortedCustomers[0]?.id || "";
+		editingEntry?.customerId ||
+		draft?.customerId ||
+		sortedCustomers[0]?.id ||
+		"";
 
 	const [customerId, setCustomerId] = useState(initialCustomerId);
 	const [dateVal, setDateVal] = useState(
-		editingEntry?.originalDate || defaultDate || getTodayISO(),
+		editingEntry?.originalDate ||
+		draft?.originalDate ||
+		defaultDate ||
+		getTodayISO(),
 	);
 	const [figures, setFigures] = useState(() => ({
-		sale3d: editingEntry
-			? String(editingEntry.sale3d ?? editingEntry.sailing3d ?? "")
+		sale3d: editingEntry || draft
+			? String((editingEntry || draft).sale3d ?? (editingEntry || draft).sailing3d ?? "")
 			: "",
-		directWin3d: editingEntry
-			? String(editingEntry.directWin3d ?? editingEntry.direct3d ?? "")
+		directWin3d: editingEntry || draft
+			? String((editingEntry || draft).directWin3d ?? (editingEntry || draft).direct3d ?? "")
 			: "",
-		roundWin3d: editingEntry
-			? String(editingEntry.roundWin3d ?? editingEntry.round3d ?? "")
+		roundWin3d: editingEntry || draft
+			? String((editingEntry || draft).roundWin3d ?? (editingEntry || draft).round3d ?? "")
 			: "",
 	}));
 	const [submitFeedback, setSubmitFeedback] = useState("");
+	const [savedDraftId, setSavedDraftId] = useState(draft?.id || "");
+	const [isDraftSession, setIsDraftSession] = useState(Boolean(draft));
 
 	const activeCust = useMemo(
 		() =>
@@ -63,13 +73,13 @@ function Calc3dFormInner({
 
 	const commission3d = activeCust
 		? Number(activeCust.commission3d) || 0
-		: Number(editingEntry?.commission3d) || 0;
+		: Number((editingEntry || draft)?.commission3d) || 0;
 	const gameX3d = activeCust
 		? Number(activeCust.gameX3d) || 0
-		: Number(editingEntry?.gameX3d ?? editingEntry?.directX3d) || 0;
+		: Number((editingEntry || draft)?.gameX3d ?? (editingEntry || draft)?.directX3d) || 0;
 	const roundX3d = activeCust
 		? Number(activeCust.roundX3d) || 0
-		: Number(editingEntry?.roundX3d) || 0;
+		: Number((editingEntry || draft)?.roundX3d) || 0;
 
 	const calc3d = calculate3dEntry({
 		sale3d: figures.sale3d,
@@ -91,7 +101,9 @@ function Calc3dFormInner({
 		e.preventDefault();
 
 		if (!activeCust && !editingEntry) {
-			const msg = "There are no customers yet. Please add a customer first.";
+			const msg = customerId
+				? "Customer not found. Please select a valid customer."
+				: "There are no customers yet. Please add a customer first.";
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -115,16 +127,16 @@ function Calc3dFormInner({
 			id: editingEntry ? editingEntry.id : uuidv4(),
 			customerId: activeCust
 				? activeCust.id
-				: editingEntry?.customerId || "",
+				: (editingEntry || draft)?.customerId || "",
 			customerName: activeCust
 				? activeCust.name
-				: editingEntry?.customerName || "Customer",
+				: (editingEntry || draft)?.customerName || "Customer",
 			telegram: activeCust
 				? activeCust.telegram || ""
-				: editingEntry?.telegram || "",
+				: (editingEntry || draft)?.telegram || "",
 			phoneNo: activeCust
 				? activeCust.phoneNo || ""
-				: editingEntry?.phoneNo || "",
+				: (editingEntry || draft)?.phoneNo || "",
 			originalDate: chosenDate,
 			sale3d: Number(figures.sale3d) || 0,
 			directWin3d: Number(figures.directWin3d) || 0,
@@ -138,15 +150,59 @@ function Calc3dFormInner({
 		const previewText = build3dCopyText(draftItem);
 		onConfirmSave?.({
 			editingEntry,
+			draftId: savedDraftId || null,
 			draftItem,
 			previewText,
 		});
 	};
 
+	const handleSaveDraft = async () => {
+		const source = editingEntry || draft;
+		const draftItem = {
+			customerId: activeCust?.id || customerId || source?.customerId || "",
+			customerName: activeCust?.name || source?.customerName || "",
+			telegram: activeCust?.telegram || source?.telegram || "",
+			phoneNo: activeCust?.phoneNo || source?.phoneNo || "",
+			originalDate: dateVal || defaultDate || getTodayISO(),
+			sale3d: figures.sale3d,
+			directWin3d: figures.directWin3d,
+			roundWin3d: figures.roundWin3d,
+			commission3d,
+			gameX3d,
+			roundX3d,
+		};
+		try {
+			const saved = await onSaveDraft?.({
+				draftId: savedDraftId || null,
+				draftItem,
+			});
+			if (saved?.id) {
+				setCustomerId(sortedCustomers[0]?.id || "");
+				setDateVal(defaultDate || getTodayISO());
+				setFigures({
+					sale3d: "",
+					directWin3d: "",
+					roundWin3d: "",
+				});
+				setSavedDraftId("");
+				setIsDraftSession(false);
+				setSubmitFeedback("");
+			}
+		} catch (error) {
+			const message = error?.message || "Could not save draft";
+			setSubmitFeedback(message);
+			onToast?.(message);
+		}
+	};
+
 	return (
 		<>
 			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-				{editingEntry ? "Edit 3D Calculation" : "New 3D Calculation"}
+				{editingEntry
+					? "Edit 3D Calculation"
+					: isDraftSession
+					? "Continue 3D Draft"
+					: "New 3D Calculation"}
 			</h1>
 
 			<form onSubmit={handleSubmit}>
@@ -165,6 +221,9 @@ function Calc3dFormInner({
 					dateVal={dateVal}
 					onDateChange={setDateVal}
 					isEditing={Boolean(editingEntry)}
+					customerMissing={Boolean(
+						isDraftSession && draft?.customerId && !activeCust,
+					)}
 				/>
 
 				<Figures3dInputSection
@@ -191,6 +250,17 @@ function Calc3dFormInner({
 							<span>Cancel</span>
 						</button>
 					)}
+					{!editingEntry && (
+						<button
+							type="button"
+							className="ios-pill-btn"
+							style={{ flex: "0 0 auto", paddingInline: "1rem" }}
+							onClick={handleSaveDraft}
+						>
+							<Save size={16} />
+							<span>Save to Draft</span>
+						</button>
+					)}
 					<button
 						type="submit"
 						className="ios-primary-cta"
@@ -210,13 +280,19 @@ export default function Calc3dFormView({
 	entries = [],
 	entries3d = [],
 	editingEntry = null,
+	draft,
 	defaultDate,
 	onConfirmSave,
+	onSaveDraft,
 	onCancel,
 	onToast,
 	isScrolled = false,
 }) {
-	const formKey = editingEntry ? `edit-3d-${editingEntry.id}` : "create-3d";
+	const formKey = editingEntry
+		? `edit-3d-${editingEntry.id}`
+		: draft
+		? `draft-3d-${draft.id}`
+		: "create-3d";
 
 	return (
 		<Calc3dFormInner
@@ -225,8 +301,10 @@ export default function Calc3dFormView({
 			entries={entries}
 			entries3d={entries3d}
 			editingEntry={editingEntry}
+			draft={draft}
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}
+			onSaveDraft={onSaveDraft}
 			onCancel={onCancel}
 			onToast={onToast}
 			isScrolled={isScrolled}

@@ -32,6 +32,8 @@ export default function HomeView({
 	customers = [],
 	entries = [],
 	entries3d = [],
+	drafts2d = [],
+	drafts3d = [],
 	entryEditLockDuration,
 	defaultTab = "daily",
 	onTabChange,
@@ -48,6 +50,10 @@ export default function HomeView({
 	onEdit3dEntry,
 	onDelete3dEntry,
 	onCreate3dClick,
+	onOpen2dDraft,
+	onOpen3dDraft,
+	onDeleteDraft,
+	onClearDrafts,
 }) {
 	const initialTab = isValidTab(defaultTab) ? defaultTab : "daily";
 
@@ -352,6 +358,7 @@ export default function HomeView({
 				<Daily
 					entries={entries}
 					entries3d={entries3d}
+					drafts={drafts2d}
 					entryEditLockDuration={entryEditLockDuration}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
@@ -362,6 +369,9 @@ export default function HomeView({
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
 					onCreateClick={onCreateClick}
+					onOpenDraft={onOpen2dDraft}
+					onDeleteDraft={onDeleteDraft}
+					onClearDrafts={onClearDrafts}
 					isScrolled={isScrolled}
 				/>
 			) : activeTab === "compound" ? (
@@ -379,6 +389,7 @@ export default function HomeView({
 				<Ledger3D
 					entries={entries}
 					entries3d={entries3d}
+					drafts={drafts3d}
 					entryEditLockDuration={entryEditLockDuration}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
@@ -389,6 +400,9 @@ export default function HomeView({
 					onEdit3d={onEdit3dEntry}
 					onDelete3d={onDelete3dEntry}
 					onCreate3d={onCreate3dClick}
+					onOpenDraft={onOpen3dDraft}
+					onDeleteDraft={onDeleteDraft}
+					onClearDrafts={onClearDrafts}
 					isScrolled={isScrolled}
 				/>
 			)}

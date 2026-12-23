@@ -10,12 +10,15 @@ import { haptic } from "../utils/haptics";
 import Card3D from "./Card3D";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
+import DraftList from "./DraftList";
+import IosSegmentedSlider from "./IosSegmentedSlider";
 
 const PAGE_SIZE = 10;
 
 export default function Ledger3D({
 	entries = [],
 	entries3d = [],
+	drafts = [],
 	entryEditLockDuration,
 	selectedDate,
 	showAllDates,
@@ -27,11 +30,15 @@ export default function Ledger3D({
 	onEdit3d,
 	onDelete3d,
 	onCreate3d,
+	onOpenDraft,
+	onDeleteDraft,
+	onClearDrafts,
 }) {
 	const [internalDate, setInternalDate] = useState(() => getTodayISO());
 	const [internalShowAll, setInternalShowAll] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [currentPage, setCurrentPage] = useState(1);
+	const [activeView, setActiveView] = useState("entries");
 
 	const activeDate = selectedDate ?? internalDate;
 	const activeShowAll =
@@ -239,9 +246,28 @@ export default function Ledger3D({
 						</strong>
 					</div>
 				</div>
+				<div className="ios-group-row">
+					<IosSegmentedSlider
+						options={[
+							{ value: "entries", label: "Entries" },
+							{ value: "draft", label: `Draft (${drafts.length})` },
+						]}
+						value={activeView}
+						ariaLabel="3D entries and drafts"
+						onChange={setActiveView}
+					/>
+				</div>
 			</div>
 
-			{paginatedEntries.length === 0 ? (
+			{activeView === "draft" ? (
+				<DraftList
+					kind="3d"
+					drafts={drafts}
+					onOpen={onOpenDraft}
+					onDelete={onDeleteDraft}
+					onClear={onClearDrafts}
+				/>
+			) : paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						{searchQuery.trim()

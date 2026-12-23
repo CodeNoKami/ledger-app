@@ -15,6 +15,7 @@ export default function Customer3dRateSection({
   dateVal,
   onDateChange,
   isEditing,
+  customerMissing = false,
 }) {
   const sortedCustomers = sortCustomers(customers);
 
@@ -47,6 +48,13 @@ export default function Customer3dRateSection({
             onChange={(nextId) => onCustomerChange?.(nextId)}
           />
         </div>
+        {customerMissing && (
+          <div className="ios-group-row" role="status">
+            <span className="ios-calc-sub">
+              Customer not found. Select a valid customer before completing.
+            </span>
+          </div>
+        )}
 
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dReadOnlyCommission">
