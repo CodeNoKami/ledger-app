@@ -20,6 +20,7 @@ import HardConfirmModal from "../components/settings/HardConfirmModal";
 import AppVersionSection from "../components/settings/AppVersionSection";
 import DiagnosticsSection from "../components/settings/DiagnosticsSection";
 import Disclaimer from "../components/settings/Disclaimer";
+import EntryEditLockSection from "../components/settings/EntryEditLockSection";
 import {
   getDriveAccessToken,
   signInGoogleDrive,
@@ -59,6 +60,8 @@ export default function SettingsView({
   onToggleTheme,
   onSelectAccent,
   onSelectFont,
+  entryEditLockDuration,
+  onChangeEntryEditLockDuration,
   onDeleteAllCalculations,
   onDeleteAllCustomers,
   onRestoreComplete,
@@ -121,6 +124,10 @@ export default function SettingsView({
       keywords: "biometric lock backup json google drive sync",
       settings: [
         { title: "Biometric App Lock", keywords: "fingerprint pin security" },
+        {
+          title: "Entry Edit Lock",
+          keywords: "2d 3d edit lock duration prevent changes",
+        },
         { title: "Lock After Background", keywords: "grace delay timeout" },
         { title: "Export JSON Backup", keywords: "download backup entries" },
         { title: "Import JSON Backup", keywords: "restore upload entries" },
@@ -237,16 +244,22 @@ export default function SettingsView({
     }
     if (categoryKey === "security") {
       return (
-        <BackupSecuritySection
-          customersCount={customersCount}
-          entriesCount={entriesCount}
-          entries3dCount={entries3dCount}
-          getDriveAccessToken={getDriveAccessToken}
-          signInGoogleDrive={signInGoogleDrive}
-          clearDriveAccessToken={clearDriveAccessToken}
-          onRestoreComplete={onRestoreComplete}
-          onToast={onToast}
-        />
+        <>
+          <EntryEditLockSection
+            duration={entryEditLockDuration}
+            onChangeDuration={onChangeEntryEditLockDuration}
+          />
+          <BackupSecuritySection
+            customersCount={customersCount}
+            entriesCount={entriesCount}
+            entries3dCount={entries3dCount}
+            getDriveAccessToken={getDriveAccessToken}
+            signInGoogleDrive={signInGoogleDrive}
+            clearDriveAccessToken={clearDriveAccessToken}
+            onRestoreComplete={onRestoreComplete}
+            onToast={onToast}
+          />
+        </>
       );
     }
     if (categoryKey === "about") {

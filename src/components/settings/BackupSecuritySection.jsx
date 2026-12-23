@@ -1291,8 +1291,8 @@ export default function BackupSecuritySection({
 								Export Settings
 							</div>
 							<div className="ios-setting-desc">
-								Save theme, accent, holidays, week marker &amp; lock
-								prefs as settings.json
+								Save appearance, entry edit lock, calendar &amp; security
+								preferences as settings.json
 							</div>
 						</div>
 					</div>

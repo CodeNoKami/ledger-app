@@ -3,6 +3,10 @@ import { CapacitorSQLite, SQLiteConnection } from "@capacitor-community/sqlite";
 import { v4 as uuidv4 } from "uuid";
 import { getTodayISO } from "../utils/ledgerCalc";
 import { DEFAULT_FONT_PRESET_KEY } from "../utils/fontPresets";
+import {
+	DEFAULT_ENTRY_EDIT_LOCK_DURATION,
+	normalizeEntryEditLockDuration,
+} from "../utils/entryEditLock";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
@@ -1754,13 +1758,26 @@ export async function restoreLedgerDataBatch({ jobs = [] } = {}) {
 }
 
 export function loadPrefs() {
-	return readWeb(WEB_KEYS.SETTINGS, {
+	const defaults = {
 		theme: "dark",
 		accent: "blue",
 		font: DEFAULT_FONT_PRESET_KEY,
-	});
+		entryEditLockDuration: DEFAULT_ENTRY_EDIT_LOCK_DURATION,
+	};
+	const prefs = readWeb(WEB_KEYS.SETTINGS, defaults);
+	return {
+		...defaults,
+		...prefs,
+		entryEditLockDuration: normalizeEntryEditLockDuration(
+			prefs.entryEditLockDuration,
+		),
+	};
 }
 
 export function savePrefs(prefs) {
-	writeWeb(WEB_KEYS.SETTINGS, prefs);
+	const nextPrefs = { ...loadPrefs(), ...prefs };
+	nextPrefs.entryEditLockDuration = normalizeEntryEditLockDuration(
+		nextPrefs.entryEditLockDuration,
+	);
+	writeWeb(WEB_KEYS.SETTINGS, nextPrefs);
 }

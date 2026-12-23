@@ -51,6 +51,13 @@ import {
 import { getStartWeekMarker } from "./utils/startWeekMarker";
 import { getHolidayDates } from "./utils/holidayDates";
 import { getFontPreset } from "./utils/fontPresets";
+import {
+	DEFAULT_ENTRY_EDIT_LOCK_DURATION,
+	formatEntryEditLockStatus,
+	getEntryEditLockStatus,
+	isEntryEditLocked,
+	normalizeEntryEditLockDuration,
+} from "./utils/entryEditLock";
 import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
@@ -145,6 +152,12 @@ function LedgerShell() {
 		),
 	);
 	const [font, setFont] = useState(getFontPreset(initialPrefs.font).key);
+	const [entryEditLockDuration, setEntryEditLockDuration] = useState(() =>
+		normalizeEntryEditLockDuration(
+			initialPrefs.entryEditLockDuration ??
+				DEFAULT_ENTRY_EDIT_LOCK_DURATION,
+		),
+	);
 	const [startWeekMarker, setStartWeekMarker] = useState(() =>
 		getStartWeekMarker(),
 	);
@@ -403,7 +416,7 @@ function LedgerShell() {
 		document.documentElement.setAttribute("data-ios-theme", theme);
 		document.documentElement.setAttribute("data-ios-accent", accent);
 		try {
-			savePrefs({ theme, accent, font });
+			savePrefs({ theme, accent, font, entryEditLockDuration });
 		} catch (error) {
 			console.error("Failed to persist appearance settings:", error);
 			queueMicrotask(() =>
@@ -411,7 +424,7 @@ function LedgerShell() {
 			);
 		}
 		syncStatusBar({ theme, accent });
-	}, [theme, accent, font, showToast]);
+	}, [theme, accent, font, entryEditLockDuration, showToast]);
 
 	const triggerUnlock = useCallback(async () => {
 		if (unlockingRef.current) return;
@@ -728,6 +741,14 @@ function LedgerShell() {
 		draftItem,
 		previewText,
 	}) => {
+		if (prev && isEntryEditLocked(prev, entryEditLockDuration)) {
+			showToast(
+				formatEntryEditLockStatus(
+					getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
+				),
+			);
+			return;
+		}
 		haptic("selection");
 		setModal({
 			title: prev ? "Confirm Edit" : "Confirm Create",
@@ -738,6 +759,18 @@ function LedgerShell() {
 			onConfirm: async () => {
 				haptic("medium");
 				if (prev) {
+					if (isEntryEditLocked(prev, entryEditLockDuration)) {
+						setModal(null);
+						showToast(
+							formatEntryEditLockStatus(
+								getEntryEditLockStatus(
+									prev,
+									entryEditLockDuration,
+								).remainingMs,
+							),
+						);
+						return;
+					}
 					const updated = {
 						...prev,
 						...draftItem,
@@ -796,6 +829,14 @@ function LedgerShell() {
 		draftItem,
 		previewText,
 	}) => {
+		if (prev && isEntryEditLocked(prev, entryEditLockDuration)) {
+			showToast(
+				formatEntryEditLockStatus(
+					getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
+				),
+			);
+			return;
+		}
 		haptic("selection");
 		setModal({
 			title: prev ? "Confirm 3D Edit" : "Confirm 3D Create",
@@ -806,6 +847,18 @@ function LedgerShell() {
 			onConfirm: async () => {
 				haptic("medium");
 				if (prev) {
+					if (isEntryEditLocked(prev, entryEditLockDuration)) {
+						setModal(null);
+						showToast(
+							formatEntryEditLockStatus(
+								getEntryEditLockStatus(
+									prev,
+									entryEditLockDuration,
+								).remainingMs,
+							),
+						);
+						return;
+					}
 					const updated = {
 						...prev,
 						...draftItem,
@@ -968,6 +1021,9 @@ function LedgerShell() {
 				getAccentForTheme(restoredTheme, prefs.accent || "blue"),
 			);
 			setFont(getFontPreset(prefs.font).key);
+			setEntryEditLockDuration(
+				normalizeEntryEditLockDuration(prefs.entryEditLockDuration),
+			);
 			setStartWeekMarker(getStartWeekMarker());
 			setHolidayDates(getHolidayDates());
 			window.dispatchEvent(new Event(SETTINGS_RESTORED_EVENT));
@@ -1047,6 +1103,7 @@ function LedgerShell() {
 			customers={customers}
 			entries={entries}
 			entries3d={entries3d}
+			entryEditLockDuration={entryEditLockDuration}
 			defaultTab={homeTab}
 			onTabChange={(tab) => setHomeTab(tab)}
 			selectedDate={selectedDate}
@@ -1071,6 +1128,18 @@ function LedgerShell() {
 			}}
 			onEditEntry={(id) => {
 				setHomeTab("daily");
+				const found = entries.find((entry) => entry.id === id);
+				if (isEntryEditLocked(found, entryEditLockDuration)) {
+					showToast(
+						formatEntryEditLockStatus(
+							getEntryEditLockStatus(
+								found,
+								entryEditLockDuration,
+							).remainingMs,
+						),
+					);
+					return;
+				}
 				navigateTo(`/edit/${id}`);
 			}}
 			onDeleteEntry={handleDeleteEntry}
@@ -1086,6 +1155,17 @@ function LedgerShell() {
 			onEdit3dEntry={(id) => {
 				setHomeTab("3d");
 				const found = entries3d.find((e) => e.id === id) || null;
+				if (isEntryEditLocked(found, entryEditLockDuration)) {
+					showToast(
+						formatEntryEditLockStatus(
+							getEntryEditLockStatus(
+								found,
+								entryEditLockDuration,
+							).remainingMs,
+						),
+					);
+					return;
+				}
 				setEditing3dEntry(found);
 				navigateTo(`/edit3d/${id}`);
 			}}
@@ -1233,6 +1313,8 @@ function LedgerShell() {
 								theme={theme}
 								accent={accent}
 								font={font}
+								entryEditLockDuration={entryEditLockDuration}
+								onChangeEntryEditLockDuration={setEntryEditLockDuration}
 								startWeekMarker={startWeekMarker}
 								onChangeStartWeekMarker={setStartWeekMarker}
 								holidayDates={holidayDates}
@@ -1265,6 +1347,8 @@ function LedgerShell() {
 								theme={theme}
 								accent={accent}
 								font={font}
+								entryEditLockDuration={entryEditLockDuration}
+								onChangeEntryEditLockDuration={setEntryEditLockDuration}
 								startWeekMarker={startWeekMarker}
 								onChangeStartWeekMarker={setStartWeekMarker}
 								holidayDates={holidayDates}

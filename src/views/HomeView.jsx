@@ -32,6 +32,7 @@ export default function HomeView({
 	customers = [],
 	entries = [],
 	entries3d = [],
+	entryEditLockDuration,
 	defaultTab = "daily",
 	onTabChange,
 	selectedDate,
@@ -351,6 +352,7 @@ export default function HomeView({
 				<Daily
 					entries={entries}
 					entries3d={entries3d}
+					entryEditLockDuration={entryEditLockDuration}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}
@@ -367,6 +369,7 @@ export default function HomeView({
 					customers={customers}
 					entries={entries}
 					entries3d={entries3d}
+					entryEditLockDuration={entryEditLockDuration}
 					onCopySuccess={onCopySuccess}
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
@@ -376,6 +379,7 @@ export default function HomeView({
 				<Ledger3D
 					entries={entries}
 					entries3d={entries3d}
+					entryEditLockDuration={entryEditLockDuration}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}

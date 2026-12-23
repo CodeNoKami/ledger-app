@@ -15,6 +15,7 @@ const PAGE_SIZE = 10;
 export default function Daily({
 	entries = [],
 	entries3d = [],
+	entryEditLockDuration,
 	selectedDate,
 	showAllDates,
 	isScrolled,
@@ -217,6 +218,7 @@ export default function Daily({
 						<Card
 							key={item.id}
 							entry={item}
+							editLockDuration={entryEditLockDuration}
 							onCopySuccess={onCopySuccess}
 							onEdit={onEditEntry}
 							onDelete={onDeleteEntry}

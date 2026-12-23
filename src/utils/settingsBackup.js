@@ -8,6 +8,10 @@ import {
 } from "./fontPresets";
 import { parseHolidayDateToIso, sortIsoDatesAsc } from "./holidayDates";
 import { isValidIsoDate } from "./startWeekMarker";
+import {
+	DEFAULT_ENTRY_EDIT_LOCK_DURATION,
+	normalizeEntryEditLockDuration,
+} from "./entryEditLock";
 
 export const PURE_IOS_SETTINGS_KEY = "pure_ios_ledger_settings_v2";
 export const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
@@ -22,6 +26,7 @@ const DEFAULT_PURE_IOS_SETTINGS = {
   accent: "indigo",
   theme: "dark",
   font: DEFAULT_FONT_PRESET_KEY,
+  entryEditLockDuration: DEFAULT_ENTRY_EDIT_LOCK_DURATION,
 };
 
 const DEFAULT_GRACE_MS = 10000;
@@ -55,6 +60,9 @@ function normalizePureIosSettings(value) {
     font: FONT_PRESETS.some((preset) => preset.key === obj.font)
       ? obj.font
       : DEFAULT_PURE_IOS_SETTINGS.font,
+    entryEditLockDuration: normalizeEntryEditLockDuration(
+      obj.entryEditLockDuration,
+    ),
   };
 }
 

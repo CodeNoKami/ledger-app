@@ -16,6 +16,7 @@ const PAGE_SIZE = 10;
 export default function Ledger3D({
 	entries = [],
 	entries3d = [],
+	entryEditLockDuration,
 	selectedDate,
 	showAllDates,
 	isScrolled = false,
@@ -256,6 +257,7 @@ export default function Ledger3D({
 						<Card3D
 							key={item.id}
 							entry={item}
+							editLockDuration={entryEditLockDuration}
 							onCopySuccess={onCopySuccess}
 							onEdit={onEdit3d}
 							onDelete={onDelete3d}

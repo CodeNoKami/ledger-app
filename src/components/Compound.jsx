@@ -82,6 +82,7 @@ export default function Compound({
   customers = [],
   entries = [],
   entries3d = [],
+  entryEditLockDuration,
   startWeekMarker,
   isScrolled,
   onCopySuccess,
@@ -656,6 +657,7 @@ export default function Compound({
             <Card
               key={item.id}
               entry={item}
+              editLockDuration={entryEditLockDuration}
               onCopySuccess={onCopySuccess}
               onEdit={onEditEntry}
               onDelete={onDeleteEntry}

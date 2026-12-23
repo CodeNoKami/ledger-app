@@ -16,6 +16,10 @@ import {
 	copyPlainText,
 } from "../utils/ledgerCalc";
 import { shareLedgerText } from "../utils/shareLedger";
+import {
+	formatEntryEditLockStatus,
+	getEntryEditLockStatus,
+} from "../utils/entryEditLock";
 
 const COPY_FEEDBACK_MS = 1500;
 
@@ -24,12 +28,14 @@ function Card({
 	onCopySuccess,
 	onEdit,
 	onDelete,
+	editLockDuration,
 	showActions = true,
 	isMenuOpen,
 	onToggleMenu,
 }) {
 	const [copied, setCopied] = useState(false);
 	const [internalMenuOpen, setInternalMenuOpen] = useState(false);
+	const [lockClock, setLockClock] = useState(Date.now);
 	const copyTimerRef = useRef(null);
 	const menuRef = useRef(null);
 
@@ -52,6 +58,21 @@ function Card({
 			}
 		};
 	}, []);
+
+	const editLockStatus = getEntryEditLockStatus(
+		entry,
+		editLockDuration,
+		lockClock,
+	);
+
+	useEffect(() => {
+		if (!editLockStatus.locked) return undefined;
+		const timer = setTimeout(
+			() => setLockClock(Date.now()),
+			Math.min(editLockStatus.remainingMs + 1, 2147483647),
+		);
+		return () => clearTimeout(timer);
+	}, [editLockStatus.locked, editLockStatus.remainingMs]);
 
 	useEffect(() => {
 		if (!menuOpen) return;
@@ -156,6 +177,7 @@ function Card({
 
 	const handleEditClick = () => {
 		setMenuOpen(false);
+		if (editLockStatus.locked) return;
 		onEdit?.(entry.id);
 	};
 
@@ -244,15 +266,17 @@ function Card({
 										<Share2 size={14} />
 										<span>Share</span>
 									</button>
-									<button
-										type="button"
-										role="menuitem"
-										className="ios-more-menu__item"
-										onClick={handleEditClick}
-									>
-										<Pencil size={14} />
-										<span>Edit</span>
-									</button>
+									{!editLockStatus.locked && (
+										<button
+											type="button"
+											role="menuitem"
+											className="ios-more-menu__item"
+											onClick={handleEditClick}
+										>
+											<Pencil size={14} />
+											<span>Edit</span>
+										</button>
+									)}
 									<button
 										type="button"
 										role="menuitem"
@@ -321,6 +345,14 @@ function Card({
 								{formatEditedStamp(entry.editedAt)}
 							</div>
 						)}
+					</div>
+				)}
+				{editLockStatus.locked && (
+					<div
+						className="ios-edit-stamp tabular"
+						aria-label="Entry edit lock status"
+					>
+						{formatEntryEditLockStatus(editLockStatus.remainingMs)}
 					</div>
 				)}
 			</div>
