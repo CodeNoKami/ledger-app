@@ -147,7 +147,7 @@ export default function SettingsView({
       keywords: "privacy update version support",
       settings: [
         { title: "Application", keywords: "app ledger technology" },
-        { title: "What's New", keywords: "release features" },
+        { title: "User Guide", keywords: "help instructions usage" },
         { title: "Check for Updates", keywords: "github release update" },
         {
           title: "Check for Bug-Fix Update",
@@ -269,6 +269,7 @@ export default function SettingsView({
             customersCount={customersCount}
             entriesCount={entriesCount}
             onToast={onToast}
+            onOpenUserGuide={() => navigate("/user-guide")}
           />
           <AppVersionSection appName="Ledger" />
           <Disclaimer />

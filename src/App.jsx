@@ -17,6 +17,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import { Trash2 } from "lucide-react";
 import Topbar from "./components/Topbar";
 import Modal from "./components/Modal";
 import Toast from "./components/Toast";
@@ -68,10 +69,12 @@ import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 import {
   captureDiagnosticError,
+  clearDiagnosticHistory,
   consumePendingDiagnostic,
   copyDiagnosticError,
   DEVELOPER_MODE_CHANGED_EVENT,
   DIAGNOSTIC_CAPTURED_EVENT,
+  DIAGNOSTICS_UPDATED_EVENT,
   getDeveloperMode,
   initializeDeveloperMode,
 } from "./utils/developerDiagnostics";
@@ -82,6 +85,7 @@ const Calc3dFormView = lazy(() => import("./views/Calc3dFormView"));
 const CustomersView = lazy(() => import("./views/CustomersView"));
 const SettingsView = lazy(() => import("./views/SettingsView"));
 const YearlySummaryView = lazy(() => import("./views/YearlySummaryView"));
+const UserGuideView = lazy(() => import("./views/UserGuideView"));
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
@@ -98,6 +102,7 @@ const ROUTE_TITLES = {
   "/create3d": "New 3D Calculation",
   "/customers": "Customers",
   "/settings": "Settings",
+  "/user-guide": "User Guide",
   "/yearly": "Yearly Summary",
 };
 
@@ -255,9 +260,19 @@ function LedgerShell() {
       setDeveloperMode(enabled);
       if (!enabled) setActiveErrorLog(null);
     };
+    const handleDiagnosticsUpdated = (event) => {
+      if (event.detail === null) {
+        setActiveErrorLog(null);
+        setLedgerLoadError(null);
+      }
+    };
 
     window.addEventListener(DIAGNOSTIC_CAPTURED_EVENT, handleCaptureEvent);
     window.addEventListener(DEVELOPER_MODE_CHANGED_EVENT, handleModeChange);
+    window.addEventListener(
+      DIAGNOSTICS_UPDATED_EVENT,
+      handleDiagnosticsUpdated,
+    );
 
     initializeDeveloperMode().then((enabled) => {
       if (!isMounted) return;
@@ -277,6 +292,10 @@ function LedgerShell() {
       window.removeEventListener(
         DEVELOPER_MODE_CHANGED_EVENT,
         handleModeChange,
+      );
+      window.removeEventListener(
+        DIAGNOSTICS_UPDATED_EVENT,
+        handleDiagnosticsUpdated,
       );
     };
   }, [showToast]);
@@ -1298,6 +1317,8 @@ function LedgerShell() {
               }
             />
 
+            <Route path="/user-guide" element={<UserGuideView />} />
+
             <Route
               path="/create"
               element={
@@ -1501,25 +1522,35 @@ function LedgerShell() {
           }}
         >
           <section
-            className="ios-modal"
+            className="ios-modal ios-modal--diagnostics"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="ledger-error-title"
           >
+            <button
+              type="button"
+              className="ios-modal__floating-action"
+              aria-label="Clear diagnostic error log"
+              onClick={() => {
+                try {
+                  clearDiagnosticHistory();
+                  setActiveErrorLog(null);
+                  setLedgerLoadError(null);
+                  showToast("Error log cleared");
+                } catch (error) {
+                  showToast(error.message || "Could not clear error log");
+                }
+              }}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <span>Clear</span>
+            </button>
             <header className="ios-modal__head">
               <h2 className="ios-modal__title" id="ledger-error-title">
                 {activeErrorLog.source === "db-recovery"
                   ? "Ledger recovery error"
                   : "Application error"}
               </h2>
-              <button
-                type="button"
-                className="ios-modal__btn"
-                aria-label="Dismiss error details"
-                onClick={() => setActiveErrorLog(null)}
-              >
-                Dismiss
-              </button>
             </header>
             <div className="ios-modal__body">
               <pre className="ios-preview-box ios-preview-box--wrapped">
@@ -1540,6 +1571,14 @@ function LedgerShell() {
                 }}
               >
                 Copy Error
+              </button>
+              <button
+                type="button"
+                className="ios-modal__btn"
+                aria-label="Dismiss error details"
+                onClick={() => setActiveErrorLog(null)}
+              >
+                Dismiss
               </button>
               {activeErrorLog.source === "db-recovery" && (
                 <>

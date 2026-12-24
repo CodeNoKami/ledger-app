@@ -218,6 +218,7 @@ export default function Daily({
 							{ value: "entries", label: "Entries" },
 							{ value: "draft", label: `Draft (${drafts.length})` },
 						]}
+						style={{ height: "3rem" }}
 						value={activeView}
 						ariaLabel="2D entries and drafts"
 						onChange={setActiveView}

@@ -258,6 +258,7 @@ export default function Ledger3D({
 							{ value: "draft", label: `Draft (${drafts.length})` },
 						]}
 						value={activeView}
+						style={{ height: "3rem" }}
 						ariaLabel="3D entries and drafts"
 						onChange={setActiveView}
 					/>

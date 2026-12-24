@@ -1149,6 +1149,42 @@
 		will-change: transform, opacity;
 	}
 
+	.ios-modal--diagnostics {
+		position: relative;
+	}
+
+	.ios-modal__floating-action {
+		position: absolute;
+		top: 0.65rem;
+		right: 0.65rem;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
+		min-height: var(--ios-touch-target-min);
+		padding: 0.35rem 0.7rem;
+		border: 1px solid var(--ios-separator);
+		border-radius: var(--ios-radius-pill);
+		background: var(--ios-glass-bg);
+		color: var(--ios-red);
+		font-family: inherit;
+		font-size: 0.82rem;
+		font-weight: 700;
+		cursor: pointer;
+		-webkit-backdrop-filter: blur(16px) saturate(1.5);
+		backdrop-filter: blur(16px) saturate(1.5);
+	}
+
+	.ios-modal__floating-action:active {
+		background: var(--ios-fill-3);
+		transform: scale(0.97);
+	}
+
+	.ios-modal--diagnostics .ios-modal__head {
+		padding-top: 3.5rem;
+	}
+
 	.ios-modal__head {
 		padding: 1.05rem 1.15rem 0.65rem;
 		text-align: center;
@@ -1637,6 +1673,125 @@
 		color: var(--ios-label-3);
 	}
 
+	.user-guide {
+		max-width: 46rem;
+		margin: 0 auto;
+		padding-bottom: calc(2rem + var(--safe-bottom));
+		color: var(--ios-label);
+	}
+
+	.user-guide__back {
+		margin: 0.1rem 0 1.25rem;
+	}
+
+	.user-guide__header {
+		margin-bottom: 1.25rem;
+	}
+
+	.user-guide__eyebrow {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		color: var(--ios-accent);
+		font-size: 0.8rem;
+		font-weight: 650;
+	}
+
+	.user-guide__title {
+		margin: 0.45rem 0;
+		font-size: clamp(1.8rem, 7vw, 2.45rem);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+	}
+
+	.user-guide__intro {
+		max-width: 42rem;
+		margin: 0;
+		color: var(--ios-label-2);
+		font-size: 0.96rem;
+		line-height: 1.6;
+	}
+
+	.user-guide__contents {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		margin: 0 0 1.1rem;
+		padding: 0.85rem;
+		border: 1px solid var(--ios-separator);
+		border-radius: var(--ios-radius-item);
+		background: var(--ios-card);
+	}
+
+	.user-guide__contents button {
+		border: 0;
+		padding: 0.35rem 0.55rem;
+		border-radius: var(--ios-radius-pill);
+		background: var(--ios-fill-2);
+		color: var(--ios-label-2);
+		font-size: 0.76rem;
+		font-family: inherit;
+		cursor: pointer;
+	}
+
+	.user-guide__contents button:active {
+		background: var(--ios-accent-soft);
+		color: var(--ios-accent);
+	}
+
+	.user-guide__sections {
+		display: grid;
+		gap: 0.8rem;
+	}
+
+	.user-guide__section {
+		scroll-margin-top: 5.5rem;
+		padding: 1rem 1.05rem;
+		border: 1px solid var(--ios-separator);
+		border-radius: var(--ios-radius-item);
+		background: var(--ios-card);
+	}
+
+	.user-guide__section h2 {
+		margin: 0 0 0.65rem;
+		font-size: 1.03rem;
+		font-weight: 750;
+		letter-spacing: -0.015em;
+	}
+
+	.user-guide__section ol {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding-left: 1.3rem;
+		color: var(--ios-label-2);
+		font-size: 0.87rem;
+		line-height: 1.55;
+	}
+
+	.user-guide__section li {
+		padding-left: 0.15rem;
+	}
+
+	.user-guide__section li::marker {
+		color: var(--ios-accent);
+		font-weight: 700;
+	}
+
+	.user-guide__section ul {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0.75rem 0 0;
+		padding-left: 1.3rem;
+		color: var(--ios-label-2);
+		font-size: 0.8rem;
+		line-height: 1.5;
+	}
+
+	.user-guide__section ul li::marker {
+		color: var(--ios-accent);
+	}
+
 	.ios-undo-toast {
 		position: fixed;
 		left: 50%;
@@ -1935,7 +2090,7 @@
 		cursor: pointer;
 	}
 
-	/* About & What's New Rows */
+	/* About & User Guide Rows */
 	.ios-group-row--btn {
 		width: 100%;
 		border: none;
@@ -1980,7 +2135,7 @@
 		color: var(--ios-label-3);
 	}
 
-	/* About & What's New Bottom Sheet Modal */
+	/* About & Update Bottom Sheet Modal */
 	.about-modal-backdrop {
 		position: fixed;
 		inset: 0;

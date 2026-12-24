@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Bug, Copy, FileText } from "lucide-react";
+import { Bug, Copy, FileText, Trash2 } from "lucide-react";
 import IosSwitch from "../IosSwitch";
 import { haptic } from "../../utils/haptics";
 import {
 	copyDiagnosticError,
+	clearDiagnosticHistory,
 	DEVELOPER_MODE_CHANGED_EVENT,
 	DIAGNOSTICS_UPDATED_EVENT,
 	getDeveloperMode,
@@ -44,6 +45,17 @@ export default function DiagnosticsSection({ onToast }) {
 			onToast?.("Error details copied");
 		} catch (error) {
 			onToast?.(error.message || "Could not copy error");
+		}
+	};
+
+	const handleClearError = () => {
+		try {
+			clearDiagnosticHistory();
+			setLastError(null);
+			setIsViewingError(false);
+			onToast?.("Error log cleared");
+		} catch (error) {
+			onToast?.(error.message || "Could not clear error log");
 		}
 	};
 
@@ -141,11 +153,20 @@ export default function DiagnosticsSection({ onToast }) {
 					}}
 				>
 					<section
-						className="ios-modal"
+						className="ios-modal ios-modal--diagnostics"
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="diagnostic-error-title"
 					>
+						<button
+							type="button"
+							className="ios-modal__floating-action"
+							aria-label="Clear diagnostic error log"
+							onClick={handleClearError}
+						>
+							<Trash2 size={15} aria-hidden="true" />
+							<span>Clear</span>
+						</button>
 						<header className="ios-modal__head">
 							<h2
 								className="ios-modal__title"
@@ -181,7 +202,7 @@ export default function DiagnosticsSection({ onToast }) {
 							</button>
 							<button
 								type="button"
-								className="ios-modal__btn ios-modal__btn--danger"
+								className="ios-modal__btn"
 								onClick={() => setIsViewingError(false)}
 							>
 								Dismiss

@@ -7,15 +7,11 @@ import {
   Sigma,
   HardDrive,
   History,
+  BookOpen,
   Sparkles,
   ChevronRight,
   RefreshCw,
   Download,
-  X,
-  SlidersHorizontal,
-  CalendarDays,
-  ShieldCheck,
-  DatabaseBackup,
   RotateCcw,
 } from "lucide-react";
 import { haptic } from "../../utils/haptics";
@@ -35,42 +31,12 @@ import {
 } from "../../utils/appUpdate";
 import LoadingIndicator from "../LoadingIndicator";
 
-const WHATS_NEW_RELEASE = {
-  date: "December 2026",
-  items: [
-    {
-      icon: SlidersHorizontal,
-      color: "var(--ios-blue)",
-      title: "Fluid Draggable iOS Controls",
-      desc: "Slide across the floating bottom bar, switches, and lock delay slider with smooth spring motion.",
-    },
-    {
-      icon: CalendarDays,
-      color: "var(--ios-orange)",
-      title: "SET Holiday Calendar & Quick List",
-      desc: "Pick holidays directly on the calendar or paste bulk D/M/YYYY dates in seconds.",
-    },
-    {
-      icon: ShieldCheck,
-      color: "var(--ios-purple)",
-      title: "Biometric App Lock",
-      desc: "Protect records with fingerprint/PIN authentication and customizable background delay.",
-    },
-    {
-      icon: DatabaseBackup,
-      color: "var(--ios-teal)",
-      title: "Full JSON Backup & Restore",
-      desc: "Export and restore customers and calculation entries locally anytime.",
-    },
-  ],
-};
-
 export default function AboutPrivacySection({
   customersCount,
   entriesCount,
   onToast,
+  onOpenUserGuide,
 }) {
-  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [statusNote, setStatusNote] = useState("");
   const [availableUpdate, setAvailableUpdate] = useState(null);
@@ -185,16 +151,6 @@ export default function AboutPrivacySection({
     }
   };
 
-  const handleOpenWhatsNew = async () => {
-    await haptic("light");
-    setWhatsNewOpen(true);
-  };
-
-  const handleCloseWhatsNew = async () => {
-    await haptic("light");
-    setWhatsNewOpen(false);
-  };
-
   const handleCancelUpdate = async () => {
     await haptic("light");
     setAvailableUpdate(null);
@@ -276,16 +232,15 @@ export default function AboutPrivacySection({
   };
 
   useEffect(() => {
-    if (!whatsNewOpen && !availableUpdate) return;
+    if (!availableUpdate) return;
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
-        setWhatsNewOpen(false);
         setAvailableUpdate(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [whatsNewOpen, availableUpdate]);
+  }, [availableUpdate]);
 
   const availableSizeLabel = availableUpdate
     ? formatFileSize(availableUpdate.sizeBytes)
@@ -324,7 +279,10 @@ export default function AboutPrivacySection({
         <button
           type="button"
           className="ios-group-row ios-group-row--btn"
-          onClick={handleOpenWhatsNew}
+          onClick={async () => {
+            await haptic("light");
+            onOpenUserGuide?.();
+          }}
         >
           <div
             style={{
@@ -337,13 +295,13 @@ export default function AboutPrivacySection({
               className="ios-icon"
               style={{ backgroundColor: "var(--ios-pink)" }}
             >
-              <Sparkles size={16} />
+              <BookOpen size={16} />
             </span>
             <span
               className="ios-setting-title"
-              data-setting-title="What's New"
+              data-setting-title="User Guide"
             >
-              What&apos;s New
+              User Guide
             </span>
           </div>
 
@@ -678,73 +636,6 @@ export default function AboutPrivacySection({
           </div>
         </div>
       </div>
-
-      {whatsNewOpen &&
-        createPortal(
-          <div
-            className="about-modal-backdrop ios-glass-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="whats-new-title"
-            onClick={handleCloseWhatsNew}
-          >
-            <div
-              className="about-modal-sheet ios-sheet-panel"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="about-modal-grabber" aria-hidden="true" />
-
-              <div className="about-modal-header">
-                <div>
-                  <h3 id="whats-new-title" className="about-modal-title">
-                    What&apos;s New
-                  </h3>
-                  <p className="about-modal-subtitle tabular">
-                    Ledger HIG • {formattedVersion} ({WHATS_NEW_RELEASE.date})
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="about-modal-close"
-                  aria-label="Close"
-                  onClick={handleCloseWhatsNew}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <div className="about-feature-list">
-                {WHATS_NEW_RELEASE.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.title} className="about-feature-item">
-                      <span
-                        className="ios-icon about-feature-item__icon"
-                        style={{ backgroundColor: item.color }}
-                      >
-                        <Icon size={16} />
-                      </span>
-                      <div className="about-feature-item__text">
-                        <div className="ios-setting-title">{item.title}</div>
-                        <div className="ios-setting-desc">{item.desc}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                className="ios-pill-btn ios-pill-btn--tint about-modal-done"
-                onClick={handleCloseWhatsNew}
-              >
-                Done
-              </button>
-            </div>
-          </div>,
-          document.body,
-        )}
 
       {availableUpdate &&
         createPortal(

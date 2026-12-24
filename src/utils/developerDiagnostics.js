@@ -230,6 +230,20 @@ export function getLatestDiagnostic() {
 	return history.length ? history[history.length - 1] : null;
 }
 
+export function clearDiagnosticHistory() {
+	try {
+		localStorage.removeItem(DIAGNOSTICS_KEY);
+	} catch (error) {
+		throw new Error("Could not clear the saved error log", {
+			cause: error,
+		});
+	}
+
+	history = [];
+	pendingDiagnostic = null;
+	emit(DIAGNOSTICS_UPDATED_EVENT, null);
+}
+
 export function consumePendingDiagnostic() {
 	const entry = pendingDiagnostic;
 	pendingDiagnostic = null;

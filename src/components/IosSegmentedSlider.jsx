@@ -16,6 +16,7 @@ export default function IosSegmentedSlider({
 	value,
 	ariaLabel = "Select option",
 	onChange,
+	style,
 }) {
 	const trackRef = useRef(null);
 	const thumbRef = useRef(null);
@@ -186,8 +187,7 @@ export default function IosSegmentedSlider({
 
 			if (!d.isDragging) return;
 
-			const approxCenter =
-				d.thumbStartLeft + deltaX + d.thumbStartWidth / 2;
+			const approxCenter = d.thumbStartLeft + deltaX + d.thumbStartWidth / 2;
 			const closestIdx = findClosestIndexByX(approxCenter);
 			const closestOpt = options[closestIdx];
 			const targetBounds = getBoundsForIndex(closestIdx);
@@ -328,6 +328,7 @@ export default function IosSegmentedSlider({
 			aria-label={ariaLabel}
 			className={`ios-seg-slider ${isDragging ? "is-dragging" : ""}`}
 			onPointerDown={handlePointerDown}
+			style={style}
 		>
 			<span
 				ref={thumbRef}
