@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import { getTodayISO, formatSlashDate } from "../../utils/ledgerCalc";
 import { filterEntriesForExport } from "../../utils/backupLedger";
 import CustomDatePicker from "../CustomDatePicker";
@@ -60,6 +61,7 @@ function ExportOptionsModalBody({
   const [selectedOption, setSelectedOption] = useState("all");
   const [startDate, setStartDate] = useState(todayIso);
   const [endDate, setEndDate] = useState(todayIso);
+  useOverlayStack(true, onClose);
 
   const handleToggleNoCustomer = async (e) => {
     const checked = e.target.checked;

@@ -4,6 +4,7 @@ import {
   Copy,
   MoreVertical,
   Pencil,
+  Printer,
   Share2,
   Trash2,
 } from "lucide-react";
@@ -19,10 +20,13 @@ import {
   get3dSign,
 } from "../utils/ledger3dCalc";
 import { shareLedgerText } from "../utils/shareLedger";
+import { haptic } from "../utils/haptics";
+import { printThermalReceipt } from "../utils/thermalReceipt";
 import {
   formatEntryEditLockStatus,
   getEntryEditLockStatus,
 } from "../utils/entryEditLock";
+import { useOverlayStack } from "../utils/overlayStack";
 
 const COPY_FEEDBACK_MS = 1500;
 
@@ -32,6 +36,7 @@ function Card3D({
   onEdit,
   onDelete,
   editLockDuration,
+  thermalPrinterEnabled = false,
   showActions = true,
   isMenuOpen,
   onToggleMenu,
@@ -53,6 +58,7 @@ function Card3D({
       setInternalMenuOpen(resolved);
     }
   }, [entry?.id, isControlled, menuOpen, onToggleMenu]);
+  useOverlayStack(menuOpen, () => setMenuOpen(false));
 
   useEffect(() => {
     return () => {
@@ -150,6 +156,7 @@ function Card3D({
     const text = build3dCopyText(entry);
     try {
       await copyPlainText(text);
+      await haptic("light");
       triggerCopyAnimation();
       onCopySuccess?.("Copied 3D calculation");
     } catch {
@@ -166,6 +173,7 @@ function Card3D({
         text,
       });
       if (res.method === "clipboard") {
+        await haptic("light");
         triggerCopyAnimation();
         onCopySuccess?.("Copied 3D calculation");
       } else if (res.shared) {
@@ -175,6 +183,31 @@ function Card3D({
       if (error?.name !== "AbortError") {
         onCopySuccess?.("Share failed");
       }
+    }
+  };
+
+  const handlePrintReceipt = async () => {
+    if (!thermalPrinterEnabled) return;
+    setMenuOpen(false);
+    try {
+      await printThermalReceipt({
+        title: "LEDGER 3D RECEIPT",
+        customer: entry.customerName || "Customer",
+        date: dateText,
+        rows: [
+          ["3D Sale", formatNumber(calc3d.sale3d)],
+          ["Direct Win", formatNumber(calc3d.directWin3d)],
+          ["Round Win", formatNumber(calc3d.roundWin3d)],
+          ["Direct X", `${calc3d.gameX3d}x`],
+          ["Round X", `${calc3d.roundX3d}x`],
+          ["Commission", `${calc3d.commission3dPct}%`],
+        ],
+        totalLabel: "3D Net Total",
+        totalValue: `${sign3d}${formatNumber(Math.abs(result3d))}`,
+      });
+    } catch (error) {
+      console.error("Could not open 3D thermal receipt:", error);
+      onCopySuccess?.(error?.message || "Could not open receipt for printing");
     }
   };
 
@@ -269,6 +302,17 @@ function Card3D({
                     <Share2 size={14} />
                     <span>Share</span>
                   </button>
+                  {thermalPrinterEnabled && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="ios-more-menu__item"
+                      onClick={handlePrintReceipt}
+                    >
+                      <Printer size={14} />
+                      <span>Print 80mm Receipt</span>
+                    </button>
+                  )}
                   {!editLockStatus.locked && (
                     <button
                       type="button"

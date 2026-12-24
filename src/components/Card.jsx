@@ -4,6 +4,7 @@ import {
   Copy,
   MoreVertical,
   Pencil,
+  Printer,
   Share2,
   Trash2,
   Lock,
@@ -17,10 +18,12 @@ import {
   copyPlainText,
 } from "../utils/ledgerCalc";
 import { shareLedgerText } from "../utils/shareLedger";
+import { haptic } from "../utils/haptics";
+import { printThermalReceipt } from "../utils/thermalReceipt";
 import {
-  formatEntryEditLockStatus,
   getEntryEditLockStatus,
 } from "../utils/entryEditLock";
+import { useOverlayStack } from "../utils/overlayStack";
 
 const COPY_FEEDBACK_MS = 1500;
 
@@ -30,6 +33,7 @@ function Card({
   onEdit,
   onDelete,
   editLockDuration,
+  thermalPrinterEnabled = false,
   showActions = true,
   isMenuOpen,
   onToggleMenu,
@@ -54,6 +58,7 @@ function Card({
     },
     [entry?.id, isControlled, menuOpen, onToggleMenu],
   );
+  useOverlayStack(menuOpen, () => setMenuOpen(false));
 
   useEffect(() => {
     return () => {
@@ -149,6 +154,7 @@ function Card({
     const text = buildEntryCopyText(entry);
     try {
       await copyPlainText(text);
+      await haptic("light");
       triggerCopyAnimation();
       onCopySuccess?.("Copied calculation");
     } catch {
@@ -167,6 +173,7 @@ function Card({
         text,
       });
       if (res.method === "clipboard") {
+        await haptic("light");
         triggerCopyAnimation();
         onCopySuccess?.("Copied calculation");
       } else if (res.shared) {
@@ -176,6 +183,32 @@ function Card({
       if (error?.name !== "AbortError") {
         onCopySuccess?.("Share failed");
       }
+    }
+  };
+
+  const handlePrintReceipt = async () => {
+    if (!thermalPrinterEnabled) return;
+    setMenuOpen(false);
+    try {
+      await printThermalReceipt({
+        title: "LEDGER 2D RECEIPT",
+        customer: entry.customerName || "Customer",
+        date: dateText,
+        rows: [
+          ["Morning Sale", formatNumber(entry.morning)],
+          ["Evening Sale", formatNumber(entry.evening)],
+          ["Morning Win", formatNumber(entry.morningWin)],
+          ["Evening Win", formatNumber(entry.eveningWin)],
+          ["Game X", `${entry.gameX}x`],
+          ["Commission", `${entry.commission}%`],
+          ["Advance", formatNumber(entry.advance)],
+        ],
+        totalLabel: "Net Total",
+        totalValue: `${result > 0 ? "+" : ""}${formatNumber(result)}`,
+      });
+    } catch (error) {
+      console.error("Could not open 2D thermal receipt:", error);
+      onCopySuccess?.(error?.message || "Could not open receipt for printing");
     }
   };
 
@@ -270,6 +303,17 @@ function Card({
                     <Share2 size={14} />
                     <span>Share</span>
                   </button>
+                  {thermalPrinterEnabled && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="ios-more-menu__item"
+                      onClick={handlePrintReceipt}
+                    >
+                      <Printer size={14} />
+                      <span>Print 80mm Receipt</span>
+                    </button>
+                  )}
                   {!editLockStatus.locked && (
                     <button
                       type="button"

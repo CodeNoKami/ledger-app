@@ -49,6 +49,7 @@ import {
   savePrefs,
 } from "./db/ledgerDb";
 import { parseAndValidateBackupJson } from "./utils/backupLedger";
+import { closeTopOverlay, useOverlayStack } from "./utils/overlayStack";
 import {
   getBiometricSetting,
   getBiometricGraceMs,
@@ -65,6 +66,10 @@ import {
   normalizeEntryEditLockDuration,
 } from "./utils/entryEditLock";
 import { SETTINGS_RESTORED_EVENT } from "./utils/settingsBackup";
+import {
+  DEFAULT_PRINTER_SETTINGS,
+  normalizePrinterSettings,
+} from "./utils/printerSettings";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 import {
@@ -122,6 +127,7 @@ const SETTINGS_CATEGORY_TITLES = {
   appearance: "Appearance & Feedback",
   calendar: "Calendar & Schedule",
   security: "Security & Backup",
+  printer: "Printer Settings",
   about: "About & Support",
   diagnostics: "Diagnostics",
   danger: "Data Management",
@@ -170,6 +176,13 @@ function LedgerShell() {
     ),
   );
   const [font, setFont] = useState(getFontPreset(initialPrefs.font).key);
+  const [printerSettings, setPrinterSettings] = useState(() =>
+    normalizePrinterSettings({
+      ...DEFAULT_PRINTER_SETTINGS,
+      ...initialPrefs,
+    }),
+  );
+  const thermalPrinterEnabled = printerSettings.thermalPrinterEnabled;
   const [entryEditLockDuration, setEntryEditLockDuration] = useState(() =>
     normalizeEntryEditLockDuration(
       initialPrefs.entryEditLockDuration ?? DEFAULT_ENTRY_EDIT_LOCK_DURATION,
@@ -222,6 +235,10 @@ function LedgerShell() {
     Boolean(activeErrorLog && developerMode) ||
     isLocked ||
     updateModalOpen;
+  useOverlayStack(
+    Boolean(activeErrorLog && developerMode),
+    () => setActiveErrorLog(null),
+  );
 
   const clearUndoTimer = useCallback(() => {
     if (undoTimerRef.current) {
@@ -545,13 +562,26 @@ function LedgerShell() {
     document.documentElement.setAttribute("data-ios-theme", theme);
     document.documentElement.setAttribute("data-ios-accent", accent);
     try {
-      savePrefs({ theme, accent, font, entryEditLockDuration });
+      savePrefs({
+        theme,
+        accent,
+        font,
+        entryEditLockDuration,
+        ...printerSettings,
+      });
     } catch (error) {
       console.error("Failed to persist appearance settings:", error);
       queueMicrotask(() => showToast("Could not save appearance settings"));
     }
     syncStatusBar({ theme, accent });
-  }, [theme, accent, font, entryEditLockDuration, showToast]);
+  }, [
+    theme,
+    accent,
+    font,
+    entryEditLockDuration,
+    printerSettings,
+    showToast,
+  ]);
 
   const triggerUnlock = useCallback(async () => {
     if (unlockingRef.current) return;
@@ -734,6 +764,11 @@ function LedgerShell() {
       try {
         const handle = await CapacitorApp.addListener("backButton", () => {
           if (isLocked) return;
+
+          if (closeTopOverlay()) {
+            haptic("light");
+            return;
+          }
 
           if (modal) {
             haptic("light");
@@ -1224,6 +1259,12 @@ function LedgerShell() {
         setEntryEditLockDuration(
           normalizeEntryEditLockDuration(prefs.entryEditLockDuration),
         );
+        setPrinterSettings(
+          normalizePrinterSettings({
+            ...DEFAULT_PRINTER_SETTINGS,
+            ...prefs,
+          }),
+        );
         setStartWeekMarker(getStartWeekMarker());
         setHolidayDates(getHolidayDates());
         window.dispatchEvent(new Event(SETTINGS_RESTORED_EVENT));
@@ -1267,7 +1308,7 @@ function LedgerShell() {
         const parsed = await parseAndValidateBackupJson(await file.text());
         if (
           !window.confirm(
-            `Replace local ledger data with ${file.name} (${parsed.customers.length} customers, ${parsed.entries.length} 2D entries, ${parsed.entries3d.length} 3D entries)?`,
+            `Verified backup preview (schema v${parsed.schemaVersion}; checksum and record counts verified): ${parsed.counts.customers} customers, ${parsed.counts.entries} 2D entries, ${parsed.counts.entries3d} 3D entries. Replace local ledger data with ${file.name}?`,
           )
         ) {
           return;
@@ -1308,6 +1349,7 @@ function LedgerShell() {
       customers={customers}
       entries={entries}
       entries3d={entries3d}
+      thermalPrinterEnabled={thermalPrinterEnabled}
       drafts2d={drafts2d}
       drafts3d={drafts3d}
       entryEditLockDuration={entryEditLockDuration}
@@ -1549,6 +1591,12 @@ function LedgerShell() {
                   theme={theme}
                   accent={accent}
                   font={font}
+                  printerSettings={printerSettings}
+                  onUpdatePrinterSettings={(updates) =>
+                    setPrinterSettings((current) =>
+                      normalizePrinterSettings({ ...current, ...updates }),
+                    )
+                  }
                   entryEditLockDuration={entryEditLockDuration}
                   onChangeEntryEditLockDuration={setEntryEditLockDuration}
                   startWeekMarker={startWeekMarker}
@@ -1583,6 +1631,12 @@ function LedgerShell() {
                   theme={theme}
                   accent={accent}
                   font={font}
+                  printerSettings={printerSettings}
+                  onUpdatePrinterSettings={(updates) =>
+                    setPrinterSettings((current) =>
+                      normalizePrinterSettings({ ...current, ...updates }),
+                    )
+                  }
                   entryEditLockDuration={entryEditLockDuration}
                   onChangeEntryEditLockDuration={setEntryEditLockDuration}
                   startWeekMarker={startWeekMarker}

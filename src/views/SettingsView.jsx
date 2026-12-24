@@ -6,6 +6,7 @@ import {
   Bug,
   Info,
   Palette,
+  Printer,
   Search,
   ShieldCheck,
   Trash2,
@@ -21,6 +22,7 @@ import AppVersionSection from "../components/settings/AppVersionSection";
 import DiagnosticsSection from "../components/settings/DiagnosticsSection";
 import Disclaimer from "../components/settings/Disclaimer";
 import EntryEditLockSection from "../components/settings/EntryEditLockSection";
+import PrinterSettingsPage from "../components/settings/PrinterSettingsPage";
 import {
   getDriveAccessToken,
   signInGoogleDrive,
@@ -56,6 +58,8 @@ export default function SettingsView({
   theme,
   accent,
   font,
+  printerSettings,
+  onUpdatePrinterSettings,
   startWeekMarker,
   onChangeStartWeekMarker,
   holidayDates,
@@ -164,6 +168,20 @@ export default function SettingsView({
         { title: "Google Drive Account", keywords: "sign in account cloud" },
         { title: "Push to Google Drive", keywords: "upload sync cloud" },
         { title: "Pull from Google Drive", keywords: "download merge sync" },
+      ],
+    },
+    {
+      key: "printer",
+      title: "Printer Settings",
+      description: "Bluetooth, USB OTG, and LAN thermal printer setup",
+      icon: Printer,
+      color: "var(--ios-blue)",
+      keywords: "receipt printer thermal 80mm bluetooth usb otg lan escpos",
+      settings: [
+        {
+          title: "Printer Settings",
+          keywords: "receipt thermal 80mm bluetooth usb otg lan escpos",
+        },
       ],
     },
     {
@@ -294,6 +312,15 @@ export default function SettingsView({
             onToast={onToast}
           />
         </>
+      );
+    }
+    if (categoryKey === "printer") {
+      return (
+        <PrinterSettingsPage
+          settings={printerSettings}
+          onUpdateSettings={onUpdatePrinterSettings}
+          onToast={onToast}
+        />
       );
     }
     if (categoryKey === "about") {

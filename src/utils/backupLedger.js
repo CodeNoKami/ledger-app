@@ -84,6 +84,16 @@ function normalize3dEntry(e = {}, idx = 0) {
 	};
 }
 
+function assertUniqueBackupIds(records, label) {
+	const ids = new Set();
+	for (const record of records) {
+		if (ids.has(record.id)) {
+			throw new Error(`Backup contains duplicate ${label} IDs`);
+		}
+		ids.add(record.id);
+	}
+}
+
 function normalize3dMode(mode) {
 	if (mode === "exclude" || mode === "only" || mode === "include") {
 		return mode;
@@ -416,9 +426,57 @@ export async function parseAndValidateBackupJson(rawText) {
 	const hasCustomers = Array.isArray(parsed.customers);
 	const hasEntries = Array.isArray(parsed.entries);
 	const hasEntries3d = Array.isArray(parsed.entries3d);
+	for (const type of ["customers", "entries", "entries3d"]) {
+		if (parsed[type] !== undefined && !Array.isArray(parsed[type])) {
+			throw new Error(`Backup ${type} data is not an array`);
+		}
+	}
+	const actualCounts = {
+		customers: hasCustomers ? parsed.customers.length : 0,
+		entries: hasEntries ? parsed.entries.length : 0,
+		entries3d: hasEntries3d ? parsed.entries3d.length : 0,
+	};
+
+	for (const type of ["customers", "entries", "entries3d"]) {
+		const hasCount = Object.prototype.hasOwnProperty.call(
+			parsed.counts,
+			type,
+		);
+		if (version === BACKUP_SCHEMA_VERSION && !hasCount) {
+			throw new Error(`Backup metadata is missing the ${type} count`);
+		}
+		if (hasCount) {
+			const declaredCount = Number(parsed.counts[type]);
+			if (
+				!Number.isInteger(declaredCount) ||
+				declaredCount < 0 ||
+				declaredCount !== actualCounts[type]
+			) {
+				throw new Error(
+					`Backup ${type} count does not match its records`,
+				);
+			}
+		}
+	}
 
 	if (!hasCustomers && !hasEntries && !hasEntries3d) {
 		throw new Error("Backup must contain customers or entries data");
+	}
+
+	for (const [type, records, hasRecords] of [
+		["customers", parsed.customers, hasCustomers],
+		["2D entry", parsed.entries, hasEntries],
+		["3D entry", parsed.entries3d, hasEntries3d],
+	]) {
+		if (
+			hasRecords &&
+			records.some(
+				(record) =>
+					!record || typeof record !== "object" || Array.isArray(record),
+			)
+		) {
+			throw new Error(`Backup contains an invalid ${type} record`);
+		}
 	}
 
 	if (parsed.exportConfig.includeCustomers && !hasCustomers) {
@@ -441,20 +499,17 @@ export async function parseAndValidateBackupJson(rawText) {
 
 	const customers = hasCustomers
 		? parsed.customers
-				.filter((c) => c && typeof c === "object" && !Array.isArray(c))
 				.map((c, idx) => normalizeCustomer(c, idx))
 				.filter((c) => c.name.length > 0)
 		: [];
 
 	const entries = hasEntries
 		? parsed.entries
-				.filter((e) => e && typeof e === "object" && !Array.isArray(e))
 				.map((e, idx) => normalizeEntry(e, idx))
 		: [];
 
 	const entries3d = hasEntries3d
 		? parsed.entries3d
-				.filter((e) => e && typeof e === "object" && !Array.isArray(e))
 				.map((e, idx) => normalize3dEntry(e, idx))
 		: [];
 
@@ -466,6 +521,17 @@ export async function parseAndValidateBackupJson(rawText) {
 		throw new Error("Customer records in backup file are invalid");
 	}
 
+	if (
+		customers.length !== actualCounts.customers ||
+		entries.length !== actualCounts.entries ||
+		entries3d.length !== actualCounts.entries3d
+	) {
+		throw new Error("Backup contains records that could not be imported");
+	}
+	assertUniqueBackupIds(customers, "customer");
+	assertUniqueBackupIds(entries, "2D entry");
+	assertUniqueBackupIds(entries3d, "3D entry");
+
 	return {
 		app: parsed.app,
 		exportedAt: parsed.exportedAt || null,
@@ -473,6 +539,11 @@ export async function parseAndValidateBackupJson(rawText) {
 		hasCustomers,
 		hasEntries,
 		hasEntries3d,
+		counts: {
+			customers: customers.length,
+			entries: entries.length,
+			entries3d: entries3d.length,
+		},
 		customers,
 		entries,
 		entries3d,

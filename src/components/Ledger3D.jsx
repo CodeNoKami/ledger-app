@@ -7,11 +7,14 @@ import {
 	getTodayISO,
 } from "../utils/ledgerCalc";
 import { haptic } from "../utils/haptics";
+import { getPageSlice } from "../utils/pagination";
+import useDebouncedValue from "../utils/useDebouncedValue";
 import Card3D from "./Card3D";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
 import DraftList from "./DraftList";
 import IosSegmentedSlider from "./IosSegmentedSlider";
+import ListLoadingSkeleton from "./ListLoadingSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -20,6 +23,7 @@ export default function Ledger3D({
 	entries3d = [],
 	drafts = [],
 	entryEditLockDuration,
+	thermalPrinterEnabled = false,
 	selectedDate,
 	showAllDates,
 	isScrolled = false,
@@ -38,6 +42,8 @@ export default function Ledger3D({
 	const [internalDate, setInternalDate] = useState(() => getTodayISO());
 	const [internalShowAll, setInternalShowAll] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
+	const debouncedSearchQuery = useDebouncedValue(searchQuery);
+	const isSearchPending = searchQuery.trim() !== debouncedSearchQuery.trim();
 	const [currentPage, setCurrentPage] = useState(1);
 	const [activeView, setActiveView] = useState("entries");
 
@@ -90,7 +96,7 @@ export default function Ledger3D({
 	};
 
 	const visibleEntries = useMemo(() => {
-		const q = searchQuery.trim().toLowerCase();
+		const q = debouncedSearchQuery.trim().toLowerCase();
 
 		const filtered = entries3d.filter((item) => {
 			const dateMatch = activeShowAll || item.originalDate === activeDate;
@@ -116,14 +122,18 @@ export default function Ledger3D({
 		return [...filtered].sort((a, b) =>
 			(b.createdAt || "").localeCompare(a.createdAt || ""),
 		);
-	}, [entries3d, activeDate, activeShowAll, searchQuery]);
+	}, [entries3d, activeDate, activeShowAll, debouncedSearchQuery]);
 
 	const totalPages = Math.max(1, Math.ceil(visibleEntries.length / PAGE_SIZE));
 	const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
 	const paginatedEntries = useMemo(() => {
-		const startIdx = (safePage - 1) * PAGE_SIZE;
-		return visibleEntries.slice(startIdx, startIdx + PAGE_SIZE);
+		const { startIndex, endIndex } = getPageSlice(
+			visibleEntries.length,
+			safePage,
+			PAGE_SIZE,
+		);
+		return visibleEntries.slice(startIndex, endIndex);
 	}, [visibleEntries, safePage]);
 
 	const summaryStats = useMemo(() => {
@@ -142,9 +152,15 @@ export default function Ledger3D({
 	const goToPage = async (nextPage) => {
 		const clamped = Math.min(Math.max(1, nextPage), totalPages);
 		if (clamped === safePage) return;
-		await haptic("selection");
 		setCurrentPage(clamped);
-		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
+
+	const hasActiveFilters =
+		Boolean(searchQuery.trim()) || !activeShowAll;
+	const resetFilters = () => {
+		setSearchQuery("");
+		if (!activeShowAll) handleToggleAll();
+		setCurrentPage(1);
 	};
 
 	return (
@@ -273,14 +289,25 @@ export default function Ledger3D({
 					onDelete={onDeleteDraft}
 					onClear={onClearDrafts}
 				/>
+			) : isSearchPending ? (
+				<ListLoadingSkeleton label="Filtering 3D calculations" />
 			) : paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
-						{searchQuery.trim()
-							? `No 3D calculations matching "${searchQuery.trim()}".`
+						{debouncedSearchQuery.trim()
+							? `No 3D calculations matching "${debouncedSearchQuery.trim()}".`
 							: activeShowAll
 							? "No 3D calculations yet. Tap + to create one."
 							: `No 3D calculations on ${formatSlashDate(activeDate)}.`}
+						{hasActiveFilters ? (
+							<button
+								type="button"
+								className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
+								onClick={resetFilters}
+							>
+								Reset Filter
+							</button>
+						) : null}
 					</div>
 				</div>
 			) : (
@@ -290,6 +317,7 @@ export default function Ledger3D({
 							key={item.id}
 							entry={item}
 							editLockDuration={entryEditLockDuration}
+							thermalPrinterEnabled={thermalPrinterEnabled}
 							onCopySuccess={onCopySuccess}
 							onEdit={onEdit3d}
 							onDelete={onDelete3d}

@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import {
   checkForOtaUpdate,
   getOtaStatus,
@@ -162,6 +163,7 @@ export default function AboutPrivacySection({
     window.open(availableUpdate.downloadUrl, "_blank", "noopener,noreferrer");
     setAvailableUpdate(null);
   };
+  useOverlayStack(Boolean(availableUpdate), handleCancelUpdate);
 
   const handleCheckForOtaUpdate = async () => {
     if (checkingOta) return;

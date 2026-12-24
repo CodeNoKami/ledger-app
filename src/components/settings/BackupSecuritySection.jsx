@@ -18,6 +18,7 @@ import {
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import {
 	BIOMETRIC_GRACE_OPTIONS,
 	getBiometricSetting,
@@ -186,6 +187,15 @@ export default function BackupSecuritySection({
 	const [backupImportModalKey, setBackupImportModalKey] = useState(0);
 	const [quarantineModal, setQuarantineModal] = useState(null);
 	const [driveSnapshotModal, setDriveSnapshotModal] = useState(null);
+	useOverlayStack(Boolean(conflictModal), () => setConflictModal(null));
+	useOverlayStack(Boolean(pullPreviewModal), () => setPullPreviewModal(null));
+	useOverlayStack(Boolean(pendingBackupImport), () =>
+		setPendingBackupImport(null),
+	);
+	useOverlayStack(Boolean(quarantineModal), () => setQuarantineModal(null));
+	useOverlayStack(Boolean(driveSnapshotModal), () =>
+		setDriveSnapshotModal(null),
+	);
 	const pendingQuarantineRef = useRef(null);
 
 	useEffect(() => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import LoadingIndicator from "./LoadingIndicator";
+import { useOverlayStack } from "../utils/overlayStack";
 
 export default function Modal({ modal, onClose }) {
 	const [submitting, setSubmitting] = useState(false);
@@ -10,6 +11,7 @@ export default function Modal({ modal, onClose }) {
 		setSubmitting(false);
 		onClose();
 	}, [onClose]);
+	useOverlayStack(Boolean(modal), handleClose);
 
 	useEffect(() => {
 		if (!modal) return;

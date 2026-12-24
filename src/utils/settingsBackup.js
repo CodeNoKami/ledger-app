@@ -1,6 +1,11 @@
 import { Capacitor } from "@capacitor/core";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { loadPrefs, savePrefs } from "../db/ledgerDb";
+import {
+	normalizePrinterSettings,
+	PRINTER_SETTING_KEYS,
+} from "./printerSettings";
 import { BIOMETRIC_GRACE_OPTIONS } from "./biometricLock";
 import {
 	DEFAULT_FONT_PRESET_KEY,
@@ -162,6 +167,7 @@ export async function exportSettingsPayload() {
     exportedAt: new Date().toISOString(),
     settings: {
       [PURE_IOS_SETTINGS_KEY]: normalizePureIosSettings(rawPureIos),
+      ...normalizePrinterSettings(loadPrefs()),
       [HAPTIC_STORAGE_KEY]: hapticEnabled,
       [BIOMETRIC_STORAGE_KEY]: biometricEnabled,
       [BIOMETRIC_GRACE_STORAGE_KEY]: biometricGraceMs,
@@ -271,6 +277,16 @@ export async function importSettingsFromObject(
     const normalized = normalizePureIosSettings(source[PURE_IOS_SETTINGS_KEY]);
     localStorage.setItem(PURE_IOS_SETTINGS_KEY, JSON.stringify(normalized));
     importedKeys.push(PURE_IOS_SETTINGS_KEY);
+  }
+
+  if (PRINTER_SETTING_KEYS.some((key) => key in source)) {
+    const currentPrefs = loadPrefs();
+    const importedPrefs = { ...currentPrefs };
+    for (const key of PRINTER_SETTING_KEYS) {
+      if (key in source) importedPrefs[key] = source[key];
+    }
+    savePrefs(normalizePrinterSettings(importedPrefs));
+    importedKeys.push(...PRINTER_SETTING_KEYS.filter((key) => key in source));
   }
 
   if (HAPTIC_STORAGE_KEY in source) {

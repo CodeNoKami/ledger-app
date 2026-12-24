@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { haptic } from "../utils/haptics";
+import { useOverlayStack } from "../utils/overlayStack";
 import { formatSlashDate } from "../utils/ledgerCalc";
 import { getHolidayDates, parseHolidayDateToIso } from "../utils/holidayDates";
 
@@ -169,6 +170,7 @@ export default function CustomDatePicker({
 	const [viewMonth, setViewMonth] = useState(initialView.monthIndex);
 	const [popoverStyle, setPopoverStyle] = useState(null);
 	const [showEntryDots, setShowEntryDots] = useState(getEntryDotsPreference);
+	useOverlayStack(open, () => setOpen(false));
 
 	useEffect(() => {
 		const syncPreference = (event) =>

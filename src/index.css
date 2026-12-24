@@ -50,6 +50,17 @@
 	/* ================================
    Base & Layout
    ================================ */
+	html {
+		scroll-behavior: smooth;
+		overflow-anchor: auto;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+	}
+
 	input::placeholder,
 	textarea::placeholder {
 		color: var(--ios-placeholder);
@@ -610,10 +621,12 @@
 		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 0.45rem;
+		min-width: 0;
 	}
 
 	.ios-pagination-button {
-		min-height: 1.9rem;
+		min-height: 2.25rem;
+		min-width: 2.25rem;
 		padding-inline: 0.5rem;
 	}
 
@@ -623,6 +636,215 @@
 		margin-top: 0;
 		text-align: center;
 		line-height: 1.2;
+	}
+
+	.ios-pagination .tabular-nums {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ios-pagination-controls,
+	.ios-pagination-pages,
+	.ios-pagination-jump {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.ios-pagination-controls {
+		flex: 1 1 auto;
+		flex-wrap: nowrap;
+	}
+
+	.ios-pagination-pages {
+		flex: 0 1 auto;
+	}
+
+	.ios-pagination-page {
+		min-height: 2.25rem;
+		min-width: 2.25rem;
+		padding: 0 0.45rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ios-pagination-page.is-active {
+		background: var(--accent, var(--ios-accent));
+		color: var(--ios-on-accent);
+	}
+
+	.ios-pagination-page.is-editable {
+		cursor: pointer;
+	}
+
+	.ios-pagination-button:disabled,
+	.ios-pagination-page:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+
+	.ios-pagination-edge.is-icon-only span {
+		display: none;
+	}
+
+	.ios-pagination-ellipsis {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 1rem;
+		color: var(--ios-label-3);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ios-pagination-jump {
+		flex: 0 0 auto;
+		font-size: 0.875rem;
+	}
+
+	.ios-pagination-jump input,
+	.ios-pagination-sheet input {
+		width: 4.5rem;
+		min-height: 2.375rem;
+		padding: 0 0.45rem;
+		border: 1px solid var(--ios-separator);
+		border-radius: var(--ios-radius-control);
+		background: var(--ios-card);
+		color: var(--ios-label);
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	.ios-pagination--mobile .ios-pagination-row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.55rem;
+	}
+
+	.ios-pagination--mobile .ios-pagination-controls {
+		justify-content: center;
+		width: 100%;
+		gap: 0;
+	}
+
+	.ios-pagination--mobile .ios-pagination-page.is-editable {
+		position: relative;
+		box-shadow: 0 0 0 1px var(--ios-accent-soft);
+	}
+
+	.ios-pagination--mobile .ios-pagination-page-edit-cue {
+		position: absolute;
+		top: 2px;
+		right: 3px;
+		color: var(--ios-on-accent);
+		pointer-events: none;
+	}
+
+	.ios-pagination--mobile .ios-pagination-summary {
+		flex: 0 0 auto;
+		width: 100%;
+	}
+
+	.ios-pagination--tablet .ios-pagination-summary {
+		flex: 0 1 auto;
+	}
+
+	.ios-pagination-sheet-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 9999;
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		padding: 1rem;
+		background: rgba(0, 0, 0, 0.48);
+	}
+
+	.ios-pagination-sheet {
+		width: min(100%, 24rem);
+		padding: 1.1rem;
+		border: 1px solid var(--ios-separator);
+		border-radius: 1.1rem;
+		background: var(--ios-card);
+		color: var(--ios-label);
+		box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+	}
+
+	.ios-pagination-sheet > label {
+		display: block;
+		margin-bottom: 0.65rem;
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+
+	.ios-pagination-sheet__actions {
+		display: flex;
+		gap: 0.6rem;
+	}
+
+	.ios-pagination-sheet__actions input {
+		flex: 1 1 auto;
+		width: auto;
+	}
+
+	.ios-pagination-sheet .ios-pill-btn {
+		min-height: 2.25rem;
+		min-width: 3.5rem;
+	}
+
+	.ios-list-skeleton {
+		display: grid;
+		gap: 0.75rem;
+		margin-bottom: var(--ios-section-gap);
+	}
+
+	.ios-list-skeleton__item {
+		display: grid;
+		gap: 0.65rem;
+		min-height: 8rem;
+		padding: 1rem;
+		border: 1px solid var(--ios-border);
+		border-radius: var(--ios-radius-card);
+		background: var(--ios-card);
+	}
+
+	.ios-list-skeleton__item span {
+		height: 0.8rem;
+		border-radius: var(--ios-radius-pill);
+		background: linear-gradient(
+			90deg,
+			var(--ios-fill-2),
+			var(--ios-fill-3),
+			var(--ios-fill-2)
+		);
+		background-size: 200% 100%;
+		animation: ios-list-skeleton-shimmer 1.2s ease-in-out infinite;
+	}
+
+	.ios-list-skeleton__item span:first-child {
+		width: 45%;
+		height: 1.05rem;
+	}
+
+	.ios-list-skeleton__item span:last-child {
+		width: 62%;
+	}
+
+	.ios-filter-reset {
+		display: flex;
+		margin: 0.75rem auto 0;
+	}
+
+	@keyframes ios-list-skeleton-shimmer {
+		to {
+			background-position: -200% 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ios-list-skeleton__item span {
+			animation: none;
+		}
 	}
 
 	.ios-cell-value {
@@ -760,6 +982,23 @@
 	.ios-primary-cta:active {
 		transform: scale(0.97) translateZ(0);
 		opacity: 0.92;
+	}
+
+	.ios-input {
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0.5rem 0.75rem;
+		border-radius: var(--ios-radius-control);
+		border: 1px solid var(--ios-border);
+		background: var(--ios-card);
+		color: var(--ios-label);
+		font-family: inherit;
+		font-size: 0.92rem;
+		outline: none;
+	}
+
+	.ios-input:focus {
+		border-color: var(--ios-accent);
 	}
 
 	/* ================================

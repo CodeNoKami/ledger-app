@@ -49,6 +49,7 @@ export default function HomeView({
 	customers = [],
 	entries = [],
 	entries3d = [],
+	thermalPrinterEnabled = false,
 	drafts2d = [],
 	drafts3d = [],
 	entryEditLockDuration,
@@ -439,6 +440,7 @@ export default function HomeView({
 					entries3d={entries3d}
 					drafts={drafts2d}
 					entryEditLockDuration={entryEditLockDuration}
+					thermalPrinterEnabled={thermalPrinterEnabled}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}
@@ -460,6 +462,7 @@ export default function HomeView({
 					entries={entries}
 					entries3d={entries3d}
 					entryEditLockDuration={entryEditLockDuration}
+					thermalPrinterEnabled={thermalPrinterEnabled}
 					onCopySuccess={onCopySuccess}
 					onEditEntry={onEditEntry}
 					onDeleteEntry={onDeleteEntry}
@@ -471,6 +474,7 @@ export default function HomeView({
 					entries3d={entries3d}
 					drafts={drafts3d}
 					entryEditLockDuration={entryEditLockDuration}
+					thermalPrinterEnabled={thermalPrinterEnabled}
 					selectedDate={selectedDate}
 					showAllDates={showAllDates}
 					onDateChange={onDateChange}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Bug, Copy, FileText, Terminal, Trash2 } from "lucide-react";
 import IosSwitch from "../IosSwitch";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import {
 	copyDiagnosticError,
 	clearDiagnosticHistory,
@@ -22,6 +23,7 @@ export default function DiagnosticsSection({ onToast }) {
 	const [erudaConsole, setErudaConsole] = useState(getErudaConsole);
 	const [lastError, setLastError] = useState(getLatestDiagnostic);
 	const [isViewingError, setIsViewingError] = useState(false);
+	useOverlayStack(isViewingError, () => setIsViewingError(false));
 
 	useEffect(() => {
 		const refreshMode = (event) => setDeveloperMode(Boolean(event.detail));

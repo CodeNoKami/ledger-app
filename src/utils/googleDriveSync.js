@@ -230,6 +230,22 @@ function assertDriveRecordArray(list, label, file, code, stage) {
 	}
 }
 
+function assertUniqueDriveRecordIds(records, label, file) {
+	const ids = new Set();
+	for (const record of records) {
+		const id = String(record.id);
+		if (ids.has(id)) {
+			throw new DriveSnapshotCorruptionError({
+				code: "DRIVE_SNAPSHOT_INVALID",
+				stage: "snapshot_integrity",
+				message: `Google Drive ${label} contains duplicate record IDs`,
+				file,
+			});
+		}
+		ids.add(id);
+	}
+}
+
 function assertDriveSnapshotShape(parsed, file) {
 	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
 		throw new DriveSnapshotCorruptionError({
@@ -274,20 +290,38 @@ function assertDriveSnapshotShape(parsed, file) {
 
 	const meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
 	const counts = meta.counts && typeof meta.counts === "object" ? meta.counts : null;
+	if (Number(parsed.version) >= 3 && !counts) {
+		throw new DriveSnapshotCorruptionError({
+			code: "DRIVE_SNAPSHOT_INVALID",
+			stage: "snapshot_counts",
+			message: "Google Drive snapshot is missing entity counts",
+			file,
+		});
+	}
 	if (counts) {
-		if (
-			counts.customers !== customers.length ||
-			counts.entries !== entries.length ||
-			counts.entries3d !== entries3d.length
-		) {
-			throw new DriveSnapshotCorruptionError({
-				code: "DRIVE_SNAPSHOT_INVALID",
-				stage: "snapshot_counts",
-				message: "Google Drive snapshot counts do not match its records",
-				file,
-			});
+		for (const [type, records] of [
+			["customers", customers],
+			["entries", entries],
+			["entries3d", entries3d],
+		]) {
+			const count = Number(counts[type]);
+			if (
+				!Number.isInteger(count) ||
+				count < 0 ||
+				count !== records.length
+			) {
+				throw new DriveSnapshotCorruptionError({
+					code: "DRIVE_SNAPSHOT_INVALID",
+					stage: "snapshot_counts",
+					message: "Google Drive snapshot counts do not match its records",
+					file,
+				});
+			}
 		}
 	}
+	assertUniqueDriveRecordIds(customers, "customer list", file);
+	assertUniqueDriveRecordIds(entries, "2D entry list", file);
+	assertUniqueDriveRecordIds(entries3d, "3D entry list", file);
 
 	const deletedCounts =
 		meta.deletedCounts && typeof meta.deletedCounts === "object"

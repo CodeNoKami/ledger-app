@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarOff, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import {
 	getHolidayDates,
 	saveHolidayDates,
@@ -26,6 +27,7 @@ export default function HolidaySection({
 	const [yearFilter, setYearFilter] = useState("all");
 	const [isExpanded, setIsExpanded] = useState(false);
 	const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+	useOverlayStack(isClearConfirmOpen, () => setIsClearConfirmOpen(false));
 
 	if (Array.isArray(holidayDates) && holidayDates !== prevPropHolidays) {
 		setPrevPropHolidays(holidayDates);

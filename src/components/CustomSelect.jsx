@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { ChevronDown, Check } from "lucide-react";
 import { haptic } from "../utils/haptics";
+import { useOverlayStack } from "../utils/overlayStack";
 
 export default function CustomSelect({
 	id,
@@ -166,6 +167,7 @@ export default function CustomSelect({
 		setOpen(false);
 		setActiveIndex(-1);
 	};
+	useOverlayStack(open, closeMenu);
 
 	const handleSelectOption = async (opt) => {
 		if (opt.disabled) return;

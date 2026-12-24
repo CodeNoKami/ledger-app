@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import LoadingIndicator from "../LoadingIndicator";
 
 function HardConfirmModalBody({
@@ -13,6 +14,7 @@ function HardConfirmModalBody({
 	const [typedWord, setTypedWord] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [actionError, setActionError] = useState("");
+	useOverlayStack(true, onClose);
 
 	const isMatched = typedWord.trim() === confirmWord;
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Sparkles } from "lucide-react";
 import { haptic } from "../../utils/haptics";
+import { useOverlayStack } from "../../utils/overlayStack";
 import {
 	fetchLatestReleaseMeta,
 	formatFileSize,
@@ -93,6 +94,7 @@ export default function UpdatePromptModal({
 		window.open(updateInfo.downloadUrl, "_blank", "noopener,noreferrer");
 		setUpdateInfo(null);
 	};
+	useOverlayStack(Boolean(updateInfo), handleCancel);
 
 	if (!updateInfo) return null;
 

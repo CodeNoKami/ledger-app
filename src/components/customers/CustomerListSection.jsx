@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import CustomerRow from "./CustomerRow";
 import PaginationBar from "../PaginationBar";
+import { getPageSlice } from "../../utils/pagination";
+import useDebouncedValue from "../../utils/useDebouncedValue";
 import sortCustomers from "../../utils/sortCustomers";
+import ListLoadingSkeleton from "../ListLoadingSkeleton";
 
 const CUSTOMER_PAGE_SIZE = 10;
 
@@ -20,8 +23,11 @@ export default function CustomerListSection({
 	onDeleteCustomer,
 }) {
 	const [searchText, setSearchText] = useState("");
+	const debouncedSearchText = useDebouncedValue(searchText);
+	const isSearchPending =
+		searchText.trim() !== debouncedSearchText.trim();
 	const [currentPage, setCurrentPage] = useState(1);
-	const normalizedSearch = searchText.trim().toLowerCase();
+	const normalizedSearch = debouncedSearchText.trim().toLowerCase();
 	const sortedCustomers = useMemo(() => sortCustomers(customers), [customers]);
 	const filteredCustomers = useMemo(() => {
 		if (!normalizedSearch) return sortedCustomers;
@@ -48,12 +54,20 @@ export default function CustomerListSection({
 	);
 	const safePage = Math.min(currentPage, totalPages);
 	const paginatedCustomers = useMemo(() => {
-		const start = (safePage - 1) * CUSTOMER_PAGE_SIZE;
-		return filteredCustomers.slice(start, start + CUSTOMER_PAGE_SIZE);
+		const { startIndex, endIndex } = getPageSlice(
+			filteredCustomers.length,
+			safePage,
+			CUSTOMER_PAGE_SIZE,
+		);
+		return filteredCustomers.slice(startIndex, endIndex);
 	}, [safePage, filteredCustomers]);
 
 	const handleSearchChange = (event) => {
 		setSearchText(event.target.value);
+		setCurrentPage(1);
+	};
+	const resetSearch = () => {
+		setSearchText("");
 		setCurrentPage(1);
 	};
 
@@ -89,13 +103,24 @@ export default function CustomerListSection({
 				) : null}
 			</label>
 			<div className="ios-group">
-				{filteredCustomers.length === 0 ? (
+				{isSearchPending ? (
+					<ListLoadingSkeleton label="Filtering customers" />
+				) : filteredCustomers.length === 0 ? (
 					<div className="ios-group-row">
-						<span className="ios-calc-sub" style={{ marginTop: 0 }}>
+						<div className="ios-calc-sub" style={{ marginTop: 0 }}>
 							{normalizedSearch
-								? `No customers match "${searchText.trim()}".`
+								? `No customers match "${debouncedSearchText.trim()}".`
 								: "No customers yet."}
-						</span>
+							{normalizedSearch ? (
+								<button
+									type="button"
+									className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
+									onClick={resetSearch}
+								>
+									Reset Filter
+								</button>
+							) : null}
+						</div>
 					</div>
 				) : (
 					<div

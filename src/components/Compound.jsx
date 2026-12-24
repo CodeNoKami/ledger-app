@@ -14,6 +14,7 @@ import {
   resolveDefaultCompoundStartDate,
 } from "../utils/startWeekMarker";
 import { haptic } from "../utils/haptics";
+import { getPageSlice } from "../utils/pagination";
 import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
 import CustomSelect from "./CustomSelect";
@@ -83,6 +84,7 @@ export default function Compound({
   entries = [],
   entries3d = [],
   entryEditLockDuration,
+  thermalPrinterEnabled = false,
   startWeekMarker,
   isScrolled,
   onCopySuccess,
@@ -234,16 +236,18 @@ export default function Compound({
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
   const paginatedEntries = useMemo(() => {
-    const startIdx = (safePage - 1) * PAGE_SIZE;
-    return filteredEntries.slice(startIdx, startIdx + PAGE_SIZE);
+    const { startIndex, endIndex } = getPageSlice(
+      filteredEntries.length,
+      safePage,
+      PAGE_SIZE,
+    );
+    return filteredEntries.slice(startIndex, endIndex);
   }, [filteredEntries, safePage]);
 
   const goToPage = async (nextPage) => {
     const clamped = Math.min(Math.max(1, nextPage), totalPages);
     if (clamped === safePage) return;
-    await haptic("selection");
     setCurrentPage(clamped);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Card ပေါ်က တွက်ချက်မှု (Advance ထည့်တွက်သည်)
@@ -326,7 +330,7 @@ export default function Compound({
     try {
       await copyTextToClipboard(shareSummaryText);
       triggerCopyAnimation();
-      await haptic("selection");
+      await haptic("light");
       onCopySuccess?.("Compound summary copied");
     } catch (error) {
       console.error("Failed to copy compound summary:", error);
@@ -355,6 +359,7 @@ export default function Compound({
       try {
         await copyTextToClipboard(shareSummaryText);
         triggerCopyAnimation();
+        await haptic("light");
         onCopySuccess?.("Shared text copied to clipboard");
       } catch {
         onCopySuccess?.("Share failed");
@@ -658,6 +663,7 @@ export default function Compound({
               key={item.id}
               entry={item}
               editLockDuration={entryEditLockDuration}
+              thermalPrinterEnabled={thermalPrinterEnabled}
               onCopySuccess={onCopySuccess}
               onEdit={onEditEntry}
               onDelete={onDeleteEntry}
