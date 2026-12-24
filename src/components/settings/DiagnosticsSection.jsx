@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bug, Copy, FileText, Trash2 } from "lucide-react";
+import { Bug, Copy, FileText, Terminal, Trash2 } from "lucide-react";
 import IosSwitch from "../IosSwitch";
 import { haptic } from "../../utils/haptics";
 import {
@@ -7,24 +7,34 @@ import {
 	clearDiagnosticHistory,
 	DEVELOPER_MODE_CHANGED_EVENT,
 	DIAGNOSTICS_UPDATED_EVENT,
+	ERUDA_CONSOLE_CHANGED_EVENT,
 	getDeveloperMode,
+	getErudaConsole,
 	getLatestDiagnostic,
+	initializeDeveloperMode,
+	saveDevOpsUnlocked,
 	saveDeveloperMode,
+	saveErudaConsole,
 } from "../../utils/developerDiagnostics";
 
 export default function DiagnosticsSection({ onToast }) {
 	const [developerMode, setDeveloperMode] = useState(getDeveloperMode);
+	const [erudaConsole, setErudaConsole] = useState(getErudaConsole);
 	const [lastError, setLastError] = useState(getLatestDiagnostic);
 	const [isViewingError, setIsViewingError] = useState(false);
 
 	useEffect(() => {
 		const refreshMode = (event) => setDeveloperMode(Boolean(event.detail));
 		const refreshError = () => setLastError(getLatestDiagnostic());
+		const refreshEruda = () => setErudaConsole(getErudaConsole());
 		window.addEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshMode);
 		window.addEventListener(DIAGNOSTICS_UPDATED_EVENT, refreshError);
+		window.addEventListener(ERUDA_CONSOLE_CHANGED_EVENT, refreshEruda);
+		initializeDeveloperMode().then(setDeveloperMode);
 		return () => {
 			window.removeEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshMode);
 			window.removeEventListener(DIAGNOSTICS_UPDATED_EVENT, refreshError);
+			window.removeEventListener(ERUDA_CONSOLE_CHANGED_EVENT, refreshEruda);
 		};
 	}, []);
 
@@ -32,10 +42,36 @@ export default function DiagnosticsSection({ onToast }) {
 		const next = event.target.checked;
 		try {
 			await haptic("light");
+			if (!next) {
+				await Promise.all([
+					saveDeveloperMode(false),
+					saveDevOpsUnlocked(false),
+					saveErudaConsole(false),
+				]);
+				onToast?.("Developer Mode disabled");
+				return;
+			}
 			await saveDeveloperMode(next);
-			onToast?.(next ? "Developer Mode enabled" : "Developer Mode disabled");
-		} catch {
+			onToast?.("Developer Mode enabled");
+		} catch (error) {
+			console.error("Could not save developer diagnostics:", error);
 			onToast?.("Could not save Developer Mode");
+		}
+	};
+
+	const handleErudaConsoleChange = async (event) => {
+		const next = event.target.checked;
+		setErudaConsole(next);
+		try {
+			await haptic("light");
+			await saveErudaConsole(next);
+			onToast?.(
+				next ? "Eruda Console enabled" : "Eruda Console disabled",
+			);
+		} catch (error) {
+			setErudaConsole(getErudaConsole());
+			console.error("Could not save Eruda Console setting:", error);
+			onToast?.("Could not save Eruda Console setting");
 		}
 	};
 
@@ -95,6 +131,40 @@ export default function DiagnosticsSection({ onToast }) {
 						checked={developerMode}
 						onChange={handleDeveloperModeChange}
 						ariaLabel="Developer Mode"
+					/>
+				</div>
+
+				<div className="ios-group-row">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+							flex: 1,
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-blue)" }}
+						>
+							<Terminal size={16} />
+						</span>
+						<div>
+							<div
+								className="ios-setting-title"
+								data-setting-title="Eruda Console"
+							>
+								Eruda Console
+							</div>
+							<div className="ios-setting-desc">
+								Show the in-app developer console
+							</div>
+						</div>
+					</div>
+					<IosSwitch
+						checked={erudaConsole}
+						onChange={handleErudaConsoleChange}
+						ariaLabel="Eruda Console"
 					/>
 				</div>
 

@@ -1,18 +1,72 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
+import { haptic } from "../../utils/haptics";
+import {
+	getDevOpsUnlocked,
+	saveDevOpsUnlocked,
+} from "../../utils/developerDiagnostics";
 
 const FALLBACK_VERSION =
 	typeof globalThis !== "undefined" && globalThis.__APP_VERSION__
 		? String(globalThis.__APP_VERSION__)
 		: "1.0.0";
 
-export default function AppVersionSection({ appName = "Ledger" }) {
+export default function AppVersionSection({
+	appName = "Ledger",
+	devOpsUnlocked = getDevOpsUnlocked(),
+	onToast,
+}) {
 	const [versionInfo, setVersionInfo] = useState({
 		version: FALLBACK_VERSION,
 		build: "",
 	});
+	const tapCountRef = useRef(0);
+	const tapTimerRef = useRef(null);
+
+	useEffect(
+		() => () => {
+			clearTimeout(tapTimerRef.current);
+		},
+		[],
+	);
+
+	const handleVersionRowTap = async () => {
+		clearTimeout(tapTimerRef.current);
+		if (devOpsUnlocked || getDevOpsUnlocked()) {
+			tapCountRef.current = 0;
+			tapTimerRef.current = null;
+			onToast?.("Dev Ops is already enabled");
+			return;
+		}
+
+		tapCountRef.current += 1;
+		if (tapCountRef.current === 7) {
+			tapCountRef.current = 0;
+			await haptic("medium");
+			try {
+				await saveDevOpsUnlocked(true);
+				onToast?.("Dev Ops enabled");
+			} catch (error) {
+				console.error("Could not enable Dev Ops:", error);
+				onToast?.("Could not enable Dev Ops");
+			}
+			return;
+		}
+
+		if (tapCountRef.current >= 4) {
+			const remaining = 7 - tapCountRef.current;
+			onToast?.(
+				`${remaining} more tap${remaining === 1 ? "" : "s"} to unlock Dev Ops`,
+			);
+		}
+
+		tapTimerRef.current = setTimeout(() => {
+			tapCountRef.current = 0;
+			tapTimerRef.current = null;
+		}, 1800);
+	};
 
 	useEffect(() => {
 		let cancelled = false;
@@ -48,7 +102,18 @@ export default function AppVersionSection({ appName = "Ledger" }) {
 		<>
 			<div className="ios-section-label">App Information</div>
 			<div className="ios-group">
-				<div className="ios-group-row">
+				<div
+					className="ios-group-row"
+					role="button"
+					tabIndex={0}
+					onClick={handleVersionRowTap}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							event.preventDefault();
+							handleVersionRowTap();
+						}
+					}}
+				>
 					<div
 						style={{
 							display: "flex",

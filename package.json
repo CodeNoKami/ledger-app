@@ -25,6 +25,7 @@
     "@capacitor/status-bar": "^9.0.2",
     "@capawesome/capacitor-google-sign-in": "^9.0.0",
     "@capgo/capacitor-updater": "^9.1.7",
+    "eruda": "^3.4.3",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

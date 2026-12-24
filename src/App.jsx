@@ -75,8 +75,14 @@ import {
   DEVELOPER_MODE_CHANGED_EVENT,
   DIAGNOSTIC_CAPTURED_EVENT,
   DIAGNOSTICS_UPDATED_EVENT,
+  DEV_OPS_UNLOCKED_CHANGED_EVENT,
+  ERUDA_CONSOLE_CHANGED_EVENT,
+  getDevOpsUnlocked,
   getDeveloperMode,
+  getErudaConsole,
+  initializeDevOpsUnlocked,
   initializeDeveloperMode,
+  initializeErudaConsole,
 } from "./utils/developerDiagnostics";
 
 const EditCalcRoute = lazy(() => import("./components/EditCalcRoute"));
@@ -152,6 +158,8 @@ function LedgerShell() {
   const backupFileInputRef = useRef(null);
   const scrollTopRef = useRef({ winScrollY: 0, rootScrollY: 0 });
   const undoTimerRef = useRef(null);
+  const erudaInstanceRef = useRef(null);
+  const erudaAllowedRef = useRef(false);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState(initialPrefs.theme || "dark");
@@ -186,6 +194,9 @@ function LedgerShell() {
   const [modal, setModal] = useState(null);
   const [toastMsg, setToastMsg] = useState("");
   const [developerMode, setDeveloperMode] = useState(getDeveloperMode);
+  const [devOpsUnlocked, setDevOpsUnlocked] = useState(false);
+  const [erudaEnabled, setErudaEnabled] = useState(false);
+  const [devOpsStateReady, setDevOpsStateReady] = useState(false);
   const [ledgerLoadError, setLedgerLoadError] = useState(null);
   const [activeErrorLog, setActiveErrorLog] = useState(null);
   const [resettingLedger, setResettingLedger] = useState(false);
@@ -194,6 +205,12 @@ function LedgerShell() {
   const [isLocked, setIsLocked] = useState(() => getBiometricSetting());
   const [unlocking, setUnlocking] = useState(false);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
+
+  const destroyEruda = useCallback(() => {
+    if (!erudaInstanceRef.current) return;
+    erudaInstanceRef.current.destroy();
+    erudaInstanceRef.current = null;
+  }, []);
 
   const lastBackPressRef = useRef(0);
   const unlockingRef = useRef(false);
@@ -231,6 +248,105 @@ function LedgerShell() {
     },
     [clearUndoTimer],
   );
+
+  useEffect(() => {
+    let mounted = true;
+    const handleDevOpsChange = () => {
+      const unlocked = getDevOpsUnlocked();
+      setDevOpsUnlocked(unlocked);
+      if (!unlocked) {
+        erudaAllowedRef.current = false;
+        destroyEruda();
+      } else {
+        erudaAllowedRef.current = getErudaConsole();
+      }
+    };
+    const handleErudaChange = () => {
+      const enabled = getErudaConsole();
+      setErudaEnabled(enabled);
+      if (!enabled) {
+        erudaAllowedRef.current = false;
+        destroyEruda();
+      } else {
+        erudaAllowedRef.current = getDevOpsUnlocked();
+      }
+    };
+    const handleDeveloperModeChange = (event) => {
+      if (!event.detail) {
+        erudaAllowedRef.current = false;
+        destroyEruda();
+      }
+    };
+
+    window.addEventListener(
+      DEV_OPS_UNLOCKED_CHANGED_EVENT,
+      handleDevOpsChange,
+    );
+    window.addEventListener(ERUDA_CONSOLE_CHANGED_EVENT, handleErudaChange);
+    window.addEventListener(
+      DEVELOPER_MODE_CHANGED_EVENT,
+      handleDeveloperModeChange,
+    );
+
+    Promise.all([initializeDevOpsUnlocked(), initializeErudaConsole()]).then(
+      ([unlocked, erudaOn]) => {
+        if (!mounted) return;
+        setDevOpsUnlocked(unlocked);
+        setErudaEnabled(erudaOn);
+        setDevOpsStateReady(true);
+      },
+    );
+
+    return () => {
+      mounted = false;
+      window.removeEventListener(
+        DEV_OPS_UNLOCKED_CHANGED_EVENT,
+        handleDevOpsChange,
+      );
+      window.removeEventListener(
+        ERUDA_CONSOLE_CHANGED_EVENT,
+        handleErudaChange,
+      );
+      window.removeEventListener(
+        DEVELOPER_MODE_CHANGED_EVENT,
+        handleDeveloperModeChange,
+      );
+    };
+  }, [destroyEruda]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!devOpsStateReady || !devOpsUnlocked || !erudaEnabled) {
+      erudaAllowedRef.current = false;
+      destroyEruda();
+      return undefined;
+    }
+
+    erudaAllowedRef.current = true;
+    import("eruda")
+      .then(({ default: eruda }) => {
+        if (cancelled || !erudaAllowedRef.current) return;
+        eruda.init();
+        erudaInstanceRef.current = eruda;
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Could not initialize Eruda Console:", error);
+        showToast("Could not load Eruda Console");
+      });
+
+    return () => {
+      cancelled = true;
+      erudaAllowedRef.current = false;
+      destroyEruda();
+    };
+  }, [
+    devOpsStateReady,
+    devOpsUnlocked,
+    destroyEruda,
+    erudaEnabled,
+    showToast,
+  ]);
 
   useEffect(() => {
     let ready = false;

@@ -4,9 +4,14 @@ import { Preferences } from "@capacitor/preferences";
 export const DEVELOPER_MODE_CHANGED_EVENT = "ledger-developer-mode-changed";
 export const DIAGNOSTIC_CAPTURED_EVENT = "ledger-diagnostic-captured";
 export const DIAGNOSTICS_UPDATED_EVENT = "ledger-diagnostics-updated";
+export const DEV_OPS_UNLOCKED_CHANGED_EVENT =
+	"ledger-dev-ops-unlocked-changed";
+export const ERUDA_CONSOLE_CHANGED_EVENT = "ledger-eruda-console-changed";
 
 const DEVELOPER_MODE_KEY = "ledger_developer_mode";
 const DIAGNOSTICS_KEY = "ledger_diagnostic_history";
+const DEV_OPS_UNLOCKED_KEY = "devOpsUnlocked";
+const ERUDA_CONSOLE_KEY = "ledger_eruda_console";
 const MAX_DIAGNOSTICS = 8;
 const MAX_STACK_FRAMES = 12;
 const MAX_HISTORY_CHARS = 32000;
@@ -26,6 +31,17 @@ const SAFE_ERROR_NAMES = new Set([
 function readLocalDeveloperMode() {
 	try {
 		const value = localStorage.getItem(DEVELOPER_MODE_KEY);
+		if (value === "true") return true;
+		if (value === "false") return false;
+	} catch {
+		return null;
+	}
+	return null;
+}
+
+function readLocalBoolean(key) {
+	try {
+		const value = localStorage.getItem(key);
 		if (value === "true") return true;
 		if (value === "false") return false;
 	} catch {
@@ -129,9 +145,138 @@ let developerMode = readLocalDeveloperMode() === true;
 let history = readHistory();
 let pendingDiagnostic = null;
 let developerModeRevision = 0;
+let devOpsUnlocked = readLocalBoolean(DEV_OPS_UNLOCKED_KEY) === true;
+let devOpsRevision = 0;
+let erudaConsole = readLocalBoolean(ERUDA_CONSOLE_KEY) === true;
+let erudaConsoleRevision = 0;
 
 export function getDeveloperMode() {
 	return developerMode;
+}
+
+export function getDevOpsUnlocked() {
+	return devOpsUnlocked;
+}
+
+export async function initializeDevOpsUnlocked() {
+	const revision = devOpsRevision;
+	let preferenceValue = null;
+	try {
+		const { value } = await Preferences.get({ key: DEV_OPS_UNLOCKED_KEY });
+		if (value === "true") preferenceValue = true;
+		if (value === "false") preferenceValue = false;
+	} catch {
+		// Local storage remains the web and plugin-failure fallback.
+	}
+
+	if (revision !== devOpsRevision) return devOpsUnlocked;
+	const next = preferenceValue ?? readLocalBoolean(DEV_OPS_UNLOCKED_KEY) ?? false;
+	const changed = devOpsUnlocked !== next;
+	devOpsUnlocked = next;
+	try {
+		localStorage.setItem(DEV_OPS_UNLOCKED_KEY, String(next));
+	} catch {
+		// Preferences may still persist the setting on native platforms.
+	}
+	if (changed) {
+		emit(DEV_OPS_UNLOCKED_CHANGED_EVENT, devOpsUnlocked);
+	}
+	return devOpsUnlocked;
+}
+
+export async function saveDevOpsUnlocked(enabled) {
+	const next = Boolean(enabled);
+	if (next) await saveDeveloperMode(true);
+
+	const previous = devOpsUnlocked;
+	devOpsRevision += 1;
+	devOpsUnlocked = next;
+
+	let persisted = false;
+	try {
+		localStorage.setItem(DEV_OPS_UNLOCKED_KEY, String(next));
+		persisted = true;
+	} catch {
+		// Try Capacitor Preferences below.
+	}
+	emit(DEV_OPS_UNLOCKED_CHANGED_EVENT, devOpsUnlocked);
+	emit(DEVELOPER_MODE_CHANGED_EVENT, developerMode);
+	try {
+		await Preferences.set({
+			key: DEV_OPS_UNLOCKED_KEY,
+			value: String(next),
+		});
+		persisted = true;
+	} catch {
+		// localStorage is the supported web and plugin-failure fallback.
+	}
+
+	if (!persisted) {
+		devOpsUnlocked = previous;
+		emit(DEV_OPS_UNLOCKED_CHANGED_EVENT, devOpsUnlocked);
+		throw new Error("Could not save Dev Ops unlock");
+	}
+
+}
+
+export function getErudaConsole() {
+	return erudaConsole;
+}
+
+export async function initializeErudaConsole() {
+	const revision = erudaConsoleRevision;
+	let preferenceValue = null;
+	try {
+		const { value } = await Preferences.get({ key: ERUDA_CONSOLE_KEY });
+		if (value === "true") preferenceValue = true;
+		if (value === "false") preferenceValue = false;
+	} catch {
+		// Local storage remains the web and plugin-failure fallback.
+	}
+
+	if (revision !== erudaConsoleRevision) return erudaConsole;
+	const next = preferenceValue ?? readLocalBoolean(ERUDA_CONSOLE_KEY) ?? false;
+	const changed = erudaConsole !== next;
+	erudaConsole = next;
+	try {
+		localStorage.setItem(ERUDA_CONSOLE_KEY, String(next));
+	} catch {
+		// Preferences may still persist the setting on native platforms.
+	}
+	if (changed) emit(ERUDA_CONSOLE_CHANGED_EVENT, erudaConsole);
+	return erudaConsole;
+}
+
+export async function saveErudaConsole(enabled) {
+	const previous = erudaConsole;
+	const next = Boolean(enabled);
+	erudaConsoleRevision += 1;
+	erudaConsole = next;
+
+	let persisted = false;
+	try {
+		localStorage.setItem(ERUDA_CONSOLE_KEY, String(next));
+		persisted = true;
+	} catch {
+		// Try Capacitor Preferences below.
+	}
+	emit(ERUDA_CONSOLE_CHANGED_EVENT, erudaConsole);
+	try {
+		await Preferences.set({
+			key: ERUDA_CONSOLE_KEY,
+			value: String(next),
+		});
+		persisted = true;
+	} catch {
+		// localStorage is the supported web and plugin-failure fallback.
+	}
+
+	if (!persisted) {
+		erudaConsole = previous;
+		emit(ERUDA_CONSOLE_CHANGED_EVENT, erudaConsole);
+		throw new Error("Could not save Eruda Console setting");
+	}
+
 }
 
 export async function initializeDeveloperMode() {

@@ -26,6 +26,12 @@ import {
   signInGoogleDrive,
   clearDriveAccessToken,
 } from "../utils/googleAuthDrive";
+import {
+  DEVELOPER_MODE_CHANGED_EVENT,
+  DEV_OPS_UNLOCKED_CHANGED_EVENT,
+  getDevOpsUnlocked,
+  initializeDevOpsUnlocked,
+} from "../utils/developerDiagnostics";
 
 const DANGER_CONFIGS = {
   entries: {
@@ -70,10 +76,32 @@ export default function SettingsView({
 }) {
   const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
   const [settingsSearch, setSettingsSearch] = useState("");
+  const [devOpsUnlocked, setDevOpsUnlocked] = useState(getDevOpsUnlocked);
+  const [devOpsReady, setDevOpsReady] = useState(false);
   const navigate = useNavigate();
   const { category: categoryParam } = useParams();
   const [searchParams] = useSearchParams();
   const highlightSetting = searchParams.get("highlight") || "";
+
+  useEffect(() => {
+    const refreshDevOps = () => setDevOpsUnlocked(getDevOpsUnlocked());
+    window.addEventListener(
+      DEV_OPS_UNLOCKED_CHANGED_EVENT,
+      refreshDevOps,
+    );
+    window.addEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshDevOps);
+    initializeDevOpsUnlocked().then((unlocked) => {
+      setDevOpsUnlocked(unlocked);
+      setDevOpsReady(true);
+    });
+    return () => {
+      window.removeEventListener(
+        DEV_OPS_UNLOCKED_CHANGED_EVENT,
+        refreshDevOps,
+      );
+      window.removeEventListener(DEVELOPER_MODE_CHANGED_EVENT, refreshDevOps);
+    };
+  }, []);
 
   const activeDangerConfig = dangerModal ? DANGER_CONFIGS[dangerModal] : null;
   const handlers = {
@@ -163,12 +191,13 @@ export default function SettingsView({
     {
       key: "diagnostics",
       title: "Diagnostics",
-      description: "Developer Mode and sanitized error logs",
+      description: "Developer Mode, Eruda Console, and sanitized error logs",
       icon: Bug,
       color: "var(--ios-orange)",
-      keywords: "developer mode errors logs diagnostics copy",
+      keywords: "developer dev ops eruda error log errors logs diagnostics copy",
       settings: [
         { title: "Developer Mode", keywords: "automatic error popup logs" },
+        { title: "Eruda Console", keywords: "eruda developer dev ops console" },
         { title: "View / Copy Last Error", keywords: "diagnostics share log" },
       ],
     },
@@ -193,11 +222,16 @@ export default function SettingsView({
     },
   ];
 
+  const hasDevOpsAccess = devOpsReady && devOpsUnlocked;
+  const visibleCategories = hasDevOpsAccess
+    ? categories
+    : categories.filter((category) => category.key !== "diagnostics");
   const activeConfig =
-    categories.find((category) => category.key === categoryParam) || null;
+    visibleCategories.find((category) => category.key === categoryParam) ||
+    null;
   const normalizedSearch = settingsSearch.trim().toLowerCase();
   const searchResults = normalizedSearch
-    ? categories.flatMap((category) => {
+    ? visibleCategories.flatMap((category) => {
         const matchingSettings = category.settings.filter((setting) =>
           `${setting.title} ${setting.keywords}`.toLowerCase().includes(normalizedSearch),
         );
@@ -210,7 +244,7 @@ export default function SettingsView({
           ? [{ category, setting: null }]
           : [];
       })
-    : categories.map((category) => ({ category, setting: null }));
+    : visibleCategories.map((category) => ({ category, setting: null }));
 
   const renderCategoryContent = (categoryKey) => {
     if (categoryKey === "appearance") {
@@ -271,12 +305,16 @@ export default function SettingsView({
             onToast={onToast}
             onOpenUserGuide={() => navigate("/user-guide")}
           />
-          <AppVersionSection appName="Ledger" />
+          <AppVersionSection
+            appName="Ledger"
+            devOpsUnlocked={hasDevOpsAccess}
+            onToast={onToast}
+          />
           <Disclaimer />
         </>
       );
     }
-    if (categoryKey === "diagnostics") {
+    if (categoryKey === "diagnostics" && hasDevOpsAccess) {
       return <DiagnosticsSection onToast={onToast} />;
     }
     if (categoryKey === "danger") {
@@ -284,6 +322,12 @@ export default function SettingsView({
     }
     return null;
   };
+
+  useEffect(() => {
+    if (categoryParam === "diagnostics" && devOpsReady && !devOpsUnlocked) {
+      navigate("/settings", { replace: true });
+    }
+  }, [categoryParam, devOpsReady, devOpsUnlocked, navigate]);
 
   useEffect(() => {
     if (!categoryParam || !highlightSetting) return;
