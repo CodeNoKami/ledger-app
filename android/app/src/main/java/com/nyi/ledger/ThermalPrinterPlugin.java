@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
@@ -18,6 +19,7 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.util.Base64;
+import android.util.Log;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -47,6 +49,7 @@ import java.util.concurrent.Executors;
     }
 )
 public class ThermalPrinterPlugin extends Plugin {
+    private static final String TAG = "ThermalPrinterPlugin";
     private static final String USB_PERMISSION_ACTION = "com.nyi.ledger.USB_PRINTER_PERMISSION";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
@@ -104,7 +107,7 @@ public class ThermalPrinterPlugin extends Plugin {
 
     @PermissionCallback
     private void bluetoothListPermission(PluginCall call) {
-        if (getPermissionState("bluetooth") != PermissionState.GRANTED) {
+        if (!hasBluetoothConnectPermission()) {
             call.reject("Bluetooth permission denied. Allow Nearby devices access in Android settings.");
             return;
         }
@@ -113,9 +116,18 @@ public class ThermalPrinterPlugin extends Plugin {
 
     private boolean requiresBluetoothPermission(PluginCall call, String callbackName) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
-        if (getPermissionState("bluetooth") == PermissionState.GRANTED) return false;
+        if (hasBluetoothConnectPermission()) return false;
         requestPermissionForAlias("bluetooth", call, callbackName);
         return true;
+    }
+
+    private boolean hasBluetoothConnectPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+        return getPermissionState("bluetooth") == PermissionState.GRANTED ||
+            ContextCompat.checkSelfPermission(
+                getContext(),
+                Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED;
     }
 
     private BluetoothAdapter getBluetoothAdapter() {
@@ -125,6 +137,10 @@ public class ThermalPrinterPlugin extends Plugin {
     }
 
     private void listBluetoothDevicesWithPermission(PluginCall call) {
+        if (!hasBluetoothConnectPermission()) {
+            call.reject("Bluetooth permission is not granted. Allow Nearby devices access in Android settings.");
+            return;
+        }
         try {
             BluetoothAdapter adapter = getBluetoothAdapter();
             if (adapter == null) {
@@ -149,7 +165,8 @@ public class ThermalPrinterPlugin extends Plugin {
             result.put("devices", devices);
             call.resolve(result);
         } catch (SecurityException exception) {
-            call.reject("Bluetooth permission denied. Allow Nearby devices access in Android settings.");
+            Log.w(TAG, "Could not list paired Bluetooth devices", exception);
+            call.reject(bluetoothSecurityError("Could not list paired Bluetooth devices", exception));
         }
     }
 
@@ -161,7 +178,7 @@ public class ThermalPrinterPlugin extends Plugin {
 
     @PermissionCallback
     private void bluetoothConnectPermission(PluginCall call) {
-        if (getPermissionState("bluetooth") != PermissionState.GRANTED) {
+        if (!hasBluetoothConnectPermission()) {
             call.reject("Bluetooth permission denied. Allow Nearby devices access in Android settings.");
             return;
         }
@@ -169,6 +186,10 @@ public class ThermalPrinterPlugin extends Plugin {
     }
 
     private void connectBluetoothWithPermission(PluginCall call) {
+        if (!hasBluetoothConnectPermission()) {
+            call.reject("Bluetooth permission is not granted. Allow Nearby devices access in Android settings.");
+            return;
+        }
         String address = call.getString("address", "").trim();
         if (address.isEmpty()) {
             call.reject("Select a paired Bluetooth printer first.");
@@ -191,7 +212,11 @@ public class ThermalPrinterPlugin extends Plugin {
                 try {
                     adapter.cancelDiscovery();
                 } catch (SecurityException exception) {
-                    call.reject("Bluetooth permission denied. Allow Nearby devices access in Android settings.");
+                    Log.w(TAG, "Could not stop Bluetooth discovery before connecting", exception);
+                    call.reject(bluetoothSecurityError(
+                        "Could not stop Bluetooth discovery before connecting",
+                        exception
+                    ));
                     return;
                 }
                 disconnectCurrentPrinter();
@@ -211,11 +236,21 @@ public class ThermalPrinterPlugin extends Plugin {
                 }
                 call.resolve(buildStatus());
             } catch (SecurityException exception) {
-                call.reject("Bluetooth permission denied. Allow Nearby devices access in Android settings.");
+                Log.w(TAG, "Could not connect to paired Bluetooth printer", exception);
+                call.reject(bluetoothSecurityError(
+                    "Could not connect to paired Bluetooth printer",
+                    exception
+                ));
             } catch (IOException | IllegalArgumentException exception) {
                 call.reject("Could not connect to the paired Bluetooth printer. Make sure it is on and nearby.");
             }
         });
+    }
+
+    private String bluetoothSecurityError(String operation, SecurityException exception) {
+        String detail = exception.getMessage();
+        return operation + " because Android blocked Bluetooth access: " +
+            (detail == null ? exception.getClass().getSimpleName() : detail);
     }
 
     @PluginMethod
