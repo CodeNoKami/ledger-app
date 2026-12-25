@@ -19,7 +19,6 @@ import ListLoadingSkeleton from "./ListLoadingSkeleton";
 const PAGE_SIZE = 10;
 
 export default function Ledger3D({
-	entries = [],
 	entries3d = [],
 	drafts = [],
 	entryEditLockDuration,
@@ -156,7 +155,8 @@ export default function Ledger3D({
 	};
 
 	const hasActiveFilters =
-		Boolean(searchQuery.trim()) || !activeShowAll;
+		Boolean(searchQuery.trim()) ||
+		(!activeShowAll && activeDate !== getTodayISO());
 	const resetFilters = () => {
 		setSearchQuery("");
 		if (!activeShowAll) handleToggleAll();
@@ -180,8 +180,8 @@ export default function Ledger3D({
 							id="filter3dDateInput"
 							ariaLabel="Filter 3D Date"
 							value={activeDate}
-							entries={entries}
 							entries3d={entries3d}
+							showDotsToggle
 							disabled={activeShowAll}
 							showIcon
 							compact

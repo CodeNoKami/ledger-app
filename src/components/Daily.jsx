@@ -4,6 +4,7 @@ import {
 	calcEntryResult,
 	formatNumber,
 	formatSlashDate,
+	getTodayISO,
 } from "../utils/ledgerCalc";
 import { getPageSlice } from "../utils/pagination";
 import useDebouncedValue from "../utils/useDebouncedValue";
@@ -18,7 +19,6 @@ const PAGE_SIZE = 10;
 
 export default function Daily({
 	entries = [],
-	entries3d = [],
 	drafts = [],
 	entryEditLockDuration,
 	thermalPrinterEnabled = false,
@@ -115,7 +115,9 @@ export default function Daily({
 		setCurrentPage(clamped);
 	};
 
-	const hasActiveFilters = Boolean(searchQuery.trim()) || !showAllDates;
+	const hasActiveFilters =
+		Boolean(searchQuery.trim()) ||
+		(!showAllDates && selectedDate !== getTodayISO());
 	const resetFilters = () => {
 		setSearchQuery("");
 		if (!showAllDates) onToggleAllDates?.();
@@ -140,7 +142,7 @@ export default function Daily({
 							ariaLabel="Filter Date"
 							value={selectedDate}
 							entries={entries}
-							entries3d={entries3d}
+							showDotsToggle
 							disabled={showAllDates}
 							showIcon
 							compact

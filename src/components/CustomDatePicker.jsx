@@ -133,6 +133,7 @@ export default function CustomDatePicker({
 	showIcon = false,
 	compact = false,
 	fullWidth = false,
+	showDotsToggle = false,
 	onChange,
 }) {
 	const generatedId = useId();
@@ -173,8 +174,7 @@ export default function CustomDatePicker({
 	useOverlayStack(open, () => setOpen(false));
 
 	useEffect(() => {
-		const syncPreference = (event) =>
-			setShowEntryDots(Boolean(event.detail));
+		const syncPreference = (event) => setShowEntryDots(Boolean(event.detail));
 		window.addEventListener(ENTRY_DOTS_CHANGED_EVENT, syncPreference);
 		return () =>
 			window.removeEventListener(ENTRY_DOTS_CHANGED_EVENT, syncPreference);
@@ -186,7 +186,7 @@ export default function CustomDatePicker({
 	);
 	const entryDateSet = useMemo(() => {
 		const dates = new Set();
-		if (!showEntryDots) return dates;
+		if (!showDotsToggle || !showEntryDots) return dates;
 		for (const source of [entries, entries3d]) {
 			if (!Array.isArray(source)) continue;
 			for (const entry of source) {
@@ -195,7 +195,7 @@ export default function CustomDatePicker({
 			}
 		}
 		return dates;
-	}, [entries, entries3d, showEntryDots]);
+	}, [entries, entries3d, showDotsToggle, showEntryDots]);
 
 	const updatePosition = useCallback(() => {
 		const el = triggerRef.current;
@@ -417,7 +417,10 @@ export default function CustomDatePicker({
 								const isSelected = cell.iso === validValue;
 								const isToday = cell.iso === todayIso;
 								const isHoliday = holidaySet.has(cell.iso);
-								const hasEntries = showEntryDots && entryDateSet.has(cell.iso);
+								const hasEntries =
+									showDotsToggle &&
+									showEntryDots &&
+									entryDateSet.has(cell.iso);
 								return (
 									<button
 										key={cell.iso}
@@ -481,25 +484,29 @@ export default function CustomDatePicker({
 						</div>
 
 						<div className="ios-datepicker__foot">
-							<button
-								type="button"
-								className={`ios-datepicker__foot-btn is-dot-toggle ${
-									showEntryDots ? "is-active" : ""
-								}`}
-								aria-label={
-									showEntryDots
-										? "Hide ledger entry indicators"
-										: "Show ledger entry indicators"
-								}
-								aria-pressed={showEntryDots}
-								onClick={toggleEntryDots}
-							>
-								<span
-									aria-hidden="true"
-									className="ios-datepicker__entry-dot-preview"
-								/>
-								<span>Dots</span>
-							</button>
+							{showDotsToggle ? (
+								<button
+									type="button"
+									className={`ios-datepicker__foot-btn is-dot-toggle ${
+										showEntryDots ? "is-active" : ""
+									}`}
+									aria-label={
+										showEntryDots
+											? "Hide ledger entry indicators"
+											: "Show ledger entry indicators"
+									}
+									aria-pressed={showEntryDots}
+									onClick={toggleEntryDots}
+								>
+									<span
+										aria-hidden="true"
+										className="ios-datepicker__entry-dot-preview"
+									/>
+									<span>Dots</span>
+								</button>
+							) : (
+								<span />
+							)}
 							{allowClear ? (
 								<button
 									type="button"
