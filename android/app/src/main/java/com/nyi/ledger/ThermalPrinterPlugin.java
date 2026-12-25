@@ -209,15 +209,20 @@ public class ThermalPrinterPlugin extends Plugin {
                     call.reject("Printer is not paired. Pair it in Android Bluetooth settings first.");
                     return;
                 }
-                try {
-                    adapter.cancelDiscovery();
-                } catch (SecurityException exception) {
-                    Log.w(TAG, "Could not stop Bluetooth discovery before connecting", exception);
-                    call.reject(bluetoothSecurityError(
-                        "Could not stop Bluetooth discovery before connecting",
-                        exception
-                    ));
-                    return;
+                if (
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                    ContextCompat.checkSelfPermission(
+                        getContext(),
+                        Manifest.permission.BLUETOOTH_SCAN
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    try {
+                        adapter.cancelDiscovery();
+                    } catch (SecurityException exception) {
+                        Log.w(TAG, "Could not stop Bluetooth discovery before connecting", exception);
+                    }
+                } else {
+                    Log.w(TAG, "Skipping Bluetooth discovery cancellation: BLUETOOTH_SCAN permission is not granted");
                 }
                 disconnectCurrentPrinter();
                 BluetoothSocket socket = device.createRfcommSocketToServiceRecord(SPP_UUID);
