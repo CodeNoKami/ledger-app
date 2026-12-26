@@ -77,7 +77,9 @@ function Card({
   );
 
   useEffect(() => {
-    if (!editLockStatus.locked) return undefined;
+    if (editLockStatus.locked || editLockStatus.remainingMs <= 0) {
+      return undefined;
+    }
     const timer = setTimeout(
       () => setLockClock(Date.now()),
       Math.min(editLockStatus.remainingMs + 1, 2147483647),
@@ -230,7 +232,14 @@ function Card({
       <div className="ios-calc-head">
         <div>
           <h2 className="ios-calc-name">
-            {entry.customerName} {editLockStatus.locked && <Lock size={12} />}
+            {entry.customerName}{" "}
+            {editLockStatus.locked && (
+              <Lock
+                size={12}
+                aria-label={t("card.entryEditLocked")}
+                title={t("card.entryEditLocked")}
+              />
+            )}
           </h2>
           {(primaryContact || secondaryMeta) && (
             <div className="ios-calc-sub tabular">

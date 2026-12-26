@@ -41,7 +41,8 @@ backup and sync when you want an additional copy.
   customer-specific compound summaries.
 - **Recover from mistakes:** undo recent deletions and restore from a validated
   JSON backup.
-- **Protect recent entries:** set an edit-lock period for new 2D and 3D records.
+- **Protect entries over time:** new 2D and 3D records are editable at first and
+  become locked for editing once the selected number of days has passed.
 - **Print receipts:** connect Bluetooth, USB OTG, or LAN thermal printers and
   preview 58mm or 80mm output.
 - **Choose your setup:** use the dark or light theme, customize accent colors,
@@ -192,8 +193,9 @@ The result is rounded to the nearest `100`.
 
 ### Entry and App Locks
 
-- **Entry Edit Lock** prevents editing newly created 2D and 3D entries for
-  7, 10 (default), 15, or 30 days, or can be set to Never.
+- **Entry Edit Lock** lets newly created 2D and 3D entries remain editable at
+  first, then locks editing after 7, 10 (default), 15, or 30 days. Choose Never
+  to disable automatic edit locking.
 - **Biometric App Lock** uses biometric authentication or the device PIN, with
   a configurable grace period when returning from the background.
 

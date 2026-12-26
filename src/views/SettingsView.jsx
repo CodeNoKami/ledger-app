@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useLocation,
   useNavigate,
@@ -40,6 +40,8 @@ import {
   initializeDevOpsUnlocked,
 } from "../utils/developerDiagnostics";
 import { useI18n } from "../i18n";
+import en from "../i18n/en";
+import mm from "../i18n/mm";
 
 const CATEGORY_TITLE_KEYS = {
   appearance: "settings.category.appearance",
@@ -61,40 +63,18 @@ const CATEGORY_DESCRIPTION_KEYS = {
   danger: "settings.category.dataDescription",
 };
 
-const SETTING_TITLE_KEYS = {
-  "Dark Mode": "settings.setting.darkMode",
-  "Accent Color": "settings.setting.accentColor",
-  Font: "settings.setting.font",
-  "Haptic Feedback": "settings.setting.haptic",
-  "Start Week Marker": "settings.setting.startWeek",
-  "Add Holiday Date": "settings.setting.addHoliday",
-  "Quick List": "settings.setting.quickList",
-  "Saved Holidays": "settings.setting.savedHolidays",
-  "Biometric App Lock": "settings.setting.biometric",
-  "Entry Edit Lock": "settings.setting.entryEditLock",
-  "Lock After Background": "settings.setting.backgroundLock",
-  "Export JSON Backup": "settings.setting.exportBackup",
-  "Import JSON Backup": "settings.setting.importBackup",
-  "Export Settings": "settings.setting.exportSettings",
-  "Import Settings": "settings.setting.importSettings",
-  "Google Drive Account": "settings.setting.driveAccount",
-  "Push to Google Drive": "settings.setting.drivePush",
-  "Pull from Google Drive": "settings.setting.drivePull",
-  Application: "settings.setting.application",
-  "User Guide": "settings.setting.userGuide",
-  "Check for Updates": "settings.setting.checkUpdates",
-  "Check for Bug-Fix Update": "settings.setting.checkOta",
-  "Saved Customers": "settings.setting.savedCustomers",
-  "Calculation Entries": "settings.setting.calculationEntries",
-  "Calculation Formula": "settings.setting.calculationFormula",
-  "Local Storage Only": "settings.setting.localStorage",
-  "App Version & Build": "settings.setting.appVersion",
-  "Developer Mode": "settings.setting.developerMode",
-  "Eruda Console": "settings.setting.erudaConsole",
-  "View / Copy Last Error": "settings.setting.lastError",
-  "Delete All Calculation Entries": "settings.setting.deleteEntries",
-  "Delete All Customers": "settings.setting.deleteCustomers",
-};
+const setting = (title, titleKey, searchKeys = [], keywords = "", highlight) => ({
+  title,
+  titleKey,
+  searchKeys,
+  keywords,
+  highlight,
+});
+
+function getLocalizedSearchText(t, keys = [], keywords = "") {
+  const translatedValues = keys.flatMap((key) => [t(key), en[key], mm[key]]);
+  return [...translatedValues, keywords].filter(Boolean).join(" ").toLowerCase();
+}
 
 const DANGER_CONFIGS = {
   entries: {
@@ -145,6 +125,8 @@ export default function SettingsView({
   const { category: categoryParam } = useParams();
   const [searchParams] = useSearchParams();
   const highlightSetting = searchParams.get("highlight") || "";
+  const highlightTimeoutRef = useRef(null);
+  const highlightedTargetRef = useRef(null);
 
   useEffect(() => {
     const refreshDevOps = () => setDevOpsUnlocked(getDevOpsUnlocked());
@@ -175,126 +157,223 @@ export default function SettingsView({
   const categories = [
     {
       key: "appearance",
-      title: "Appearance & Feedback",
-      description: "Theme, font, accent color, and haptic feedback",
+      titleKey: "settings.category.appearance",
+      descriptionKey: "settings.category.appearanceDescription",
       icon: Palette,
       color: "var(--ios-pink)",
-      keywords:
-        "theme dark light font nunito dm sans inter jakarta noto sans myanmar padauk roboto jetbrains mono plex serif haptic",
+      keywords: "theme appearance feedback အသွင်အပြင်",
       settings: [
-        { title: "Dark Mode", keywords: "theme dark light" },
-        { title: "Accent Color", keywords: "color tint theme" },
-        {
-          title: "Font",
-          keywords:
-            "typeface typography nunito dm sans inter jakarta noto sans myanmar padauk roboto jetbrains mono ibm plex serif",
-        },
-        { title: "Haptic Feedback", keywords: "vibration haptic" },
+        setting(
+          "Language",
+          "appearance.language",
+          ["appearance.language", "appearance.language.english", "appearance.language.myanmar"],
+          "language selector language choice English Myanmar ဘာသာစကား အင်္ဂလိပ် မြန်မာ",
+          "Language",
+        ),
+        setting(
+          "Dark Mode",
+          "settings.setting.darkMode",
+          ["appearance.darkMode", "appearance.darkActive", "appearance.lightActive", "appearance.toggleTheme"],
+          "theme dark light mode အမှောင် အလင်း",
+          "Dark Mode",
+        ),
+        setting(
+          "Accent Color",
+          "settings.setting.accentColor",
+          [
+            "appearance.accentColor",
+            "appearance.accentDescription",
+            "appearance.color.blue",
+            "appearance.color.green",
+            "appearance.color.orange",
+            "appearance.color.purple",
+            "appearance.color.pink",
+            "appearance.color.indigo",
+            "appearance.color.fuchsia",
+            "appearance.color.black",
+            "appearance.color.white",
+          ],
+          "color tint theme blue green orange purple pink indigo fuchsia black white အရောင်",
+          "Accent Color",
+        ),
+        setting(
+          "Font",
+          "settings.setting.font",
+          ["appearance.font", "appearance.fontDescription"],
+          "typeface typography nunito dm sans inter jakarta noto sans myanmar padauk roboto jetbrains mono ibm plex serif ဖောင့်",
+          "Font",
+        ),
+        setting(
+          "Haptic Feedback",
+          "settings.setting.haptic",
+          ["appearance.haptic", "appearance.hapticDescription", "appearance.hapticEnabled", "appearance.hapticDisabled"],
+          "vibration haptic feedback တုန်ခါမှု",
+          "Haptic Feedback",
+        ),
       ],
     },
     {
       key: "calendar",
-      title: "Calendar & Schedule",
-      description: "Start week marker and holiday dates",
+      titleKey: "settings.category.calendar",
+      descriptionKey: "settings.category.calendarDescription",
       icon: CalendarDays,
       color: "var(--ios-orange)",
-      keywords: "week holiday dates schedule",
+      keywords: "week holiday dates schedule calendar အပတ် ပိတ်ရက် ပြက္ခဒိန်",
       settings: [
-        { title: "Start Week Marker", keywords: "compound week start date" },
-        { title: "Add Holiday Date", keywords: "calendar holiday" },
-        { title: "Quick List", keywords: "bulk dates dd/mm/yyyy" },
-        { title: "Saved Holidays", keywords: "holiday list remove" },
+        setting(
+          "Start Week Marker",
+          "settings.setting.startWeek",
+          ["calendar.startWeek", "calendar.startWeekDefault", "calendar.startWeekSet", "calendar.startWeekDate", "calendar.pickStartWeek", "calendar.clearStartWeek"],
+          "compound week start date clear reset အပတ်စတင်ရက်",
+          "Start Week Marker",
+        ),
+        setting(
+          "Add Holiday Date",
+          "settings.setting.addHoliday",
+          ["holiday.addDate", "holiday.markedDatePicker", "holiday.pickDate", "holiday.pick"],
+          "calendar holiday date picker ပိတ်ရက် ရက်စွဲ",
+          "Add Holiday Date",
+        ),
+        setting(
+          "Quick List",
+          "settings.setting.quickList",
+          ["holiday.quickList", "holiday.quickListDescription", "holiday.listLabel", "holiday.formatHint"],
+          "bulk dates list dd/mm/yyyy အမြန်စာရင်း ရက်စွဲ",
+          "Quick List",
+        ),
+        setting(
+          "Add Holiday List",
+          "holiday.addList",
+          ["holiday.addList", "holiday.addedMany", "holiday.addedManySkipped"],
+          "bulk add submit ထည့်ရန်",
+          "Quick List",
+        ),
+        setting(
+          "Clear All Holidays",
+          "holiday.clearAll",
+          ["holiday.clearAll", "holiday.clearTitle", "holiday.clearDescription", "holiday.clearWarning"],
+          "remove delete holidays ပိတ်ရက်အားလုံး ရှင်းရန်",
+          "Quick List",
+        ),
+        setting(
+          "Saved Holidays",
+          "settings.setting.savedHolidays",
+          ["holiday.saved", "holiday.expand", "holiday.collapse", "holiday.all", "holiday.none", "holiday.remove"],
+          "holiday list remove filter year ပိတ်ရက်စာရင်း",
+          "Saved Holidays",
+        ),
       ],
     },
     {
       key: "security",
-      title: "Security & Backup",
-      description: "App lock, JSON backup, and Google Drive",
+      titleKey: "settings.category.security",
+      descriptionKey: "settings.category.securityDescription",
       icon: ShieldCheck,
       color: "var(--ios-green)",
-      keywords: "biometric lock backup json google drive sync",
+      keywords: "security backup biometric lock json google drive sync လုံခြုံရေး အရန်သိမ်း",
       settings: [
-        { title: "Biometric App Lock", keywords: "fingerprint pin security" },
-        {
-          title: "Entry Edit Lock",
-          keywords: "2d 3d edit lock duration prevent changes",
-        },
-        { title: "Lock After Background", keywords: "grace delay timeout" },
-        { title: "Export JSON Backup", keywords: "download backup entries" },
-        { title: "Import JSON Backup", keywords: "restore upload entries" },
-        { title: "Export Settings", keywords: "download theme preferences" },
-        { title: "Import Settings", keywords: "restore preferences" },
-        { title: "Google Drive Account", keywords: "sign in account cloud" },
-        { title: "Push to Google Drive", keywords: "upload sync cloud" },
-        { title: "Pull from Google Drive", keywords: "download merge sync" },
+        setting("Biometric App Lock", "settings.setting.biometric", ["security.biometric", "security.biometricDescription"], "fingerprint face pin security ဇီဝ လက်ဗွေ လော့ခ်", "Biometric App Lock"),
+        setting(
+          "Entry Edit Lock",
+          "settings.setting.entryEditLock",
+          ["security.entryEditLock", "security.entryEditDescription", "security.never", "security.days", "security.default"],
+          "2d 3d edit lock duration prevent changes never days စာရင်းပြင် လော့ခ်",
+          "Entry Edit Lock",
+        ),
+        setting(
+          "Lock After Background",
+          "settings.setting.backgroundLock",
+          ["security.backgroundLock", "security.graceDescription", "security.gracePeriod", "security.grace.0", "security.grace.10000", "security.grace.30000", "security.grace.60000", "security.grace.300000"],
+          "grace delay timeout immediate seconds minutes background biometric လော့ခ်ချိန်",
+          "Lock After Background",
+        ),
+        setting("Export JSON Backup", "settings.setting.exportBackup", ["security.exportBackup", "security.exportBackupDescription", "security.export"], "download backup entries customers 2d 3d JSON ထုတ်ရန်", "Export JSON Backup"),
+        setting("Import JSON Backup", "settings.setting.importBackup", ["security.importBackup", "security.importBackupDescription", "security.import"], "restore upload entries customers 2d 3d JSON ပြန်ယူရန်", "Import JSON Backup"),
+        setting("Export Settings", "settings.setting.exportSettings", ["security.exportSettings", "security.exportSettingsDescription", "security.export"], "download preferences settings.json ထုတ်ရန်", "Export Settings"),
+        setting("Import Settings", "settings.setting.importSettings", ["security.importSettings", "security.importSettingsDescription", "security.import"], "restore preferences settings.json ပြန်ယူရန်", "Import Settings"),
+        setting(
+          "Google Drive Account",
+          "settings.setting.driveAccount",
+          ["security.driveAccount", "security.driveConnected", "security.driveConnectedReady", "security.driveNotSignedIn", "security.signIn", "security.signOut"],
+          "sign in sign out account cloud google drive ချိတ်ဆက် အကောင့်",
+          "Google Drive Account",
+        ),
+        setting("View Google Drive Snapshot", "security.driveSnapshot", ["security.driveSnapshot", "security.driveSnapshotDescription", "security.view"], "snapshot inspect backup view ကြည့်ရန်", "View Google Drive Snapshot"),
+        setting("Push to Google Drive", "settings.setting.drivePush", ["security.drivePush", "security.drivePushDescription", "security.driveSyncTimes", "security.push"], "upload sync cloud backup settings တင်ရန်", "Push to Google Drive"),
+        setting("Pull from Google Drive", "settings.setting.drivePull", ["security.drivePull", "security.drivePullDescription", "security.pull"], "download merge sync cloud backup ဆွဲရန်", "Pull from Google Drive"),
       ],
     },
     {
       key: "printer",
-      title: "Printer Settings",
-      description: "Bluetooth, USB OTG, and LAN thermal printer setup",
+      titleKey: "settings.category.printer",
+      descriptionKey: "settings.category.printerDescription",
       icon: Printer,
       color: "var(--ios-blue)",
-      keywords: "receipt printer thermal 58mm 80mm bluetooth usb otg lan escpos",
+      keywords: "receipt printer thermal 58mm 80mm bluetooth usb otg lan esc/pos ဘောင်ချာ ပရင်တာ",
       settings: [
-        {
-          title: "Printer Settings",
-          keywords: "receipt thermal 58mm 80mm bluetooth usb otg lan escpos",
-        },
+        setting("Receipt Printer", "printer.receiptPrinter", ["printer.receiptPrinting", "printer.receiptPrinter", "printer.receiptPrinterDescription", "printer.enableThermal"], "thermal receipt printing enable disable ဘောင်ချာ ပုံနှိပ်", "Receipt Printer"),
+        setting("Printer Connection", "printer.connection", ["printer.connection", "printer.connectionLabel", "printer.chooseBluetooth", "printer.chooseUsb", "printer.discoveryAndroidOnly", "printer.bluetoothPrinters", "printer.usbPrinters"], "Bluetooth USB OTG LAN connection transport ESC/POS ချိတ်ဆက်မှု", "Printer Connection"),
+        setting("Printer Host / IP Address", "printer.hostLabel", ["printer.hostLabel"], "LAN host ip address network 192.168.1.100", "Printer Connection"),
+        setting("Printer TCP Port", "printer.tcpPort", ["printer.tcpPort"], "LAN network port TCP", "Printer Connection"),
+        setting("Connect LAN Printer", "printer.connectLan", ["printer.connectLan", "printer.lanAndroidOnly"], "LAN connect socket network ချိတ်ရန်", "Printer Connection"),
+        setting("Choose Bluetooth Printer", "printer.chooseBluetooth", ["printer.chooseBluetooth", "printer.bluetoothPrinters", "printer.chooseEscPos"], "Bluetooth paired discover printer ESC/POS", "Printer Connection"),
+        setting("Choose USB OTG Printer", "printer.chooseUsb", ["printer.chooseUsb", "printer.usbPrinters", "printer.usbAdapterHint"], "USB OTG adapter discover printer", "Printer Connection"),
+        setting("Paper Size", "printer.paperSize", ["printer.paperSize", "printer.paperSizeDescription", "printer.paperSizeLabel"], "58mm 80mm receipt width slip paper စက္ကူ", "Paper Size"),
+        setting("Print Footer Note", "printer.footerNote", ["printer.footerNote", "printer.footerPlaceholder", "printer.footerDescription"], "receipt footer note bottom text မှတ်ချက်", "Print Footer Note"),
+        setting("Connected Printer", "printer.connectedPrinter", ["printer.connectedPrinter", "printer.savedPrinter", "printer.lastPrinter", "printer.noPrinter", "printer.connected", "printer.notConnected"], "status printer name Bluetooth USB LAN connection", "Connected Printer"),
+        setting("Reconnect Printer", "printer.reconnect", ["printer.reconnect", "printer.choosePairedFirst", "printer.chooseUsbFirst", "printer.enterLanAddress"], "reconnect connect again ပြန်ချိတ်", "Connected Printer"),
+        setting("Disconnect Printer", "printer.disconnect", ["printer.disconnect", "printer.disconnectedToast"], "disconnect ဖြုတ်ရန်", "Connected Printer"),
+        setting("Test Print", "printer.testPrint", ["printer.testPrint", "printer.testSent"], "test receipt print စမ်းသပ်ရိုက်", "Connected Printer"),
+        setting("Receipt Preview", "printer.receiptPreview", ["printer.slipPreview", "printer.receiptPreview", "printer.expandPreview", "printer.collapsePreview", "printer.paper"], "slip preview paper ဘောင်ချာ preview", "Receipt Preview"),
       ],
     },
     {
       key: "about",
-      title: "About & Support",
-      description: "App details, updates, and privacy information",
+      titleKey: "settings.category.about",
+      descriptionKey: "settings.category.aboutDescription",
       icon: Info,
       color: "var(--ios-blue)",
-      keywords: "privacy update version support",
+      keywords: "privacy update version support about ကိုယ်ရေးလုံခြုံမှု",
       settings: [
-        { title: "Application", keywords: "app ledger technology" },
-        { title: "User Guide", keywords: "help instructions usage" },
-        { title: "Check for Updates", keywords: "github release update" },
-        {
-          title: "Check for Bug-Fix Update",
-          keywords: "ota web bundle bug fix github release",
-        },
-        { title: "Saved Customers", keywords: "customer count" },
-        { title: "Calculation Entries", keywords: "entry count" },
-        { title: "Calculation Formula", keywords: "2d formula" },
-        { title: "Local Storage Only", keywords: "privacy storage" },
-        { title: "App Version & Build", keywords: "version build" },
+        setting("Application", "settings.setting.application", ["ota.about", "ota.application", "ota.ledgerBuild"], "app ledger technology အက်ပ်", "Application"),
+        setting("User Guide", "settings.setting.userGuide", ["settings.setting.userGuide"], "help instructions usage manual လမ်းညွှန်", "User Guide"),
+        setting("Check for Updates", "settings.setting.checkUpdates", ["ota.checkForUpdates", "ota.checkingUpdates", "ota.currentBundle", "ota.update"], "github release update web bundle OTA", "Check for Updates"),
+        setting("Check for Bug-Fix Update", "settings.setting.checkOta", ["ota.checkBugFix", "ota.checkingBugFix", "ota.unsupported", "ota.noneAvailable"], "OTA hotfix bug fix web bundle update", "Check for Bug-Fix Update"),
+        setting("Update Web Bundle", "ota.update", ["ota.currentBundle", "ota.update", "ota.updateAvailable", "ota.localDataUnaffected"], "OTA apply download web bundle update", "Current Web Bundle"),
+        setting("Reset to Built-in Bundle", "ota.resetToBuiltIn", ["ota.resetToBuiltIn", "ota.resetDescription", "ota.resetBundle"], "OTA built in bundle restore reset", "Current Web Bundle"),
+        setting("Open APK Releases", "ota.apkReleases", ["ota.apkReleases", "ota.requiresNewerApk", "ota.apkInstructions"], "APK release download update", "Current Web Bundle"),
+        setting("Saved Customers", "settings.setting.savedCustomers", ["settings.setting.savedCustomers"], "customer count customers ဖောက်သည်", "Saved Customers"),
+        setting("Calculation Entries", "settings.setting.calculationEntries", ["settings.setting.calculationEntries"], "2d 3d entries calculations count စာရင်း", "Calculation Entries"),
+        setting("Calculation Formula", "settings.setting.calculationFormula", ["settings.setting.calculationFormula"], "2d 3d formula gameX DirectX RoundX calculation တွက်ချက်နည်း", "Calculation Formula"),
+        setting("Local Storage Only", "settings.setting.localStorage", ["settings.setting.localStorage", "ota.localStorageOnly", "ota.dataControl", "ota.editHistory"], "privacy data storage local device history ကိုယ်ရေးလုံခြုံမှု", "Local Storage Only"),
+        setting("App Version & Build", "settings.setting.appVersion", ["appVersion.section", "appVersion.label"], "version build application version ဗားရှင်း", "App Version & Build"),
       ],
     },
     {
       key: "diagnostics",
-      title: "Diagnostics",
-      description: "Developer Mode, Eruda Console, and sanitized error logs",
+      titleKey: "settings.category.diagnostics",
+      descriptionKey: "settings.category.diagnosticsDescription",
       icon: Bug,
       color: "var(--ios-orange)",
-      keywords: "developer dev ops eruda error log errors logs diagnostics copy",
+      keywords: "developer dev ops eruda error log errors logs diagnostics copy စစ်ဆေးချက်",
       settings: [
-        { title: "Developer Mode", keywords: "automatic error popup logs" },
-        { title: "Eruda Console", keywords: "eruda developer dev ops console" },
-        { title: "View / Copy Last Error", keywords: "diagnostics share log" },
+        setting("Developer Mode", "settings.setting.developerMode", ["diagnostics.developerMode", "diagnostics.developerDescription"], "automatic error popup logs dev ops", "Developer Mode"),
+        setting("Eruda Console", "settings.setting.erudaConsole", ["diagnostics.eruda", "diagnostics.erudaDescription"], "developer dev ops console", "Eruda Console"),
+        setting("View / Copy Last Error", "settings.setting.lastError", ["diagnostics.lastError", "diagnostics.viewCopyLastError", "diagnostics.capturedAt", "diagnostics.none", "diagnostics.copyError"], "diagnostics share log error copy view", "View / Copy Last Error"),
+        setting("Clear Error Log", "diagnostics.clear", ["diagnostics.clearLog", "diagnostics.errorCleared"], "clear delete diagnostic error history", "View / Copy Last Error"),
       ],
     },
     {
       key: "danger",
-      title: "Data Management",
-      description: "Delete all entries or customers",
+      titleKey: "settings.category.data",
+      descriptionKey: "settings.category.dataDescription",
       icon: Trash2,
       color: "var(--ios-red)",
       danger: true,
       keywords: "delete remove clear entries customers",
       settings: [
-        {
-          title: "Delete All Calculation Entries",
-          keywords: "remove clear 2d 3d entries",
-        },
-        {
-          title: "Delete All Customers",
-          keywords: "remove clear customers",
-        },
+        setting("Delete All Calculation Entries", "settings.setting.deleteEntries", ["settings.danger.entriesTitle", "settings.danger.entriesDescription", "settings.danger.deleteAll"], "remove clear 2d 3d entries calculations", "Delete All Calculation Entries"),
+        setting("Delete All Customers", "settings.setting.deleteCustomers", ["settings.danger.customersTitle", "settings.danger.customersDescription", "settings.danger.deleteAll"], "remove clear customers profiles", "Delete All Customers"),
       ],
     },
   ];
@@ -309,16 +388,26 @@ export default function SettingsView({
   const normalizedSearch = settingsSearch.trim().toLowerCase();
   const searchResults = normalizedSearch
     ? visibleCategories.flatMap((category) => {
-        const matchingSettings = category.settings.filter((setting) =>
-          `${setting.title} ${t(SETTING_TITLE_KEYS[setting.title] || "")} ${setting.keywords}`
-            .toLowerCase()
-            .includes(normalizedSearch),
+        const matchingSettings = category.settings.filter((item) =>
+          getLocalizedSearchText(
+            t,
+            [item.titleKey, ...item.searchKeys],
+            `${item.title} ${item.keywords}`,
+          ).includes(normalizedSearch),
         );
         if (matchingSettings.length > 0) {
           return matchingSettings.map((setting) => ({ category, setting }));
         }
-        const categoryText =
-          `${category.title} ${t(CATEGORY_TITLE_KEYS[category.key])} ${category.description} ${t(CATEGORY_DESCRIPTION_KEYS[category.key])} ${category.keywords}`.toLowerCase();
+        const categoryText = getLocalizedSearchText(
+          t,
+          [
+            category.titleKey,
+            category.descriptionKey,
+            CATEGORY_TITLE_KEYS[category.key],
+            CATEGORY_DESCRIPTION_KEYS[category.key],
+          ],
+          category.keywords,
+        );
         return categoryText.includes(normalizedSearch)
           ? [{ category, setting: null }]
           : [];
@@ -424,20 +513,41 @@ export default function SettingsView({
   }, [categoryParam, devOpsReady, devOpsUnlocked, navigate]);
 
   useEffect(() => {
-    if (!categoryParam || !highlightSetting) return;
+    if (highlightTimeoutRef.current) {
+      clearTimeout(highlightTimeoutRef.current);
+      highlightTimeoutRef.current = null;
+    }
+    if (highlightedTargetRef.current) {
+      highlightedTargetRef.current.classList.remove("settings-search-highlight");
+      highlightedTargetRef.current = null;
+    }
+    if (!categoryParam || !highlightSetting) return undefined;
     const frame = requestAnimationFrame(() => {
       const target = document.querySelector(
         `[data-setting-title="${CSS.escape(highlightSetting)}"]`,
-      );
+      ) || document.querySelector("[data-setting-highlight-fallback]");
       if (!target) return;
       target.scrollIntoView({ behavior: "smooth", block: "center" });
+      void target.offsetWidth;
       target.classList.add("settings-search-highlight");
-      setTimeout(
-        () => target.classList.remove("settings-search-highlight"),
-        1800,
-      );
+      highlightedTargetRef.current = target;
+      highlightTimeoutRef.current = setTimeout(() => {
+        target.classList.remove("settings-search-highlight");
+        highlightedTargetRef.current = null;
+        highlightTimeoutRef.current = null;
+      }, 1800);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (highlightTimeoutRef.current) {
+        clearTimeout(highlightTimeoutRef.current);
+        highlightTimeoutRef.current = null;
+      }
+      if (highlightedTargetRef.current) {
+        highlightedTargetRef.current.classList.remove("settings-search-highlight");
+        highlightedTargetRef.current = null;
+      }
+    };
   }, [categoryParam, highlightSetting]);
 
   if (categoryParam) {
@@ -466,6 +576,7 @@ export default function SettingsView({
         <header className="settings-category-page__header">
           <h1
             className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}
+            data-setting-highlight-fallback
           >
             {t(CATEGORY_TITLE_KEYS[activeConfig.key])}
           </h1>
@@ -561,8 +672,8 @@ export default function SettingsView({
               onClick={() =>
                 navigate(
                   `/settings/${category.key}${
-                    setting
-                      ? `?highlight=${encodeURIComponent(setting.title)}`
+                    setting?.highlight
+                      ? `?highlight=${encodeURIComponent(setting.highlight)}`
                       : ""
                   }`,
                 )
@@ -577,7 +688,7 @@ export default function SettingsView({
               <span className="settings-category-row__copy">
                 <span className="settings-category-row__title">
                   {setting
-                    ? t(SETTING_TITLE_KEYS[setting.title] || "")
+                    ? t(setting.titleKey)
                     : t(CATEGORY_TITLE_KEYS[category.key])}
                 </span>
                 <span className="settings-category-row__description">

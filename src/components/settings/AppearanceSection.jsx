@@ -100,7 +100,12 @@ export default function AppearanceSection({
 						>
 							<Languages size={16} />
 						</span>
-						<div className="ios-setting-title">{t("appearance.language")}</div>
+						<div
+							className="ios-setting-title"
+							data-setting-title="Language"
+						>
+							{t("appearance.language")}
+						</div>
 					</div>
 					<div style={{ width: "100%", marginTop: "0.5rem" }}>
 						<CustomSelect

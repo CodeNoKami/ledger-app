@@ -62,8 +62,6 @@ import { getFontPreset } from "./utils/fontPresets";
 import { useI18n } from "./i18n";
 import {
   DEFAULT_ENTRY_EDIT_LOCK_DURATION,
-  formatEntryEditLockStatus,
-  getEntryEditLockStatus,
   isEntryEditLocked,
   normalizeEntryEditLockDuration,
 } from "./utils/entryEditLock";
@@ -1053,11 +1051,7 @@ function LedgerShell() {
     previewText,
   }) => {
     if (prev && isEntryEditLocked(prev, entryEditLockDuration)) {
-      showToast(
-        formatEntryEditLockStatus(
-          getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
-        ),
-      );
+      showToast(t("card.entryEditLocked"));
       return;
     }
     haptic("selection");
@@ -1072,11 +1066,7 @@ function LedgerShell() {
         if (prev) {
           if (isEntryEditLocked(prev, entryEditLockDuration)) {
             setModal(null);
-            showToast(
-              formatEntryEditLockStatus(
-                getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
-              ),
-            );
+            showToast(t("card.entryEditLocked"));
             return;
           }
           const updated = {
@@ -1147,11 +1137,7 @@ function LedgerShell() {
     previewText,
   }) => {
     if (prev && isEntryEditLocked(prev, entryEditLockDuration)) {
-      showToast(
-        formatEntryEditLockStatus(
-          getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
-        ),
-      );
+      showToast(t("card.entryEditLocked"));
       return;
     }
     haptic("selection");
@@ -1166,11 +1152,7 @@ function LedgerShell() {
         if (prev) {
           if (isEntryEditLocked(prev, entryEditLockDuration)) {
             setModal(null);
-            showToast(
-              formatEntryEditLockStatus(
-                getEntryEditLockStatus(prev, entryEditLockDuration).remainingMs,
-              ),
-            );
+            showToast(t("card.entryEditLocked"));
             return;
           }
           const updated = {
@@ -1461,11 +1443,7 @@ function LedgerShell() {
         setHomeTab("daily");
         const found = entries.find((entry) => entry.id === id);
         if (isEntryEditLocked(found, entryEditLockDuration)) {
-          showToast(
-            formatEntryEditLockStatus(
-              getEntryEditLockStatus(found, entryEditLockDuration).remainingMs,
-            ),
-          );
+          showToast(t("card.entryEditLocked"));
           return;
         }
         navigateTo(`/edit/${id}`);
@@ -1499,11 +1477,7 @@ function LedgerShell() {
         setHomeTab("3d");
         const found = entries3d.find((e) => e.id === id) || null;
         if (isEntryEditLocked(found, entryEditLockDuration)) {
-          showToast(
-            formatEntryEditLockStatus(
-              getEntryEditLockStatus(found, entryEditLockDuration).remainingMs,
-            ),
-          );
+          showToast(t("card.entryEditLocked"));
           return;
         }
         setEditing3dEntry(found);

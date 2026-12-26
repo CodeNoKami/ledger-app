@@ -122,6 +122,8 @@ export default {
 	"card.share": "Share",
 	"card.printReceipt": "Print Receipt",
 	"card.edit": "Edit",
+	"card.entryEditLocked":
+		"This entry is locked for editing because its configured edit period has passed.",
 	"card.delete": "Delete",
 	"card.morningEvening": "Morning / Evening",
 	"card.morningWinEveningWin": "Morning Win / Evening Win",
@@ -442,7 +444,7 @@ export default {
 	"security.entryEditSection": "Entry Editing",
 	"security.entryEditLock": "Entry Edit Lock",
 	"security.entryEditDescription":
-		"Prevent editing 2D and 3D entries for a period after creation",
+		"New 2D and 3D entries remain editable at first and become locked after the selected number of days has passed.",
 	"security.never": "Never",
 	"security.days": "{count} days",
 	"security.default": "(default)",
@@ -814,15 +816,15 @@ export default {
 	"guide.yearly.note": "The summary includes both 2D and 3D activity.",
 	"guide.editLock.title": "Entry Edit Lock",
 	"guide.editLock.why":
-		"Add a pause before saved entries can be changed, helping protect recently recorded figures.",
+		"Newly created entries can be edited normally at first. They become locked for editing after the selected number of days has passed.",
 	"guide.editLock.step1":
 		"Open Settings > Security & Backup and find Entry Edit Lock.",
 	"guide.editLock.step2":
-		"Choose how long new entries should be protected from edits, or select Never.",
+		"Choose how many days after creation entries remain editable, or select Never to keep them editable.",
 	"guide.editLock.step3":
-		"After the lock period expires, entries can be edited as usual.",
+		"Entries remain editable during the selected period. Once that many days have passed since creation, editing is locked.",
 	"guide.editLock.note":
-		"The selected duration applies to both 2D and 3D entries. Choose Never to disable the lock.",
+		"The selected duration applies to both 2D and 3D entries. Choose Never to disable automatic edit locking.",
 	"guide.appearance.title": "Appearance & Themes",
 	"guide.appearance.why":
 		"Tune the app’s appearance and touch feedback to your preference.",

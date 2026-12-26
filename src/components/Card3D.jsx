@@ -23,7 +23,6 @@ import { shareLedgerText } from "../utils/shareLedger";
 import { haptic } from "../utils/haptics";
 import { printThermalReceipt } from "../utils/thermalReceipt";
 import {
-  formatEntryEditLockStatus,
   getEntryEditLockStatus,
 } from "../utils/entryEditLock";
 import { useOverlayStack } from "../utils/overlayStack";
@@ -77,7 +76,9 @@ function Card3D({
   );
 
   useEffect(() => {
-    if (!editLockStatus.locked) return undefined;
+    if (editLockStatus.locked || editLockStatus.remainingMs <= 0) {
+      return undefined;
+    }
     const timer = setTimeout(
       () => setLockClock(Date.now()),
       Math.min(editLockStatus.remainingMs + 1, 2147483647),
@@ -395,9 +396,10 @@ function Card3D({
         {editLockStatus.locked && (
           <div
             className="ios-edit-stamp tabular"
-            aria-label="Entry edit lock status"
+            aria-label={t("card.entryEditLocked")}
+            title={t("card.entryEditLocked")}
           >
-            {formatEntryEditLockStatus(editLockStatus.remainingMs)}
+            <Lock size={12} aria-hidden="true" />
           </div>
         )}
       </div>

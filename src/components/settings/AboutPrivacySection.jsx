@@ -452,7 +452,12 @@ export default function AboutPrivacySection({
                 <Download size={16} />
               </span>
               <div style={{ minWidth: 0 }}>
-                <div className="ios-setting-title">{t("ota.currentBundle")}</div>
+                <div
+                  className="ios-setting-title"
+                  data-setting-title="Current Web Bundle"
+                >
+                  {t("ota.currentBundle")}
+                </div>
                 <div className="ios-setting-desc tabular">
                   {otaStatus?.supported === false
                     ? t("ota.androidOnly")
@@ -597,7 +602,10 @@ export default function AboutPrivacySection({
               )}
             </span>
             <div>
-              <div className="ios-setting-title">
+              <div
+                className="ios-setting-title"
+                data-setting-title="Check for Bug-Fix Update"
+              >
                 {checkingOta ? t("ota.checking") : t("ota.checkBugFix")}
               </div>
               {otaMessage && (

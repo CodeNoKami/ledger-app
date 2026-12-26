@@ -362,7 +362,12 @@ export default function PrinterSettingsPage({
 				onToast={onToast}
 			/>
 
-			<div className="ios-section-label">{t("printer.connection")}</div>
+			<div
+				className="ios-section-label"
+				data-setting-title="Printer Connection"
+			>
+				{t("printer.connection")}
+			</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<IosSegmentedSlider
@@ -440,7 +445,12 @@ export default function PrinterSettingsPage({
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div>
-						<div className="ios-setting-title">{t("printer.paperSize")}</div>
+						<div
+							className="ios-setting-title"
+							data-setting-title="Paper Size"
+						>
+							{t("printer.paperSize")}
+						</div>
 						<div className="ios-setting-desc">
 							{t("printer.paperSizeDescription")}
 						</div>
@@ -453,7 +463,11 @@ export default function PrinterSettingsPage({
 					/>
 				</div>
 				<div className="ios-group-row ios-group-row--col">
-					<label className="ios-setting-title" htmlFor="printerFooterNote">
+					<label
+						className="ios-setting-title"
+						htmlFor="printerFooterNote"
+						data-setting-title="Print Footer Note"
+					>
 						{t("printer.footerNote")}
 					</label>
 					<textarea
@@ -480,7 +494,12 @@ export default function PrinterSettingsPage({
 				</div>
 			</div>
 
-			<div className="ios-section-label">{t("printer.connectedPrinter")}</div>
+			<div
+				className="ios-section-label"
+				data-setting-title="Connected Printer"
+			>
+				{t("printer.connectedPrinter")}
+			</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div
@@ -669,7 +688,12 @@ export default function PrinterSettingsPage({
 				</p>
 			)}
 
-			<div className="ios-section-label">{t("printer.slipPreview")}</div>
+			<div
+				className="ios-section-label"
+				data-setting-title="Receipt Preview"
+			>
+				{t("printer.slipPreview")}
+			</div>
 			<div className="ios-group">
 				<button
 					type="button"

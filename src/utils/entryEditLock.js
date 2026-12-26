@@ -49,16 +49,11 @@ export function getEntryEditLockStatus(
 
   const remainingMs = DURATION_MS[selectedDuration] - (now - createdAtMs);
   return {
-    locked: remainingMs < 0,
+    locked: remainingMs <= 0,
     remainingMs: Math.max(0, remainingMs),
   };
 }
 
 export function isEntryEditLocked(entry, duration, now) {
   return getEntryEditLockStatus(entry, duration, now).locked;
-}
-
-export function formatEntryEditLockStatus(remainingMs) {
-  const days = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
-  return "";
 }
