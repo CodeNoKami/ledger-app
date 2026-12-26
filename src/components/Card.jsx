@@ -311,7 +311,7 @@ function Card({
                       onClick={handlePrintReceipt}
                     >
                       <Printer size={14} />
-                      <span>Print 80mm Receipt</span>
+                      <span>Print Receipt</span>
                     </button>
                   )}
                   {!editLockStatus.locked && (

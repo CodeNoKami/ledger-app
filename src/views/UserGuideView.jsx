@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BookOpen } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { BookOpen } from "lucide-react";
 import {
   FALLBACK_VERSION,
   getCurrentAppVersionInfo,
@@ -97,8 +96,8 @@ const GUIDE_SECTIONS = [
     title: "Updates & Version Requirements",
     steps: [
       "Open Settings > About & Support and choose Check for Updates to check for a newer APK release.",
-      "Choose Check for Bug-Fix Update to check for an Android web-bundle update.",
-      "If a bundle requires a newer installed APK, install the APK update first, then check for the bundle update again.",
+      "Choose Check for Bug-Fix Update to check for an Android web-bundle update, then tap Update if a web-only hotfix is available.",
+      "Web-bundle updates do not change native code. If a fix requires native changes, install the newer APK first, then check for the bundle update again.",
     ],
     bullets: [
       "The installed app version and build are shown at the top of this guide.",
@@ -116,7 +115,6 @@ const GUIDE_SECTIONS = [
 ];
 
 export default function UserGuideView() {
-  const navigate = useNavigate();
   const [versionInfo, setVersionInfo] = useState({
     version: FALLBACK_VERSION,
     build: "",
@@ -148,19 +146,6 @@ export default function UserGuideView() {
 
   return (
     <article className="user-guide">
-      <button
-        type="button"
-        className="ios-pill-btn user-guide__back"
-        onClick={() =>
-          navigate("/settings/about?highlight=User%20Guide", {
-            replace: true,
-          })
-        }
-      >
-        <ArrowLeft size={16} />
-        Back to Settings
-      </button>
-
       <header className="user-guide__header">
         <div className="user-guide__eyebrow">
           <BookOpen size={16} />

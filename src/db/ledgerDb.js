@@ -12,6 +12,7 @@ const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
 const DB_VERSION = 5;
 const BATCH_CHUNK_SIZE = 500;
+const LEDGER_WRITE_DRAIN_TIMEOUT_MS = 30000;
 
 const WEB_KEYS = {
 	CUSTOMERS: "pure_ios_ledger_customers_v2",
@@ -125,6 +126,142 @@ export function createDefault3dEntries(customers = DEFAULT_CUSTOMERS) {
 let dbConn = null;
 let initPromise = null;
 let nativeSchemaReady = false;
+let ledgerWritePauseCount = 0;
+let activeLedgerWrites = 0;
+let activeLedgerTransactions = 0;
+const ledgerIdleWaiters = new Set();
+const ledgerWriteResumeWaiters = new Set();
+const guardedConnections = new WeakMap();
+
+function notifyLedgerIdle() {
+	if (activeLedgerWrites !== 0 || activeLedgerTransactions !== 0) return;
+	for (const resolve of ledgerIdleWaiters) resolve();
+	ledgerIdleWaiters.clear();
+}
+
+function waitForLedgerWriteResume() {
+	if (!ledgerWritePauseCount) return Promise.resolve();
+	return new Promise((resolve) => ledgerWriteResumeWaiters.add(resolve));
+}
+
+function notifyLedgerWriteResumed() {
+	if (ledgerWritePauseCount) return;
+	for (const resolve of ledgerWriteResumeWaiters) resolve();
+	ledgerWriteResumeWaiters.clear();
+}
+
+function waitForLedgerIdle() {
+	if (activeLedgerWrites === 0 && activeLedgerTransactions === 0) {
+		return Promise.resolve();
+	}
+
+	return new Promise((resolve, reject) => {
+		const finish = () => {
+			clearTimeout(timeout);
+			resolve();
+		};
+		const timeout = setTimeout(() => {
+			ledgerIdleWaiters.delete(finish);
+			reject(
+				new Error("Timed out waiting for active ledger writes to finish"),
+			);
+		}, LEDGER_WRITE_DRAIN_TIMEOUT_MS);
+		ledgerIdleWaiters.add(finish);
+	});
+}
+
+function guardNativeLedgerConnection(connection) {
+	const existing = guardedConnections.get(connection);
+	if (existing) return existing;
+
+	// Hold native writes until OTA reloads can safely wait for active work.
+	const state = { transactionActive: false };
+	const guarded = new Proxy(connection, {
+		get(target, property) {
+			const method = Reflect.get(target, property, target);
+			if (typeof method !== "function") return method;
+			const invoke = method.bind(target);
+
+			if (property === "beginTransaction") {
+				return async (...args) => {
+					while (ledgerWritePauseCount && !state.transactionActive) {
+						await waitForLedgerWriteResume();
+					}
+					state.transactionActive = true;
+					activeLedgerTransactions += 1;
+					try {
+						return await invoke(...args);
+					} catch (error) {
+						state.transactionActive = false;
+						activeLedgerTransactions -= 1;
+						notifyLedgerIdle();
+						throw error;
+					}
+				};
+			}
+
+			if (
+				property === "commitTransaction" ||
+				property === "rollbackTransaction"
+			) {
+				return async (...args) => {
+					const result = await invoke(...args);
+					if (state.transactionActive) {
+						state.transactionActive = false;
+						activeLedgerTransactions -= 1;
+						notifyLedgerIdle();
+					}
+					return result;
+				};
+			}
+
+			if (
+				property === "run" ||
+				property === "execute" ||
+				property === "executeSet"
+			) {
+				return async (...args) => {
+					while (
+						ledgerWritePauseCount &&
+						!state.transactionActive
+					) {
+						await waitForLedgerWriteResume();
+					}
+					activeLedgerWrites += 1;
+					try {
+						return await invoke(...args);
+					} finally {
+						activeLedgerWrites -= 1;
+						notifyLedgerIdle();
+					}
+				};
+			}
+
+			return invoke;
+		},
+	});
+	guardedConnections.set(connection, guarded);
+	return guarded;
+}
+
+export async function pauseLedgerDbWrites() {
+	ledgerWritePauseCount += 1;
+	try {
+		await waitForLedgerIdle();
+	} catch (error) {
+		ledgerWritePauseCount -= 1;
+		notifyLedgerWriteResumed();
+		throw error;
+	}
+
+	let released = false;
+	return () => {
+		if (released) return;
+		released = true;
+		ledgerWritePauseCount -= 1;
+		notifyLedgerWriteResumed();
+	};
+}
 
 function createLedgerDbError(code, stage, message, cause) {
 	const causeMessage = cause?.message || (cause ? String(cause) : "");
@@ -698,7 +835,9 @@ async function resetAndReopenNativeLedgerDB(error, stage) {
 	}
 
 	try {
-		const freshConn = await createNativeLedgerConnection();
+		const freshConn = guardNativeLedgerConnection(
+			await createNativeLedgerConnection(),
+		);
 		await openAndInitializeNativeSchema(freshConn);
 		dbConn = freshConn;
 		nativeSchemaReady = true;
@@ -738,7 +877,9 @@ async function initializeNativeLedgerDB() {
 	}
 
 	try {
-		const conn = dbConn || (await createNativeLedgerConnection());
+		const conn = guardNativeLedgerConnection(
+			dbConn || (await createNativeLedgerConnection()),
+		);
 		await openAndInitializeNativeSchema(conn);
 		dbConn = conn;
 		nativeSchemaReady = true;

@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   CalendarDays,
   ChevronRight,
@@ -83,6 +88,7 @@ export default function SettingsView({
   const [devOpsUnlocked, setDevOpsUnlocked] = useState(getDevOpsUnlocked);
   const [devOpsReady, setDevOpsReady] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { category: categoryParam } = useParams();
   const [searchParams] = useSearchParams();
   const highlightSetting = searchParams.get("highlight") || "";
@@ -176,11 +182,11 @@ export default function SettingsView({
       description: "Bluetooth, USB OTG, and LAN thermal printer setup",
       icon: Printer,
       color: "var(--ios-blue)",
-      keywords: "receipt printer thermal 80mm bluetooth usb otg lan escpos",
+      keywords: "receipt printer thermal 58mm 80mm bluetooth usb otg lan escpos",
       settings: [
         {
           title: "Printer Settings",
-          keywords: "receipt thermal 80mm bluetooth usb otg lan escpos",
+          keywords: "receipt thermal 58mm 80mm bluetooth usb otg lan escpos",
         },
       ],
     },
@@ -330,7 +336,13 @@ export default function SettingsView({
             customersCount={customersCount}
             entriesCount={entriesCount}
             onToast={onToast}
-            onOpenUserGuide={() => navigate("/user-guide")}
+            onOpenUserGuide={() =>
+              navigate("/user-guide", {
+                state: {
+                  returnTo: `${location.pathname}${location.search}`,
+                },
+              })
+            }
           />
           <AppVersionSection
             appName="Ledger"

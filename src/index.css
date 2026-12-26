@@ -102,6 +102,49 @@
 		background: transparent;
 	}
 
+	.printer-slip-preview-scroll {
+		width: fit-content;
+		max-width: 100%;
+		max-height: 23rem;
+		margin: 0 auto;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(
+				in srgb,
+				var(--ios-accent) 28%,
+				rgba(120, 120, 128, 0.3)
+			)
+			transparent;
+	}
+
+	.printer-slip-preview-scroll::-webkit-scrollbar {
+		width: 5px;
+		height: 5px;
+	}
+
+	.printer-slip-preview-scroll::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	.printer-slip-preview-scroll::-webkit-scrollbar-thumb {
+		background: color-mix(
+			in srgb,
+			var(--ios-accent) 28%,
+			rgba(120, 120, 128, 0.3)
+		);
+		border-radius: 9999px;
+	}
+
+	.printer-slip-preview-scroll::-webkit-scrollbar-thumb:hover {
+		background: color-mix(
+			in srgb,
+			var(--ios-accent) 42%,
+			rgba(120, 120, 128, 0.5)
+		);
+	}
+
 	/* Customer Table horizontal scrollbar ကို accent color နဲ့ ပိုပေါ်အောင် ညှိခြင်း */
 	.ios-customer-table-wrap::-webkit-scrollbar {
 		height: 5px;
@@ -190,6 +233,18 @@
 		align-items: center;
 		gap: 0.45rem;
 		flex-shrink: 0;
+	}
+
+	.ios-topbar__brand {
+		display: inline-flex;
+		align-items: center;
+		flex: 0 0 auto;
+	}
+
+	.ios-topbar__brand svg {
+		display: block;
+		width: auto;
+		height: 27px;
 	}
 
 	/* ================================
@@ -1973,10 +2028,6 @@
 		color: var(--ios-label);
 	}
 
-	.user-guide__back {
-		margin: 0.1rem 0 1.25rem;
-	}
-
 	.user-guide__header {
 		margin-bottom: 1.25rem;
 	}
@@ -2699,6 +2750,11 @@
 	/* Touch device တွေမှာ scrollbar ကို ပါးပြီး မရှုပ်ထွေးအောင် ထားခြင်း */
 	@media (hover: none) and (pointer: coarse) {
 		::-webkit-scrollbar {
+			width: 3px;
+			height: 3px;
+		}
+
+		.printer-slip-preview-scroll::-webkit-scrollbar {
 			width: 3px;
 			height: 3px;
 		}

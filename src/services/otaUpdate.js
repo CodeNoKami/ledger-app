@@ -3,6 +3,7 @@ import { Preferences } from "@capacitor/preferences";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { httpRequest } from "./httpClient.js";
 import { GITHUB_OWNER, GITHUB_REPO, getCurrentAppVersionInfo } from "../utils/appUpdate";
+import { pauseLedgerDbWrites } from "../db/ledgerDb.js";
 
 const RELEASES_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
 const OTA_CHANNEL_TAG = "ota-channel-stable";
@@ -304,38 +305,11 @@ export async function checkForOtaUpdate() {
 					debug,
 				};
 			} else {
-				const bundle = await CapacitorUpdater.download({
-					url: manifest.url,
-					version: manifest.version,
-					checksum: manifest.sha256,
-				});
-				await Preferences.set({
-					key: PENDING_OTA_KEY,
-					value: JSON.stringify({
-						version: manifest.version,
-						queuedAt: Date.now(),
-					}),
-				});
-				try {
-					await CapacitorUpdater.next({ id: bundle.id });
-				} catch (error) {
-					try {
-						await Preferences.remove({ key: PENDING_OTA_KEY });
-					} catch (cleanupError) {
-						throw new AggregateError(
-							[error, cleanupError],
-							"Could not queue OTA update or clear its pending state",
-							{ cause: cleanupError },
-						);
-					}
-					throw error;
-				}
 				result = {
-					status: "update-queued",
+					status: "update-available",
 					currentVersion: currentState.currentVersion,
 					latestVersion: manifest.version,
 					manifestVersion: manifest.version,
-					pendingVersion: manifest.version,
 					notes: manifest.notes,
 					debug,
 				};
@@ -362,15 +336,85 @@ export async function checkForOtaUpdate() {
 	return { ...result, lastOtaCheckAt: checkedAt };
 }
 
+export async function applyOtaUpdate({ onProgress } = {}) {
+	if (Capacitor.getPlatform() !== "android") {
+		throw new Error("Web-bundle updates are only available on Android");
+	}
+
+	onProgress?.({ phase: "checking", percent: 0 });
+	const [{ manifest }, appInfo, currentState] = await Promise.all([
+		fetchManifest(),
+		getCurrentAppVersionInfo(),
+		getOtaStatus(),
+	]);
+	const nativeVersionCode = Number(appInfo.build) || 0;
+	if (!nativeVersionCode) {
+		throw new Error("Could not read the installed Android versionCode");
+	}
+	if (nativeVersionCode < manifest.minNativeVersionCode) {
+		throw new Error(
+			"This web-bundle update requires a newer APK. Install the latest app version first.",
+		);
+	}
+	if (!isNewerOtaVersion(manifest.version, currentState, appInfo.version)) {
+		throw new Error("The checked web-bundle update is no longer available");
+	}
+
+	onProgress?.({ phase: "downloading", percent: 0 });
+	const listener = await CapacitorUpdater.addListener(
+		"updaterEvent",
+		(event) => {
+			if (event?.type !== "download") return;
+			const percent = Number(event.data?.percent);
+			if (!Number.isFinite(percent)) return;
+			onProgress?.({
+				phase: "downloading",
+				percent: Math.max(0, Math.min(100, percent)),
+			});
+		},
+	);
+
+	try {
+		const bundle = await CapacitorUpdater.download({
+			url: manifest.url,
+			version: manifest.version,
+			checksum: manifest.sha256,
+		});
+		if (!bundle?.id) {
+			throw new Error("The downloaded web bundle has no activation ID");
+		}
+
+		onProgress?.({ phase: "waiting", percent: 100 });
+		const releaseWrites = await pauseLedgerDbWrites();
+		try {
+			onProgress?.({ phase: "applying", percent: 100 });
+			await CapacitorUpdater.set({ id: bundle.id });
+			return {
+				status: "applied",
+				version: manifest.version,
+			};
+		} finally {
+			releaseWrites();
+		}
+	} finally {
+		await listener.remove();
+	}
+}
+
 export async function resetOtaToBuiltin() {
 	if (Capacitor.getPlatform() !== "android") {
 		throw new Error("OTA reset is only available on Android");
 	}
-	await Promise.all([
-		Preferences.remove({ key: APPLIED_OTA_KEY }),
-		Preferences.remove({ key: PENDING_OTA_KEY }),
-	]);
-	await CapacitorUpdater.reset({ toLastSuccessful: false });
+	const releaseWrites = await pauseLedgerDbWrites();
+	try {
+		await Promise.all([
+			Preferences.remove({ key: APPLIED_OTA_KEY }),
+			Preferences.remove({ key: PENDING_OTA_KEY }),
+		]);
+		await CapacitorUpdater.reset({ toLastSuccessful: false });
+	} finally {
+		releaseWrites();
+	}
 }
 
 /** Confirm native bundle readiness without delaying app startup. */

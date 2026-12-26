@@ -8,6 +8,8 @@ export const DEFAULT_PRINTER_SETTINGS = {
 	usbDeviceName: "",
 	lanHost: "",
 	lanPort: 9100,
+	paperSize: "80mm",
+	printFooterNote: "",
 };
 
 export const PRINTER_SETTING_KEYS = Object.keys(DEFAULT_PRINTER_SETTINGS);
@@ -28,6 +30,12 @@ function normalizeText(value) {
 	return typeof value === "string" ? value.trim() : "";
 }
 
+function normalizePaperSize(value) {
+	return value === "58mm" || value === "80mm"
+		? value
+		: DEFAULT_PRINTER_SETTINGS.paperSize;
+}
+
 export function normalizePrinterSettings(value = {}) {
 	const settings =
 		value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -45,5 +53,7 @@ export function normalizePrinterSettings(value = {}) {
 		usbDeviceName: normalizeText(settings.usbDeviceName),
 		lanHost: normalizeText(settings.lanHost),
 		lanPort: normalizePort(settings.lanPort),
+		paperSize: normalizePaperSize(settings.paperSize),
+		printFooterNote: normalizeText(settings.printFooterNote),
 	};
 }

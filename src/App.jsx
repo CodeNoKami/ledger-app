@@ -12,6 +12,7 @@ import {
   Route,
   useNavigate,
   useLocation,
+  useNavigationType,
 } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -157,10 +158,20 @@ function getPageTitle(path, tab) {
 function LedgerShell() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const path = location.pathname || "/";
 
   const initialPrefs = loadPrefs();
   const appRootRef = useRef(null);
+  const routeStackRef = useRef({
+    entries: [
+      {
+        key: location.key,
+        path: `${location.pathname}${location.search}${location.hash}`,
+      },
+    ],
+    index: 0,
+  });
   const backupFileInputRef = useRef(null);
   const scrollTopRef = useRef({ winScrollY: 0, rootScrollY: 0 });
   const undoTimerRef = useRef(null);
@@ -756,44 +767,116 @@ function LedgerShell() {
   );
 
   useEffect(() => {
+    const stack = routeStackRef.current;
+    const currentRoute = {
+      key: location.key,
+      path: `${location.pathname}${location.search}${location.hash}`,
+    };
+
+    if (stack.entries[stack.index]?.key === currentRoute.key) return;
+
+    if (navigationType === "PUSH") {
+      stack.entries = stack.entries.slice(0, stack.index + 1);
+      stack.entries.push(currentRoute);
+      stack.index += 1;
+    } else if (navigationType === "REPLACE") {
+      stack.entries[stack.index] = currentRoute;
+    } else {
+      const previousIndex = stack.entries.findIndex(
+        (entry) => entry.key === currentRoute.key,
+      );
+      if (previousIndex >= 0) {
+        stack.index = previousIndex;
+      } else {
+        stack.entries = [currentRoute];
+        stack.index = 0;
+      }
+    }
+  }, [
+    location.hash,
+    location.key,
+    location.pathname,
+    location.search,
+    navigationType,
+  ]);
+
+  const handleBack = useCallback(() => {
+    if (isLocked) return;
+
+    if (closeTopOverlay()) {
+      haptic("light");
+      return;
+    }
+
+    if (modal) {
+      haptic("light");
+      setModal(null);
+      return;
+    }
+
+    if (path !== "/") {
+      haptic("light");
+      const stack = routeStackRef.current;
+      if (stack.index > 0) {
+        const destination = stack.entries[stack.index - 1]?.path;
+        if (destination === "/") {
+          setEditing3dEntry(null);
+          setActiveDraft2d(null);
+          setActiveDraft3d(null);
+        }
+        navigate(-1);
+        return;
+      }
+
+      const returnTo = location.state?.returnTo;
+      const safeReturnTo =
+        typeof returnTo === "string" &&
+        returnTo.startsWith("/") &&
+        !returnTo.startsWith("//") &&
+        returnTo !== path
+          ? returnTo
+          : null;
+      const fallback = path.startsWith("/settings/")
+        ? "/settings"
+        : path === "/user-guide"
+          ? "/settings/about"
+          : "/";
+      const target = safeReturnTo || fallback;
+      if (target === "/") {
+        setEditing3dEntry(null);
+        setActiveDraft2d(null);
+        setActiveDraft3d(null);
+      }
+      navigate(target, { replace: true });
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastBackPressRef.current < 2000) {
+      CapacitorApp.exitApp();
+    } else {
+      lastBackPressRef.current = now;
+      haptic("light");
+      showToast("Press back again to exit");
+    }
+  }, [
+    haptic,
+    isLocked,
+    location.state,
+    modal,
+    navigate,
+    path,
+    showToast,
+  ]);
+
+  useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
     let listenerHandle;
     let cancelled = false;
     (async () => {
       try {
-        const handle = await CapacitorApp.addListener("backButton", () => {
-          if (isLocked) return;
-
-          if (closeTopOverlay()) {
-            haptic("light");
-            return;
-          }
-
-          if (modal) {
-            haptic("light");
-            setModal(null);
-            return;
-          }
-
-          if (path !== "/") {
-            haptic("light");
-            setEditing3dEntry(null);
-            setActiveDraft2d(null);
-            setActiveDraft3d(null);
-            navigate("/");
-            return;
-          }
-
-          const now = Date.now();
-          if (now - lastBackPressRef.current < 2000) {
-            CapacitorApp.exitApp();
-          } else {
-            lastBackPressRef.current = now;
-            haptic("light");
-            showToast("Press back again to exit");
-          }
-        });
+        const handle = await CapacitorApp.addListener("backButton", handleBack);
         if (cancelled) {
           handle.remove();
         } else {
@@ -808,7 +891,7 @@ function LedgerShell() {
       cancelled = true;
       listenerHandle?.remove();
     };
-  }, [path, modal, isLocked, haptic, navigate, showToast]);
+  }, [handleBack]);
 
   const handleUndoDelete = useCallback(async () => {
     if (!undoAction) return;
@@ -1437,6 +1520,7 @@ function LedgerShell() {
         path={path}
         titleText={titleText}
         isScrolled={isScrolled}
+        onBack={handleBack}
         onNavigate={(target) => {
           if (target === "/") {
             setEditing3dEntry(null);

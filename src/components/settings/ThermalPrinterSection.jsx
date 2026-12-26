@@ -11,8 +11,8 @@ export default function ThermalPrinterSection({
 		onChangeEnabled?.(nextEnabled);
 		onToast?.(
 			nextEnabled
-				? "80mm receipt printing enabled"
-				: "80mm receipt printing disabled",
+				? "Thermal receipt printing enabled"
+				: "Thermal receipt printing disabled",
 		);
 	};
 
@@ -43,14 +43,14 @@ export default function ThermalPrinterSection({
 								Receipt Printer
 							</div>
 							<div className="ios-setting-desc">
-								Show 80mm thermal printing options in entry menus
+								Show thermal printing options in entry menus
 							</div>
 						</div>
 					</div>
 					<IosSwitch
 						checked={enabled === true}
 						onChange={handleChange}
-						ariaLabel="Enable 80mm thermal receipt printing"
+						ariaLabel="Enable thermal receipt printing"
 					/>
 				</div>
 			</div>

@@ -4,8 +4,15 @@ import {
 	Layers,
 	Settings,
 } from "lucide-react";
+import ledgerLogoSvg from "../assets/svg/icon.svg?raw";
 
-export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
+export default function Topbar({
+	path,
+	titleText,
+	isScrolled,
+	onBack,
+	onNavigate,
+}) {
 	const isHome = path === "/";
 
 	return (
@@ -17,22 +24,23 @@ export default function Topbar({ path, titleText, isScrolled, onNavigate }) {
 		>
 			<button
 				type="button"
-				className={`ios-pill-btn ios-pill-btn--tint ${
+				className={`ios-pill-btn ${
 					isHome ? "ios-pill-btn--static" : ""
 				}`}
+				aria-label={isHome ? undefined : "Back"}
 				onClick={
 					isHome
 						? undefined
-						: () =>
-								onNavigate(
-									path.startsWith("/settings/")
-										? "/settings"
-										: "/",
-								)
+						: onBack
 				}
 			>
 				{!isHome && <ChevronLeft size={16} strokeWidth={2.2} />}
-				<span>{isHome ? "Ledger" : "Back"}</span>
+				{isHome && (
+					<span
+						className="ios-topbar__brand"
+						dangerouslySetInnerHTML={{ __html: ledgerLogoSvg }}
+					/>
+				)}
 			</button>
 
 			<div className="ios-topbar__title ios-navigation-title--inline">

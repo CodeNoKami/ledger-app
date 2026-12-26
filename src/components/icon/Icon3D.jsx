@@ -1,6 +1,12 @@
-export function Icon3D({ size = 18, strokeWidth = 1.8, className = "" }) {
+export function Icon3D({
+	size = 24,
+	strokeWidth = 2,
+	className = "",
+	...props
+}) {
 	return (
 		<svg
+			xmlns="http://www.w3.org/2000/svg"
 			width={size}
 			height={size}
 			viewBox="0 0 24 24"
@@ -11,22 +17,11 @@ export function Icon3D({ size = 18, strokeWidth = 1.8, className = "" }) {
 			strokeLinejoin="round"
 			className={className}
 			aria-hidden="true"
+			{...props}
 		>
-			<path d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z" />
-			<text
-				x="12"
-				y="12.5"
-				textAnchor="middle"
-				dominantBaseline="central"
-				fill="currentColor"
-				stroke="none"
-				fontSize="7.75"
-				fontWeight="700"
-				fontFamily="system-ui, -apple-system, sans-serif"
-				letterSpacing="0.2"
-			>
-				3D
-			</text>
+			<circle cx="12" cy="12" r="10" />
+			<path d="M6.8 8.6a2 1.4 0 0 1 3.5.9c0 .9-.8 1.5-2 1.5 1.3 0 2.2.7 2.2 1.6a2.1 1.5 0 0 1-3.7.9" />
+			<path d="M13.2 8.2h1.6a2.8 2.8 0 0 1 0 5.6h-1.6Z" />
 		</svg>
 	);
 }

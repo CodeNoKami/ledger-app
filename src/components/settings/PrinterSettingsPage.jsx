@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
-import { Bluetooth, Check, Printer, RefreshCw, Usb, Wifi } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	Bluetooth,
+	ChevronDown,
+	Printer,
+	RefreshCw,
+	Usb,
+} from "lucide-react";
 import ThermalPrinterSection from "./ThermalPrinterSection";
 import { useOverlayStack } from "../../utils/overlayStack";
 import { normalizePrinterSettings } from "../../utils/printerSettings";
+import IosSegmentedSlider from "../IosSegmentedSlider";
 import {
 	connectBluetoothPrinter,
 	connectLanPrinter,
@@ -13,21 +20,25 @@ import {
 	listBluetoothPrinters,
 	listUsbPrinters,
 } from "../../utils/nativeThermalPrinter";
-import { printThermalReceipt } from "../../utils/thermalReceipt";
+import {
+	createThermalReceiptHtml,
+	printThermalReceipt,
+} from "../../utils/thermalReceipt";
 
 const TRANSPORTS = [
-	{ id: "bluetooth", label: "Bluetooth", Icon: Bluetooth },
-	{ id: "usb", label: "USB OTG", Icon: Usb },
+	{ value: "bluetooth", label: "Bluetooth" },
+	{ value: "usb", label: "USB OTG" },
+	{ value: "lan", label: "LAN" },
+];
+const PAPER_SIZES = [
+	{ value: "58mm", label: "58mm" },
+	{ value: "80mm", label: "80mm" },
 ];
 
 const TEST_RECEIPT = {
 	title: "LEDGER PRINTER TEST",
 	customer: "Printer connection check",
 	date: new Date().toLocaleDateString(),
-	rows: [
-		["Paper width", "80mm"],
-		["Connection", "ESC/POS"],
-	],
 	totalLabel: "Status",
 	totalValue: "READY",
 };
@@ -68,6 +79,43 @@ function getConfiguredPrinter(settings) {
 		: null;
 }
 
+function createTestReceipt(settings) {
+	return {
+		...TEST_RECEIPT,
+		rows: [
+			["Paper size", settings.paperSize],
+			["Connection", "ESC/POS"],
+		],
+		paperSize: settings.paperSize,
+		footerNote: settings.printFooterNote,
+	};
+}
+
+const PREVIEW_RECEIPT_STYLES = `
+	html, body { overflow: hidden !important; }
+	@media screen {
+		body { max-width: calc(100% - 4mm); padding: 2mm; }
+		.row > .value {
+			flex: 0 0 auto;
+			max-width: 48%;
+			white-space: nowrap;
+			overflow-wrap: normal;
+			word-break: normal;
+		}
+		.footer-note {
+			overflow-wrap: break-word;
+			word-break: normal;
+		}
+	}
+`;
+
+function createPreviewHtml(receipt) {
+	return createThermalReceiptHtml(receipt).replace(
+		"</style>",
+		`${PREVIEW_RECEIPT_STYLES}</style>`,
+	);
+}
+
 export default function PrinterSettingsPage({
 	settings: rawSettings,
 	onUpdateSettings,
@@ -84,6 +132,16 @@ export default function PrinterSettingsPage({
 	const [error, setError] = useState("");
 	const [lanHost, setLanHost] = useState(settings.lanHost);
 	const [lanPort, setLanPort] = useState(String(settings.lanPort));
+	const [previewExpanded, setPreviewExpanded] = useState(false);
+	const { paperSize, printFooterNote } = settings;
+	const previewReceipt = useMemo(
+		() => createTestReceipt({ paperSize, printFooterNote }),
+		[paperSize, printFooterNote],
+	);
+	const previewHtml = useMemo(
+		() => createPreviewHtml(previewReceipt),
+		[previewReceipt],
+	);
 
 	const closePicker = useCallback(() => setPicker(null), []);
 	useOverlayStack(Boolean(picker), closePicker);
@@ -269,7 +327,7 @@ export default function PrinterSettingsPage({
 	const testPrint = async () => {
 		setBusy(true);
 		try {
-			await printThermalReceipt(TEST_RECEIPT);
+			await printThermalReceipt(previewReceipt);
 			onToast?.("Test receipt sent to printer");
 		} catch (printError) {
 			showError(printError);
@@ -281,16 +339,16 @@ export default function PrinterSettingsPage({
 	const activeTransport = connection.connected
 		? connection.transport
 		: settings.printerTransport;
+	const savedPrinter = getConfiguredPrinter(settings);
 	const activePrinter = connection.connected
 		? connection.printer
-		: getConfiguredPrinter(settings);
+		: savedPrinter || connection.printer;
 	const transportLabel =
 		activeTransport === "usb"
 			? "USB"
 			: activeTransport === "lan"
 			? "LAN"
 			: "Bluetooth";
-
 	return (
 		<div className="printer-settings-page">
 			<ThermalPrinterSection
@@ -303,111 +361,121 @@ export default function PrinterSettingsPage({
 
 			<div className="ios-section-label">Connection</div>
 			<div className="ios-group">
-				{TRANSPORTS.map(({ id, label, Icon }) => (
-					<button
-						key={id}
-						type="button"
-						className="ios-group-row ios-group-row--btn"
-						aria-pressed={settings.printerTransport === id}
-						onClick={() => updateSettings({ printerTransport: id })}
-						style={{
-							border:
-								settings.printerTransport === id
-									? "1px solid var(--accent)"
-									: undefined,
-						}}
-					>
-						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
-						>
-							<Icon size={16} />
-						</span>
-						<span style={{ flex: 1, textAlign: "left" }}>{label}</span>
-						{settings.printerTransport === id && (
-							<Check
-								size={17}
-								color="var(--accent)"
-								aria-label="Selected"
-							/>
-						)}
-					</button>
-				))}
 				<div className="ios-group-row ios-group-row--col">
-					<button
-						type="button"
-						className="ios-primary-cta"
-						disabled={!isAndroidPrinterAvailable() || busy}
-						onClick={() => openPicker(settings.printerTransport)}
-					>
-						{settings.printerTransport === "bluetooth"
-							? "Choose Paired Bluetooth Printer"
-							: "Choose USB OTG Printer"}
-					</button>
-					{!isAndroidPrinterAvailable() && (
-						<div className="ios-setting-desc" role="status">
-							Bluetooth and USB discovery require the Ledger Android app.
-						</div>
-					)}
+					<IosSegmentedSlider
+						options={TRANSPORTS}
+						value={settings.printerTransport}
+						ariaLabel="Printer connection"
+						onChange={(printerTransport) =>
+							updateSettings({ printerTransport })
+						}
+					/>
 				</div>
+				{settings.printerTransport === "lan" ? (
+					<form
+						className="ios-group-row ios-group-row--col"
+						onSubmit={connectLan}
+					>
+						<label className="ios-setting-title" htmlFor="lanPrinterHost">
+							Printer host / IP address
+						</label>
+						<input
+							id="lanPrinterHost"
+							className="ios-input"
+							autoComplete="off"
+							value={lanHost}
+							onChange={(event) => setLanHost(event.target.value)}
+							placeholder="192.168.1.100"
+						/>
+						<label className="ios-setting-title" htmlFor="lanPrinterPort">
+							TCP port
+						</label>
+						<input
+							id="lanPrinterPort"
+							className="ios-input"
+							type="number"
+							min="1"
+							max="65535"
+							value={lanPort}
+							onChange={(event) => setLanPort(event.target.value)}
+						/>
+						<button
+							type="submit"
+							className="ios-primary-cta"
+							disabled={busy || !isAndroidPrinterAvailable()}
+						>
+							Connect LAN Printer
+						</button>
+						{!isAndroidPrinterAvailable() && (
+							<div className="ios-setting-desc" role="status">
+								LAN socket printing requires the Ledger Android app.
+							</div>
+						)}
+					</form>
+				) : (
+					<div className="ios-group-row ios-group-row--col">
+						<button
+							type="button"
+							className="ios-primary-cta"
+							disabled={busy || !isAndroidPrinterAvailable()}
+							onClick={() => void openPicker(settings.printerTransport)}
+						>
+							{settings.printerTransport === "bluetooth"
+								? "Choose Paired Bluetooth Printer"
+								: "Choose USB OTG Printer"}
+						</button>
+						{!isAndroidPrinterAvailable() && (
+							<div className="ios-setting-desc" role="status">
+								Bluetooth and USB discovery require the Ledger Android app.
+							</div>
+						)}
+					</div>
+				)}
 			</div>
 
-			<details className="ios-group printer-settings-page__lan">
-				<summary className="ios-group-row ios-group-row--btn">
-					<span
-						className="ios-icon"
-						style={{ backgroundColor: "var(--ios-green)" }}
-					>
-						<Wifi size={16} />
-					</span>
-					<span style={{ flex: 1 }}>Advanced: LAN printer</span>
-					<span className="ios-setting-desc">
-						{settings.lanHost
-							? `${settings.lanHost}:${settings.lanPort}`
-							: "TCP / ESC-POS"}
-					</span>
-				</summary>
-				<form
-					className="ios-group-row ios-group-row--col"
-					onSubmit={connectLan}
-				>
-					<label className="ios-setting-title" htmlFor="lanPrinterHost">
-						Printer host / IP address
-					</label>
-					<input
-						id="lanPrinterHost"
-						className="ios-input"
-						autoComplete="off"
-						value={lanHost}
-						onChange={(event) => setLanHost(event.target.value)}
-						placeholder="192.168.1.100"
-					/>
-					<label className="ios-setting-title" htmlFor="lanPrinterPort">
-						TCP port
-					</label>
-					<input
-						id="lanPrinterPort"
-						className="ios-input"
-						type="number"
-						min="1"
-						max="65535"
-						value={lanPort}
-						onChange={(event) => setLanPort(event.target.value)}
-					/>
-					<button
-						type="submit"
-						className="ios-primary-cta"
-						disabled={busy || !isAndroidPrinterAvailable()}
-					>
-						Connect LAN Printer
-					</button>
-					{!isAndroidPrinterAvailable() && (
-						<div className="ios-setting-desc" role="status">
-							LAN socket printing requires the Ledger Android app.
+			<div className="ios-section-label">Paper &amp; Slip</div>
+			<div className="ios-group">
+				<div className="ios-group-row ios-group-row--col">
+					<div>
+						<div className="ios-setting-title">Paper Size</div>
+						<div className="ios-setting-desc">
+							Choose the width used by the slip preview and receipt output
 						</div>
-					)}
-				</form>
-			</details>
+					</div>
+					<IosSegmentedSlider
+						options={PAPER_SIZES}
+						value={settings.paperSize}
+						ariaLabel="Receipt paper size"
+						onChange={(paperSize) => updateSettings({ paperSize })}
+					/>
+				</div>
+				<div className="ios-group-row ios-group-row--col">
+					<label className="ios-setting-title" htmlFor="printerFooterNote">
+						Print Footer Note
+					</label>
+					<textarea
+						id="printerFooterNote"
+						className="ios-inline-input"
+						rows={2}
+						value={settings.printFooterNote}
+						onChange={(event) =>
+							updateSettings({ printFooterNote: event.target.value })
+						}
+						placeholder="Optional note printed at the bottom of receipts"
+						style={{
+							width: "100%",
+							maxWidth: "100%",
+							textAlign: "left",
+							padding: "0.6rem 0.75rem",
+							borderRadius: "var(--ios-radius-item)",
+							resize: "vertical",
+						}}
+					/>
+					<div className="ios-setting-desc">
+						Long notes wrap within the selected paper width.
+					</div>
+				</div>
+			</div>
 
 			<div className="ios-section-label">Connected Printer</div>
 			<div className="ios-group">
@@ -430,24 +498,77 @@ export default function PrinterSettingsPage({
 							<Printer size={16} />
 						</span>
 						<div style={{ flex: 1 }}>
+							<div
+								className="ios-setting-desc"
+								style={{
+									marginBottom: "0.15rem",
+									fontSize: "0.68rem",
+									fontWeight: 700,
+									letterSpacing: "0.06em",
+									textTransform: "uppercase",
+								}}
+							>
+								{connection.connected
+									? "Connected Printer"
+									: savedPrinter
+										? "Saved Printer"
+										: "Last Printer"}
+							</div>
 							<div className="ios-setting-title">
 								{activePrinter?.name || "No printer selected"}
 							</div>
-							<div className="ios-setting-desc">
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									flexWrap: "wrap",
+									gap: "0.35rem",
+									marginTop: "0.35rem",
+								}}
+							>
 								<span
+									style={{
+										display: "inline-flex",
+										alignItems: "center",
+										padding: "0.12rem 0.45rem",
+										borderRadius: "999px",
+										border: "1px solid var(--ios-border)",
+										background: "var(--ios-fill-2)",
+										color: "var(--ios-label-2)",
+										fontSize: "0.72rem",
+									}}
+								>
+									{transportLabel}
+								</span>
+								<span
+									role="status"
 									style={{
 										display: "inline-flex",
 										alignItems: "center",
 										padding: "0.12rem 0.5rem",
 										borderRadius: "999px",
-										border: "1px solid var(--accent)",
-										color: "var(--accent)",
-										marginRight: "0.35rem",
+										border: `1px solid color-mix(in srgb, ${
+											connection.connected
+												? "var(--ios-green)"
+												: "var(--ios-orange)"
+										} 48%, transparent)`,
+										background: `color-mix(in srgb, ${
+											connection.connected
+												? "var(--ios-green)"
+												: "var(--ios-orange)"
+										} 18%, transparent)`,
+										color: connection.connected
+											? "var(--ios-green)"
+											: "var(--ios-orange)",
+										fontSize: "0.72rem",
+										fontWeight: 700,
 									}}
 								>
-									{transportLabel}
+									{connection.connected ? "Connected" : "Not connected"}
 								</span>
-								{connection.connected ? "Connected" : "Not connected"} · Paper width 80mm
+								<span className="ios-setting-desc tabular">
+									{settings.paperSize}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -473,18 +594,43 @@ export default function PrinterSettingsPage({
 								}`}
 						</div>
 					)}
-					<div className="ios-modal__foot ios-modal__foot--wrap">
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							gap: "0.5rem",
+							width: "100%",
+						}}
+					>
 						<button
 							type="button"
-							className="ios-modal__btn"
-							disabled={busy || !activePrinter}
+							className="ios-primary-cta"
+							style={{
+								background: "var(--ios-accent-soft)",
+								color: "var(--ios-accent)",
+								border: "1px solid color-mix(in srgb, var(--ios-accent) 28%, transparent)",
+								opacity: busy || !savedPrinter ? 0.5 : 1,
+								cursor:
+									busy || !savedPrinter ? "not-allowed" : "pointer",
+							}}
+							disabled={busy || !savedPrinter}
 							onClick={reconnect}
 						>
 							<RefreshCw size={15} /> Reconnect
 						</button>
 						<button
 							type="button"
-							className="ios-modal__btn"
+							className="ios-primary-cta"
+							style={{
+								background: "var(--ios-red-soft)",
+								color: "var(--ios-red)",
+								border: "1px solid color-mix(in srgb, var(--ios-red) 28%, transparent)",
+								opacity: busy || !connection.connected ? 0.5 : 1,
+								cursor:
+									busy || !connection.connected
+										? "not-allowed"
+										: "pointer",
+							}}
 							disabled={busy || !connection.connected}
 							onClick={disconnect}
 						>
@@ -493,7 +639,17 @@ export default function PrinterSettingsPage({
 						{settings.thermalPrinterEnabled && (
 							<button
 								type="button"
-								className="ios-modal__btn ios-modal__btn--primary"
+								className="ios-primary-cta"
+								style={
+									busy || !connection.connected
+										? {
+												background: "var(--ios-fill-3)",
+												color: "var(--ios-label-3)",
+												opacity: 0.5,
+												cursor: "not-allowed",
+										  }
+										: undefined
+								}
 								disabled={busy || !connection.connected}
 								onClick={testPrint}
 							>
@@ -509,6 +665,81 @@ export default function PrinterSettingsPage({
 					{error}
 				</p>
 			)}
+
+			<div className="ios-section-label">Slip Preview</div>
+			<div className="ios-group">
+				<button
+					type="button"
+					className="ios-group-row ios-group-row--btn"
+					aria-label={
+						previewExpanded ? "Collapse slip preview" : "Expand slip preview"
+					}
+					aria-expanded={previewExpanded}
+					aria-controls="printer-slip-preview-content"
+					onClick={() => setPreviewExpanded((expanded) => !expanded)}
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: "0.75rem",
+						padding: "0.85rem 1rem",
+						color: "inherit",
+					}}
+				>
+					<span>
+						<span className="ios-setting-title">Receipt Preview</span>
+						<span className="ios-setting-desc" style={{ display: "block" }}>
+							{settings.paperSize} paper
+						</span>
+					</span>
+					<ChevronDown
+						size={17}
+						aria-hidden="true"
+						style={{
+							flexShrink: 0,
+							transform: previewExpanded ? "rotate(180deg)" : "none",
+							transition: "transform 180ms ease",
+						}}
+					/>
+				</button>
+				<div
+					id="printer-slip-preview-content"
+					hidden={!previewExpanded}
+				>
+					{previewExpanded && (
+						<div className="ios-group-row ios-group-row--col">
+							<div className="printer-slip-preview-scroll">
+								<iframe
+									title={`${settings.paperSize} thermal receipt preview`}
+									srcDoc={previewHtml}
+									onLoad={(event) => {
+										const previewDocument =
+											event.currentTarget.contentDocument;
+										const previewHeight = Math.max(
+											previewDocument?.documentElement?.scrollHeight ?? 0,
+											previewDocument?.body?.scrollHeight ?? 0,
+										);
+										if (previewHeight > 0) {
+											event.currentTarget.style.height = `${previewHeight}px`;
+										}
+									}}
+									style={{
+										display: "block",
+										width: settings.paperSize,
+										maxWidth: "100%",
+										height: "23rem",
+										margin: "0 auto",
+										boxSizing: "border-box",
+										border: "1px solid var(--ios-border)",
+										borderRadius: "var(--ios-radius-item)",
+										background: "#fff",
+									}}
+								/>
+							</div>
+						</div>
+					)}
+				</div>
+			</div>
 
 			{picker && (
 				<div

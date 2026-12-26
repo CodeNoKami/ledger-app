@@ -133,12 +133,21 @@ export default function HolidaySection({
 		return Array.from(years).sort();
 	}, [activeHolidays]);
 
+	const activeYearFilter =
+		yearFilter === "all" || availableYears.includes(yearFilter)
+			? yearFilter
+			: "all";
+
+	if (yearFilter !== activeYearFilter) {
+		setYearFilter(activeYearFilter);
+	}
+
 	const filteredHolidays = useMemo(() => {
-		if (yearFilter === "all") return activeHolidays;
+		if (activeYearFilter === "all") return activeHolidays;
 		return activeHolidays.filter(
-			(iso) => String(iso).slice(0, 4) === yearFilter,
+			(iso) => String(iso).slice(0, 4) === activeYearFilter,
 		);
-	}, [activeHolidays, yearFilter]);
+	}, [activeHolidays, activeYearFilter]);
 
 	return (
 		<>
@@ -308,16 +317,21 @@ export default function HolidaySection({
 								<div
 									style={{
 										display: "flex",
-										gap: "0.35rem",
+										gap: "0.25rem",
 										flexWrap: "wrap",
-										marginBottom: "0.55rem",
+										marginBottom: "0.4rem",
 									}}
 								>
 									<button
 										type="button"
 										className={`ios-chip ${
-											yearFilter === "all" ? "is-active" : ""
+											activeYearFilter === "all" ? "is-active" : ""
 										}`}
+										style={{
+											minHeight: "1.75rem",
+											paddingInline: "0.5rem",
+											fontSize: "0.75rem",
+										}}
 										onClick={() => setYearFilter("all")}
 									>
 										All
@@ -327,8 +341,13 @@ export default function HolidaySection({
 											key={yr}
 											type="button"
 											className={`ios-chip tabular ${
-												yearFilter === yr ? "is-active" : ""
+												activeYearFilter === yr ? "is-active" : ""
 											}`}
+											style={{
+												minHeight: "1.75rem",
+												paddingInline: "0.5rem",
+												fontSize: "0.75rem",
+											}}
 											onClick={() => setYearFilter(yr)}
 										>
 											{yr}
@@ -346,7 +365,7 @@ export default function HolidaySection({
 									style={{
 										display: "flex",
 										flexWrap: "wrap",
-										gap: "0.4rem",
+										gap: "0.25rem",
 									}}
 								>
 									{filteredHolidays.map((iso) => (
@@ -354,8 +373,10 @@ export default function HolidaySection({
 											key={iso}
 											className="ios-chip tabular"
 											style={{
-												paddingRight: "0.45rem",
-												gap: "0.3rem",
+												minHeight: "1.75rem",
+												padding: "0 0.35rem 0 0.5rem",
+												gap: "0.2rem",
+												fontSize: "0.75rem",
 											}}
 										>
 											<span>{formatHolidayDisplayDate(iso)}</span>
@@ -373,10 +394,12 @@ export default function HolidaySection({
 													background: "transparent",
 													color: "inherit",
 													cursor: "pointer",
-													padding: "0.1rem",
+													minWidth: "1.5rem",
+													minHeight: "1.5rem",
+													padding: 0,
 												}}
 											>
-												<X size={13} />
+												<X size={12} />
 											</button>
 										</span>
 									))}
