@@ -39,22 +39,74 @@ import {
   getDevOpsUnlocked,
   initializeDevOpsUnlocked,
 } from "../utils/developerDiagnostics";
+import { useI18n } from "../i18n";
+
+const CATEGORY_TITLE_KEYS = {
+  appearance: "settings.category.appearance",
+  calendar: "settings.category.calendar",
+  security: "settings.category.security",
+  printer: "settings.category.printer",
+  about: "settings.category.about",
+  diagnostics: "settings.category.diagnostics",
+  danger: "settings.category.data",
+};
+
+const CATEGORY_DESCRIPTION_KEYS = {
+  appearance: "settings.category.appearanceDescription",
+  calendar: "settings.category.calendarDescription",
+  security: "settings.category.securityDescription",
+  printer: "settings.category.printerDescription",
+  about: "settings.category.aboutDescription",
+  diagnostics: "settings.category.diagnosticsDescription",
+  danger: "settings.category.dataDescription",
+};
+
+const SETTING_TITLE_KEYS = {
+  "Dark Mode": "settings.setting.darkMode",
+  "Accent Color": "settings.setting.accentColor",
+  Font: "settings.setting.font",
+  "Haptic Feedback": "settings.setting.haptic",
+  "Start Week Marker": "settings.setting.startWeek",
+  "Add Holiday Date": "settings.setting.addHoliday",
+  "Quick List": "settings.setting.quickList",
+  "Saved Holidays": "settings.setting.savedHolidays",
+  "Biometric App Lock": "settings.setting.biometric",
+  "Entry Edit Lock": "settings.setting.entryEditLock",
+  "Lock After Background": "settings.setting.backgroundLock",
+  "Export JSON Backup": "settings.setting.exportBackup",
+  "Import JSON Backup": "settings.setting.importBackup",
+  "Export Settings": "settings.setting.exportSettings",
+  "Import Settings": "settings.setting.importSettings",
+  "Google Drive Account": "settings.setting.driveAccount",
+  "Push to Google Drive": "settings.setting.drivePush",
+  "Pull from Google Drive": "settings.setting.drivePull",
+  Application: "settings.setting.application",
+  "User Guide": "settings.setting.userGuide",
+  "Check for Updates": "settings.setting.checkUpdates",
+  "Check for Bug-Fix Update": "settings.setting.checkOta",
+  "Saved Customers": "settings.setting.savedCustomers",
+  "Calculation Entries": "settings.setting.calculationEntries",
+  "Calculation Formula": "settings.setting.calculationFormula",
+  "Local Storage Only": "settings.setting.localStorage",
+  "App Version & Build": "settings.setting.appVersion",
+  "Developer Mode": "settings.setting.developerMode",
+  "Eruda Console": "settings.setting.erudaConsole",
+  "View / Copy Last Error": "settings.setting.lastError",
+  "Delete All Calculation Entries": "settings.setting.deleteEntries",
+  "Delete All Customers": "settings.setting.deleteCustomers",
+};
 
 const DANGER_CONFIGS = {
   entries: {
     modalKey: "entries-modal",
-    title: "Delete All Calculation Entries?",
-    description:
-      "All calculation entries will be deleted. You can undo this action for 5 seconds.",
-    toastMessage: "All calculation entries have been deleted.",
+    titleKey: "settings.danger.entriesTitle",
+    descriptionKey: "settings.danger.entriesDescription",
     handlerKey: "onDeleteAllCalculations",
   },
   customers: {
     modalKey: "customers-modal",
-    title: "Delete All Customer?",
-    description:
-      "All customer records will be deleted. You can undo this action for 5 seconds.",
-    toastMessage: "All customers have been deleted.",
+    titleKey: "settings.danger.customersTitle",
+    descriptionKey: "settings.danger.customersDescription",
     handlerKey: "onDeleteAllCustomers",
   },
 };
@@ -83,6 +135,7 @@ export default function SettingsView({
   onToast,
   isScrolled,
 }) {
+  const { t } = useI18n();
   const [dangerModal, setDangerModal] = useState(null); // "entries" | "customers" | null
   const [settingsSearch, setSettingsSearch] = useState("");
   const [devOpsUnlocked, setDevOpsUnlocked] = useState(getDevOpsUnlocked);
@@ -257,13 +310,15 @@ export default function SettingsView({
   const searchResults = normalizedSearch
     ? visibleCategories.flatMap((category) => {
         const matchingSettings = category.settings.filter((setting) =>
-          `${setting.title} ${setting.keywords}`.toLowerCase().includes(normalizedSearch),
+          `${setting.title} ${t(SETTING_TITLE_KEYS[setting.title] || "")} ${setting.keywords}`
+            .toLowerCase()
+            .includes(normalizedSearch),
         );
         if (matchingSettings.length > 0) {
           return matchingSettings.map((setting) => ({ category, setting }));
         }
         const categoryText =
-          `${category.title} ${category.description} ${category.keywords}`.toLowerCase();
+          `${category.title} ${t(CATEGORY_TITLE_KEYS[category.key])} ${category.description} ${t(CATEGORY_DESCRIPTION_KEYS[category.key])} ${category.keywords}`.toLowerCase();
         return categoryText.includes(normalizedSearch)
           ? [{ category, setting: null }]
           : [];
@@ -390,17 +445,17 @@ export default function SettingsView({
       return (
         <section className="settings-not-found">
           <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-            Setting not found
+            {t("settings.hub.notFound")}
           </h1>
           <p className="settings-not-found__description">
-            This Settings category does not exist.
+            {t("settings.hub.invalidCategory")}
           </p>
           <button
             type="button"
             className="ios-primary-cta"
             onClick={() => navigate("/settings")}
           >
-            Back to Settings
+            {t("settings.hub.back")}
           </button>
         </section>
       );
@@ -412,10 +467,10 @@ export default function SettingsView({
           <h1
             className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}
           >
-            {activeConfig.title}
+            {t(CATEGORY_TITLE_KEYS[activeConfig.key])}
           </h1>
           <p className="settings-category-page__subtitle">
-            {activeConfig.description}
+            {t(CATEGORY_DESCRIPTION_KEYS[activeConfig.key])}
           </p>
         </header>
         <div
@@ -427,9 +482,14 @@ export default function SettingsView({
         <HardConfirmModal
           open={Boolean(activeDangerConfig)}
           modalKey={activeDangerConfig?.modalKey}
-          title={activeDangerConfig?.title}
-          description={activeDangerConfig?.description}
+          title={activeDangerConfig ? t(activeDangerConfig.titleKey) : undefined}
+          description={
+            activeDangerConfig
+              ? t(activeDangerConfig.descriptionKey)
+              : undefined
+          }
           confirmWord="DELETE"
+          confirmLabel={t("settings.danger.deleteAll")}
           onClose={() => setDangerModal(null)}
           onConfirm={async () => {
             if (!activeDangerConfig) return;
@@ -443,7 +503,7 @@ export default function SettingsView({
   return (
     <>
       <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-        Settings
+        {t("settings.hub.title")}
       </h1>
 
       <section
@@ -453,39 +513,39 @@ export default function SettingsView({
         <div className="settings-overview__header">
           <div>
             <h2 id="settings-overview-title" className="settings-overview__title">
-              At a glance
+              {t("settings.hub.overview")}
             </h2>
             <p className="settings-overview__subtitle">
-              Your current Ledger data
+              {t("settings.hub.overviewDescription")}
             </p>
           </div>
-          <span className="settings-overview__status">Local</span>
+          <span className="settings-overview__status">{t("settings.hub.local")}</span>
         </div>
         <div className="settings-overview__metrics">
           <div className="settings-overview__metric">
             <strong>{customersCount}</strong>
-            <span>Customers</span>
+            <span>{t("settings.hub.customers")}</span>
           </div>
           <div className="settings-overview__metric">
             <strong>{entriesCount}</strong>
-            <span>2D entries</span>
+            <span>{t("settings.hub.entries2d")}</span>
           </div>
           <div className="settings-overview__metric">
             <strong>{entries3dCount}</strong>
-            <span>3D entries</span>
+            <span>{t("settings.hub.entries3d")}</span>
           </div>
         </div>
       </section>
 
-      <div className="ios-section-label">Settings Categories</div>
+      <div className="ios-section-label">{t("settings.hub.categories")}</div>
       <label className="settings-search">
         <Search size={16} aria-hidden="true" />
         <input
           type="search"
           value={settingsSearch}
           onChange={(event) => setSettingsSearch(event.target.value)}
-          placeholder="Search settings"
-          aria-label="Search settings"
+          placeholder={t("settings.hub.search")}
+          aria-label={t("settings.hub.search")}
         />
       </label>
       <div className="settings-category-list ios-inset-grouped">
@@ -516,12 +576,14 @@ export default function SettingsView({
               </span>
               <span className="settings-category-row__copy">
                 <span className="settings-category-row__title">
-                  {setting?.title || category.title}
+                  {setting
+                    ? t(SETTING_TITLE_KEYS[setting.title] || "")
+                    : t(CATEGORY_TITLE_KEYS[category.key])}
                 </span>
                 <span className="settings-category-row__description">
                   {setting
-                    ? `${category.title} · ${setting.keywords}`
-                    : category.description}
+                    ? t(CATEGORY_TITLE_KEYS[category.key])
+                    : t(CATEGORY_DESCRIPTION_KEYS[category.key])}
                 </span>
               </span>
               <ChevronRight
@@ -535,16 +597,21 @@ export default function SettingsView({
 
       {searchResults.length === 0 && (
         <div className="settings-search__empty">
-          No settings match &ldquo;{settingsSearch.trim()}&rdquo;
+          {t("settings.hub.noMatch", { query: settingsSearch.trim() })}
         </div>
       )}
 
       <HardConfirmModal
         open={Boolean(activeDangerConfig)}
         modalKey={activeDangerConfig?.modalKey}
-        title={activeDangerConfig?.title}
-        description={activeDangerConfig?.description}
+        title={activeDangerConfig ? t(activeDangerConfig.titleKey) : undefined}
+        description={
+          activeDangerConfig
+            ? t(activeDangerConfig.descriptionKey)
+            : undefined
+        }
         confirmWord="DELETE"
+        confirmLabel={t("settings.danger.deleteAll")}
         onClose={() => setDangerModal(null)}
         onConfirm={async () => {
           if (!activeDangerConfig) return;

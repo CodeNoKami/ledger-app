@@ -33,6 +33,7 @@ import {
   isReleaseNewer,
 } from "../../utils/appUpdate";
 import LoadingIndicator from "../LoadingIndicator";
+import { useI18n } from "../../i18n";
 
 export default function AboutPrivacySection({
   customersCount,
@@ -40,6 +41,7 @@ export default function AboutPrivacySection({
   onToast,
   onOpenUserGuide,
 }) {
+  const { t } = useI18n();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [statusNote, setStatusNote] = useState("");
   const [availableUpdate, setAvailableUpdate] = useState(null);
@@ -100,14 +102,14 @@ export default function AboutPrivacySection({
       })
       .catch((error) => {
         if (!cancelled) {
-          setOtaMessage("Could not read the current bundle status.");
+          setOtaMessage(t("ota.statusReadFailed"));
           setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const formattedVersion = versionInfo.build
     ? `v${versionInfo.version} (${versionInfo.build})`
@@ -118,7 +120,7 @@ export default function AboutPrivacySection({
     await haptic("selection");
 
     if (!isGitHubRepoConfigured()) {
-      notify("Configure GitHub owner and repo first");
+      notify(t("ota.githubConfig"));
       return;
     }
 
@@ -136,12 +138,12 @@ export default function AboutPrivacySection({
 
       const release = await fetchLatestReleaseMeta();
       if (!release?.latestVersion) {
-        notify("Could not reach GitHub Releases");
+        notify(t("ota.githubUnavailable"));
         return;
       }
 
       if (!isReleaseNewer(release, currentVersion, currentBuild)) {
-        notify(`Up to date (v${currentVersion})`);
+        notify(t("ota.upToDate", { version: currentVersion }));
         return;
       }
 
@@ -155,7 +157,7 @@ export default function AboutPrivacySection({
         notes: release.notes,
       });
     } catch {
-      notify("Check failed — offline or network error");
+      notify(t("ota.checkFailed"));
     } finally {
       setCheckingUpdate(false);
     }
@@ -189,24 +191,30 @@ export default function AboutPrivacySection({
       );
       if (result.status === "requires-apk-update") {
         setOtaMessage(
-          "This fix includes native changes and needs a newer APK; web-only OTA cannot install it. Install the APK update, then check again.",
+          t("ota.minNativeRequirement", {
+            versionCode:
+              result.debug?.manifest?.minNativeVersionCode ?? t("ota.newer"),
+          }),
         );
       } else if (result.status === "update-available") {
         setOtaMessage(
-          `Web-only hotfix v${result.latestVersion} is available. Tap Update to download and apply it.${result.notes ? ` ${result.notes}` : ""}`,
+          t("ota.updateAvailable", {
+            version: result.latestVersion,
+            notes: result.notes ? ` ${result.notes}` : "",
+          }),
         );
       } else if (result.status === "update-pending") {
         setOtaMessage(
-          `v${result.pendingVersion} is queued and will apply when the app restarts or moves to the background.`,
+          t("ota.pending", { version: result.pendingVersion }),
         );
       } else if (result.status === "unsupported") {
-        setOtaMessage("Bug-fix updates are available in the Android app.");
+        setOtaMessage(t("ota.unsupported"));
       } else {
-        setOtaMessage("No bug-fix update is available.");
+        setOtaMessage(t("ota.noneAvailable"));
       }
     } catch (error) {
       setOtaCheckResult({ status: "check-failed" });
-      setOtaMessage("Could not check for bug-fix updates. Try again when online.");
+      setOtaMessage(t("ota.checkOtaFailed"));
       setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
     } finally {
       setCheckingOta(false);
@@ -228,10 +236,17 @@ export default function AboutPrivacySection({
       await haptic("medium");
       const result = await applyOtaUpdate({ onProgress: setOtaProgress });
       setOtaCheckResult(null);
-      setOtaMessage(`Web-only update v${result.version} applied. Reloading…`);
+      setOtaMessage(t("ota.applied", { version: result.version }));
     } catch (error) {
+      const minimumNativeVersionCode =
+        otaCheckResult?.debug?.manifest?.minNativeVersionCode;
       setOtaMessage(
-        error?.message || "Could not download and apply the web-bundle update.",
+        error?.message?.includes("requires a newer APK") &&
+          minimumNativeVersionCode
+          ? t("ota.minNativeRequirement", {
+              versionCode: minimumNativeVersionCode,
+            })
+          : error?.message || t("ota.applyFailed"),
       );
       setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
     } finally {
@@ -255,9 +270,9 @@ export default function AboutPrivacySection({
     try {
       await haptic("error");
       await resetOtaToBuiltin();
-      setOtaMessage("Reset to the built-in bundle. Reloading…");
+      setOtaMessage(t("ota.resetBuiltIn"));
     } catch (error) {
-      setOtaMessage(error?.message || "Could not reset the app bundle.");
+      setOtaMessage(error?.message || t("ota.resetFailed"));
       setOtaDebug(error instanceof Error ? error.stack || error.message : String(error));
     } finally {
       otaOperationLockRef.current = false;
@@ -299,11 +314,11 @@ export default function AboutPrivacySection({
   const formattedLastOtaCheck =
     lastOtaCheckAt && Number.isFinite(Date.parse(lastOtaCheckAt))
       ? new Date(lastOtaCheckAt).toLocaleString()
-      : "Not checked yet";
+      : t("ota.notChecked");
 
   return (
     <>
-      <div className="ios-section-label">About</div>
+      <div className="ios-section-label">{t("ota.about")}</div>
       <div className="ios-group">
         <div className="ios-group-row">
           <div
@@ -323,11 +338,11 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="Application"
             >
-              Application
+              {t("ota.application")}
             </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
-            Ledger HIG (React + Capacitor)
+            {t("ota.ledgerBuild")}
           </span>
         </div>
 
@@ -356,7 +371,7 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="User Guide"
             >
-              User Guide
+              {t("settings.setting.userGuide")}
             </span>
           </div>
 
@@ -393,7 +408,7 @@ export default function AboutPrivacySection({
               style={{ backgroundColor: "var(--ios-indigo)" }}
             >
               {checkingUpdate ? (
-                <LoadingIndicator label="Checking for updates" />
+                <LoadingIndicator label={t("ota.checkingUpdates")} />
               ) : (
                 <RefreshCw size={16} />
               )}
@@ -403,7 +418,9 @@ export default function AboutPrivacySection({
                 className="ios-setting-title"
                 data-setting-title="Check for Updates"
               >
-                {checkingUpdate ? "Checking..." : "Check for Updates"}
+                {checkingUpdate
+                  ? t("ota.checking")
+                  : t("ota.checkForUpdates")}
               </div>
               {statusNote && (
                 <div className="ios-setting-desc tabular">{statusNote}</div>
@@ -435,13 +452,13 @@ export default function AboutPrivacySection({
                 <Download size={16} />
               </span>
               <div style={{ minWidth: 0 }}>
-                <div className="ios-setting-title">Current Web Bundle</div>
+                <div className="ios-setting-title">{t("ota.currentBundle")}</div>
                 <div className="ios-setting-desc tabular">
                   {otaStatus?.supported === false
-                    ? "Android app only"
+                    ? t("ota.androidOnly")
                     : otaStatus?.currentVersion
-                      ? `v${otaStatus.currentVersion} · ${otaStatus.isOtaActive ? "OTA active" : "Built-in"}${otaStatus.pendingVersion ? ` · v${otaStatus.pendingVersion} queued` : ""}`
-                      : "Loading bundle version..."}
+                      ? `v${otaStatus.currentVersion} · ${t(otaStatus.isOtaActive ? "ota.active" : "ota.builtIn")}${otaStatus.pendingVersion ? ` · v${otaStatus.pendingVersion} ${t("ota.queued")}` : ""}`
+                      : t("ota.loadingVersion")}
                 </div>
               </div>
             </div>
@@ -465,7 +482,7 @@ export default function AboutPrivacySection({
                   onClick={handleApplyOta}
                   disabled={otaOperation !== null}
                 >
-                  Update
+                  {t("ota.update")}
                 </button>
               )}
               <button
@@ -474,8 +491,8 @@ export default function AboutPrivacySection({
                 style={{ minHeight: "2rem", minWidth: "2rem", padding: "0" }}
                 aria-label={
                   bundleExpanded
-                    ? "Collapse bundle details"
-                    : "Expand bundle details"
+                    ? t("ota.collapseBundle")
+                    : t("ota.expandBundle")
                 }
                 aria-expanded={bundleExpanded}
                 onClick={() => setBundleExpanded((expanded) => !expanded)}
@@ -498,17 +515,19 @@ export default function AboutPrivacySection({
               style={{ width: "100%" }}
             >
               {otaProgress.phase === "downloading"
-                ? `Downloading web-only update… ${Math.round(otaProgress.percent)}%`
+                ? t("ota.downloading", {
+                    percent: Math.round(otaProgress.percent),
+                  })
                 : otaProgress.phase === "checking"
-                  ? "Checking web-bundle requirements…"
+                  ? t("ota.checkingRequirements")
                   : otaProgress.phase === "waiting"
-                    ? "Waiting for local records to finish saving…"
-                    : "Applying update and reloading…"}
+                    ? t("ota.waitingForWrites")
+                    : t("ota.applying")}
               {otaProgress.phase === "downloading" && (
                 <progress
                   value={otaProgress.percent}
                   max="100"
-                  aria-label="Web-bundle download progress"
+                  aria-label={t("ota.downloadProgress")}
                   style={{
                     display: "block",
                     width: "100%",
@@ -524,32 +543,30 @@ export default function AboutPrivacySection({
               style={{ display: "grid", gap: "0.35rem", width: "100%" }}
             >
               <div className="ios-setting-desc tabular">
-                Last checked: {formattedLastOtaCheck}
+                {t("ota.lastChecked", { date: formattedLastOtaCheck })}
               </div>
               <div className="ios-setting-desc tabular">
-                Manifest status:{" "}
+                {t("ota.manifestStatus")}{" "}
                 {otaCheckResult?.manifestVersion
                   ? `v${otaCheckResult.manifestVersion} · ${
                       otaCheckResult.status === "update-available"
-                        ? "web-only update available"
+                        ? t("ota.webUpdateAvailable")
                         : otaCheckResult.status === "update-pending"
-                          ? "already queued"
+                          ? t("ota.alreadyQueued")
                           : otaCheckResult.status === "up-to-date"
-                            ? "up to date"
+                            ? t("ota.upToDateStatus")
                             : otaCheckResult.status === "requires-apk-update"
-                              ? "requires newer APK"
+                              ? t("ota.requiresNewerApk")
                               : otaCheckResult.status
                     }`
                   : otaStatus?.supported === false
-                    ? "Android app only"
+                    ? t("ota.androidOnly")
                     : otaCheckResult?.status === "check-failed"
-                      ? "check failed"
-                    : "Not checked yet"}
+                      ? t("ota.checkFailedStatus")
+                    : t("ota.notChecked")}
               </div>
               <div className="ios-setting-desc">
-                Web-only updates do not modify local records or Google Drive
-                data. Changes to native code or plugins require a full APK
-                rebuild and installation.
+                {t("ota.localDataUnaffected")}
               </div>
             </div>
           )}
@@ -574,14 +591,14 @@ export default function AboutPrivacySection({
               style={{ backgroundColor: "var(--ios-indigo)" }}
             >
               {checkingOta ? (
-                <LoadingIndicator label="Checking for bug-fix updates" />
+                <LoadingIndicator label={t("ota.checkingBugFix")} />
               ) : (
                 <RefreshCw size={16} />
               )}
             </span>
             <div>
               <div className="ios-setting-title">
-                {checkingOta ? "Checking..." : "Check for Bug-Fix Update"}
+                {checkingOta ? t("ota.checking") : t("ota.checkBugFix")}
               </div>
               {otaMessage && (
                 <div className="ios-setting-desc">{otaMessage}</div>
@@ -597,7 +614,7 @@ export default function AboutPrivacySection({
             className="ios-group-row ios-group-row--btn"
             onClick={handleOpenApkReleases}
           >
-            <span className="ios-setting-title">Open APK Releases</span>
+            <span className="ios-setting-title">{t("ota.apkReleases")}</span>
             <ChevronRight size={16} className="about-row__chevron" />
           </button>
         )}
@@ -616,10 +633,10 @@ export default function AboutPrivacySection({
               >
                 <RotateCcw size={16} />
               </span>
-              <span className="ios-setting-title">Reset to Built-in Bundle</span>
+              <span className="ios-setting-title">{t("ota.resetToBuiltIn")}</span>
             </span>
             {otaOperation === "resetting" ? (
-              <LoadingIndicator label="Resetting bundle" />
+              <LoadingIndicator label={t("ota.resetting")} />
             ) : (
               <ChevronRight size={16} className="about-row__chevron" />
             )}
@@ -653,7 +670,7 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="Saved Customers"
             >
-              Saved Customers
+              {t("settings.setting.savedCustomers")}
             </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
@@ -679,7 +696,7 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="Calculation Entries"
             >
-              Calculation Entries
+              {t("settings.setting.calculationEntries")}
             </span>
           </div>
           <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
@@ -705,7 +722,7 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="Calculation Formula"
             >
-              Calculation Formula
+              {t("settings.setting.calculationFormula")}
             </div>
           </div>
           <div className="ios-setting-desc tabular ios-formula-box">
@@ -733,7 +750,7 @@ export default function AboutPrivacySection({
         </div>
       </div>
 
-      <div className="ios-section-label">Privacy and Policy</div>
+      <div className="ios-section-label">{t("ota.privacyPolicy")}</div>
       <div className="ios-group">
         <div className="ios-group-row ios-group-row--col">
           <div
@@ -753,13 +770,11 @@ export default function AboutPrivacySection({
               className="ios-setting-title"
               data-setting-title="Local Storage Only"
             >
-              Local Storage Only
+              {t("settings.setting.localStorage")}
             </div>
           </div>
           <div className="ios-setting-desc">
-            All customer profiles, calculation entries, and appearance
-            preferences are stored locally on your device. No data is uploaded
-            to an external server.
+            {t("ota.localStorageOnly")}
           </div>
         </div>
 
@@ -778,12 +793,11 @@ export default function AboutPrivacySection({
               <History size={16} />
             </span>
             <div className="ios-setting-title">
-              Data Control &amp; Edit History
+              {t("ota.dataControl")}
             </div>
           </div>
           <div className="ios-setting-desc">
-            Editing a past calculation preserves its original date and records
-            an &quot;Edit&quot; badge with an &quot;Edit at&quot; timestamp.
+            {t("ota.editHistory")}
           </div>
         </div>
       </div>
@@ -807,18 +821,15 @@ export default function AboutPrivacySection({
             >
               <div className="ios-modal__head">
                 <h3 id="reset-bundle-title" className="ios-modal__title">
-                  Reset to Built-in Bundle?
+                  {t("ota.resetQuestion")}
                 </h3>
                 <p className="ios-modal__sub">
-                  The app will switch back to its built-in web bundle and
-                  reload. Your local records and Google Drive data are not
-                  changed.
+                  {t("ota.resetDescription")}
                 </p>
               </div>
               <div className="ios-modal__body">
                 <p className="ios-modal__confirm-text">
-                  This resets the web-only update; native APK changes are not
-                  affected.
+                  {t("ota.resetWarning")}
                 </p>
               </div>
               <div className="ios-modal__foot">
@@ -831,7 +842,7 @@ export default function AboutPrivacySection({
                     setConfirmReset(false);
                   }}
                 >
-                  Cancel
+                  {t("ota.cancel")}
                 </button>
                 <button
                   type="button"
@@ -840,8 +851,8 @@ export default function AboutPrivacySection({
                   onClick={handleConfirmResetOta}
                 >
                   {otaOperation === "resetting"
-                    ? "Resetting…"
-                    : "Reset Bundle"}
+                    ? t("ota.resetting")
+                    : t("ota.resetBundle")}
                 </button>
               </div>
             </div>
@@ -879,7 +890,7 @@ export default function AboutPrivacySection({
                   </span>
                   <div>
                     <h3 id="manual-update-title" className="about-modal-title">
-                      Update Available
+                      {t("ota.updateAvailableTitle")}
                     </h3>
                     <p className="about-modal-subtitle tabular">
                       v{availableUpdate.currentVersion} → v
@@ -893,12 +904,12 @@ export default function AboutPrivacySection({
               <div className="about-modal-body">
                 <div className="about-info-card">
                   <div className="ios-setting-title">
-                    Release v{availableUpdate.latestVersion} is ready
+                    {t("ota.releaseReady", {
+                      version: availableUpdate.latestVersion,
+                    })}
                   </div>
                   <p className="about-info-card__desc">
-                    Download the new APK to update your app. Local records stay
-                    on your device, but exporting a JSON backup first is always
-                    recommended.
+                    {t("ota.apkInstructions")}
                   </p>
                   {availableUpdate.notes && (
                     <p
@@ -917,7 +928,7 @@ export default function AboutPrivacySection({
                   className="ios-pill-btn about-modal-done"
                   onClick={handleCancelUpdate}
                 >
-                  Cancel
+                  {t("ota.cancel")}
                 </button>
                 <button
                   type="button"
@@ -925,7 +936,7 @@ export default function AboutPrivacySection({
                   onClick={handleConfirmUpdate}
                 >
                   <Download size={15} />
-                  Update
+                  {t("ota.manualUpdate")}
                 </button>
               </div>
             </div>

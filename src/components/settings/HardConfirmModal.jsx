@@ -2,6 +2,7 @@ import { useState } from "react";
 import { haptic } from "../../utils/haptics";
 import { useOverlayStack } from "../../utils/overlayStack";
 import LoadingIndicator from "../LoadingIndicator";
+import { useI18n } from "../../i18n";
 
 function HardConfirmModalBody({
 	title,
@@ -11,6 +12,7 @@ function HardConfirmModalBody({
 	onClose,
 	onConfirm,
 }) {
+	const { t } = useI18n();
 	const [typedWord, setTypedWord] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [actionError, setActionError] = useState("");
@@ -28,7 +30,7 @@ function HardConfirmModalBody({
 			onClose?.();
 		} catch (error) {
 			setActionError(
-				error?.message || "The action could not be completed",
+				error?.message || t("confirm.actionFailed"),
 			);
 		} finally {
 			setSubmitting(false);
@@ -52,7 +54,7 @@ function HardConfirmModalBody({
 
 				<div className="ios-modal__body">
 					<p className="ios-modal__confirm-text">
-						Type <strong>{confirmWord}</strong> to confirm
+						{t("confirm.typeToConfirm", { word: confirmWord })}
 					</p>
 					<input
 						type="text"
@@ -86,7 +88,7 @@ function HardConfirmModalBody({
 							onClose?.();
 						}}
 					>
-						Cancel
+						{t("confirm.cancel")}
 					</button>
 					<button
 						type="button"
@@ -97,8 +99,8 @@ function HardConfirmModalBody({
 >
 						{submitting ? (
 							<>
-								<LoadingIndicator label="Working" />
-								<span>Working...</span>
+								<LoadingIndicator label={t("confirm.working")} />
+								<span>{t("confirm.working")}</span>
 							</>
 						) : (
 							confirmLabel

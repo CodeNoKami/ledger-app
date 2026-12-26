@@ -17,8 +17,10 @@ import {
 	saveDeveloperMode,
 	saveErudaConsole,
 } from "../../utils/developerDiagnostics";
+import { useI18n } from "../../i18n";
 
 export default function DiagnosticsSection({ onToast }) {
+	const { t } = useI18n();
 	const [developerMode, setDeveloperMode] = useState(getDeveloperMode);
 	const [erudaConsole, setErudaConsole] = useState(getErudaConsole);
 	const [lastError, setLastError] = useState(getLatestDiagnostic);
@@ -50,14 +52,14 @@ export default function DiagnosticsSection({ onToast }) {
 					saveDevOpsUnlocked(false),
 					saveErudaConsole(false),
 				]);
-				onToast?.("Developer Mode disabled");
+				onToast?.(t("diagnostics.developerDisabled"));
 				return;
 			}
 			await saveDeveloperMode(next);
-			onToast?.("Developer Mode enabled");
+			onToast?.(t("diagnostics.developerEnabled"));
 		} catch (error) {
 			console.error("Could not save developer diagnostics:", error);
-			onToast?.("Could not save Developer Mode");
+			onToast?.(t("diagnostics.developerSaveError"));
 		}
 	};
 
@@ -68,21 +70,21 @@ export default function DiagnosticsSection({ onToast }) {
 			await haptic("light");
 			await saveErudaConsole(next);
 			onToast?.(
-				next ? "Eruda Console enabled" : "Eruda Console disabled",
+				t(next ? "diagnostics.erudaEnabled" : "diagnostics.erudaDisabled"),
 			);
 		} catch (error) {
 			setErudaConsole(getErudaConsole());
 			console.error("Could not save Eruda Console setting:", error);
-			onToast?.("Could not save Eruda Console setting");
+			onToast?.(t("diagnostics.erudaSaveError"));
 		}
 	};
 
 	const handleCopyError = async () => {
 		try {
 			await copyDiagnosticError(lastError);
-			onToast?.("Error details copied");
+			onToast?.(t("diagnostics.errorCopied"));
 		} catch (error) {
-			onToast?.(error.message || "Could not copy error");
+			onToast?.(error.message || t("diagnostics.copyErrorFailed"));
 		}
 	};
 
@@ -91,15 +93,15 @@ export default function DiagnosticsSection({ onToast }) {
 			clearDiagnosticHistory();
 			setLastError(null);
 			setIsViewingError(false);
-			onToast?.("Error log cleared");
+			onToast?.(t("diagnostics.errorCleared"));
 		} catch (error) {
-			onToast?.(error.message || "Could not clear error log");
+			onToast?.(error.message || t("diagnostics.clearErrorFailed"));
 		}
 	};
 
 	return (
 		<>
-			<div className="ios-section-label">Diagnostics</div>
+			<div className="ios-section-label">{t("diagnostics.section")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row">
 					<div
@@ -121,18 +123,17 @@ export default function DiagnosticsSection({ onToast }) {
 								className="ios-setting-title"
 								data-setting-title="Developer Mode"
 							>
-								Developer Mode
+								{t("diagnostics.developerMode")}
 							</div>
 							<div className="ios-setting-desc">
-								Automatically open detailed error logs when an
-								application or database recovery error occurs
+								{t("diagnostics.developerDescription")}
 							</div>
 						</div>
 					</div>
 					<IosSwitch
 						checked={developerMode}
 						onChange={handleDeveloperModeChange}
-						ariaLabel="Developer Mode"
+						ariaLabel={t("diagnostics.developerMode")}
 					/>
 				</div>
 
@@ -156,17 +157,17 @@ export default function DiagnosticsSection({ onToast }) {
 								className="ios-setting-title"
 								data-setting-title="Eruda Console"
 							>
-								Eruda Console
+								{t("diagnostics.eruda")}
 							</div>
 							<div className="ios-setting-desc">
-								Show the in-app developer console
+								{t("diagnostics.erudaDescription")}
 							</div>
 						</div>
 					</div>
 					<IosSwitch
 						checked={erudaConsole}
 						onChange={handleErudaConsoleChange}
-						ariaLabel="Eruda Console"
+						ariaLabel={t("diagnostics.eruda")}
 					/>
 				</div>
 
@@ -189,14 +190,14 @@ export default function DiagnosticsSection({ onToast }) {
 								className="ios-setting-title"
 								data-setting-title="View / Copy Last Error"
 							>
-								Last Error
+								{t("diagnostics.lastError")}
 							</div>
 							<div className="ios-setting-desc">
 								{lastError
-									? `Captured ${new Date(
-											lastError.timestamp,
-									  ).toLocaleString()}`
-									: "No errors have been captured"}
+									? t("diagnostics.capturedAt", {
+											date: new Date(lastError.timestamp).toLocaleString(),
+										})
+									: t("diagnostics.none")}
 							</div>
 						</div>
 					</div>
@@ -209,7 +210,7 @@ export default function DiagnosticsSection({ onToast }) {
 						}}
 					>
 						<FileText size={15} />
-						<span>View / Copy Last Error</span>
+						<span>{t("diagnostics.viewCopyLastError")}</span>
 					</button>
 				</div>
 			</div>
@@ -233,18 +234,18 @@ export default function DiagnosticsSection({ onToast }) {
 						<button
 							type="button"
 							className="ios-modal__floating-action"
-							aria-label="Clear diagnostic error log"
+							aria-label={t("diagnostics.clearLog")}
 							onClick={handleClearError}
 						>
 							<Trash2 size={15} aria-hidden="true" />
-							<span>Clear</span>
+							<span>{t("diagnostics.clear")}</span>
 						</button>
 						<header className="ios-modal__head">
 							<h2
 								className="ios-modal__title"
 								id="diagnostic-error-title"
 							>
-								Last Error
+								{t("diagnostics.lastError")}
 							</h2>
 						</header>
 						<div className="ios-modal__body">
@@ -259,7 +260,7 @@ export default function DiagnosticsSection({ onToast }) {
 							>
 								{lastError
 									? JSON.stringify(lastError, null, 2)
-									: "No errors have been captured."}
+									: t("diagnostics.none")}
 							</pre>
 						</div>
 						<footer className="ios-modal__foot">
@@ -270,14 +271,14 @@ export default function DiagnosticsSection({ onToast }) {
 								onClick={handleCopyError}
 							>
 								<Copy size={15} />
-								Copy Error
+								{t("diagnostics.copyError")}
 							</button>
 							<button
 								type="button"
 								className="ios-modal__btn"
 								onClick={() => setIsViewingError(false)}
 							>
-								Dismiss
+								{t("diagnostics.dismiss")}
 							</button>
 						</footer>
 					</section>

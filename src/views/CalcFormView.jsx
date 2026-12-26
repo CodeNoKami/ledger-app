@@ -11,6 +11,7 @@ import { haptic } from "../utils/haptics";
 import CustomerRateSection from "../components/calc-form/CustomerRateSection";
 import FiguresInputSection from "../components/calc-form/FiguresInputSection";
 import ResultPreviewSection from "../components/calc-form/ResultPreviewSection";
+import { useI18n } from "../i18n";
 
 function hasNonZeroNumber(val) {
 	if (val === null || val === undefined) return false;
@@ -36,6 +37,7 @@ function CalcFormInner({
 	onToast,
 	isScrolled,
 }) {
+	const { t } = useI18n();
 	const initialCustomerId =
 		editingEntry?.customerId || draft?.customerId || customers[0]?.id || "";
 
@@ -92,8 +94,8 @@ function CalcFormInner({
 
 		if (!activeCust && !editingEntry) {
 			const msg = customerId
-				? "Customer not found. Please select a valid customer."
-				: "There are no customers yet. Please add a customer first.";
+				? t("form.customerMissing")
+				: t("form.noCustomersYet");
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -101,7 +103,7 @@ function CalcFormInner({
 		}
 
 		if (!hasAnyFigure(figures)) {
-			const msg = "Cannot complete — Please fill at least one figure.";
+			const msg = t("form.noFigure2d");
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -120,7 +122,7 @@ function CalcFormInner({
 				: (editingEntry || draft)?.customerId || "",
 			customerName: activeCust
 				? activeCust.name
-				: (editingEntry || draft)?.customerName || "Customer",
+				: (editingEntry || draft)?.customerName || t("form.customer"),
 			telegram: activeCust
 				? activeCust.telegram || ""
 				: (editingEntry || draft)?.telegram || "",
@@ -193,10 +195,10 @@ function CalcFormInner({
 		<>
 			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry
-					? "Edit Calculation"
+					? t("form.editCalculation")
 					: isDraftSession
-					? "Continue 2D Draft"
-					: "New Calculation"}
+					? t("form.continueDraft2d")
+					: t("form.newCalculation")}
 			</h1>
 
 			<form onSubmit={handleSubmit}>
@@ -240,12 +242,12 @@ function CalcFormInner({
 							onClick={handleSaveDraft}
 						>
 							<Save size={16} />
-							<span>Save to Draft</span>
+							<span>{t("form.saveToDraft")}</span>
 						</button>
 					)}
 					<button type="submit" className="ios-primary-cta" style={{ flex: 1, marginTop: 0 }}>
 						<Check size={18} strokeWidth={2.4} />
-						<span>Done</span>
+						<span>{t("form.done")}</span>
 					</button>
 				</div>
 			</form>

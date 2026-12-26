@@ -19,6 +19,7 @@ import Card from "./Card";
 import CustomSelect from "./CustomSelect";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
+import { useI18n } from "../i18n";
 
 const COPY_FEEDBACK_MS = 1500; // Duration for which the "Copied" feedback is shown
 const PAGE_SIZE = 10;
@@ -76,6 +77,7 @@ export default function Compound({
   onEditEntry,
   onDeleteEntry,
 }) {
+  const { t } = useI18n();
   const effectiveMarker =
     startWeekMarker !== undefined ? startWeekMarker : getStartWeekMarker();
   const defaultRange = useMemo(
@@ -125,7 +127,7 @@ export default function Compound({
     if (Array.isArray(customers) && customers.length > 0) {
       return sortedCustomers.map((c) => ({
         id: String(c.id),
-        name: c.name || "Unnamed",
+        name: c.name || t("compound.unnamed"),
       }));
     }
 
@@ -140,7 +142,7 @@ export default function Compound({
       }
     });
     return Array.from(seen.values());
-  }, [customers, entries, sortedCustomers]);
+  }, [customers, entries, sortedCustomers, t]);
 
   const effectiveCustomerId = useMemo(() => {
     if (!customerOptions.length) return "";
@@ -317,10 +319,10 @@ export default function Compound({
       await copyTextToClipboard(shareSummaryText);
       triggerCopyAnimation();
       await haptic("light");
-      onCopySuccess?.("Compound summary copied");
+      onCopySuccess?.(t("compound.copiedSummary"));
     } catch (error) {
       console.error("Failed to copy compound summary:", error);
-      onCopySuccess?.("Copy failed");
+      onCopySuccess?.(t("compound.copyFailed"));
     }
   };
 
@@ -330,9 +332,9 @@ export default function Compound({
       await Share.share({
         title: selectedCustomer
           ? `${selectedCustomer.name} Compound Summary`
-          : "Compound Summary",
+          : t("compound.shareTitle"),
         text: shareSummaryText,
-        dialogTitle: "Share Compound Summary",
+        dialogTitle: t("compound.shareSummary"),
       });
     } catch (error) {
       if (
@@ -346,9 +348,9 @@ export default function Compound({
         await copyTextToClipboard(shareSummaryText);
         triggerCopyAnimation();
         await haptic("light");
-        onCopySuccess?.("Shared text copied to clipboard");
+        onCopySuccess?.(t("compound.sharedToClipboard"));
       } catch {
-        onCopySuccess?.("Share failed");
+        onCopySuccess?.(t("compound.shareFailed"));
       }
     }
   };
@@ -359,7 +361,7 @@ export default function Compound({
   return (
     <>
       <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-        Compound
+        {t("nav.tab.compound")}
       </h1>
 
       {/* Date Range & Customer Filter */}
@@ -377,11 +379,11 @@ export default function Compound({
               }}
             >
               <Calendar size={13} />
-              <span>Start Date</span>
+              <span>{t("compound.startDate")}</span>
             </label>
             <CustomDatePicker
               id="compoundStartDate"
-              ariaLabel="Start Date"
+              ariaLabel={t("compound.startDate")}
               value={startDate}
               entries={entries}
               entries3d={entries3d}
@@ -402,11 +404,11 @@ export default function Compound({
               }}
             >
               <Calendar size={13} />
-              <span>End Date</span>
+              <span>{t("compound.endDate")}</span>
             </label>
             <CustomDatePicker
               id="compoundEndDate"
-              ariaLabel="End Date"
+              ariaLabel={t("compound.endDate")}
               value={endDate}
               entries={entries}
               entries3d={entries3d}
@@ -436,25 +438,25 @@ export default function Compound({
               }}
             >
               <Users size={13} />
-              <span>Customer Filter</span>
+              <span>{t("compound.customerFilter")}</span>
             </span>
             <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
               {customerOptions.length}{" "}
-              {customerOptions.length === 1 ? "customer" : "customers"}
+              {t(customerOptions.length === 1 ? "compound.customer" : "compound.customers")}
             </span>
           </div>
 
           {customerOptions.length === 0 ? (
-            <div className="ios-calc-sub">No customers available yet.</div>
+            <div className="ios-calc-sub">{t("compound.noCustomers")}</div>
           ) : (
             <>
               <CustomSelect
                 id="compoundCustomerSelect"
-                ariaLabel="Select Customer"
+                ariaLabel={t("compound.selectCustomer")}
                 value={effectiveCustomerId}
                 options={customSelectOptions}
-                placeholder="Select customer"
-                emptyText="No customers available yet."
+                placeholder={t("compound.selectCustomer")}
+                emptyText={t("compound.noCustomers")}
                 onChange={(nextId) => setSelectedCustomerId(nextId)}
               />
 
@@ -520,11 +522,11 @@ export default function Compound({
                 </span>
 
                 <span>
-                  {selectedCustomer ? selectedCustomer.name : "Weekly Summary"}
+                  {selectedCustomer ? selectedCustomer.name : t("compound.weeklySummary")}
                 </span>
               </h2>
               <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
-                Compound Summary
+                {t("compound.summary")}
               </span>
             </div>
             <div className="ios-calc-sub tabular">
@@ -532,14 +534,14 @@ export default function Compound({
               {endDate ? formatSlashDate(endDate) : "—"}
               <span className="ios-calc-meta-separator"> </span>
               {weeklySummary.count}{" "}
-              {weeklySummary.count === 1 ? "card" : "cards"}
+              {t(weeklySummary.count === 1 ? "compound.card" : "compound.cards")}
             </div>
           </div>
         </div>
 
         <div className="ios-calc-grid tabular">
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">Total M-Sell / E-Sell</div>
+            <div className="ios-cell-label">{t("compound.totalMSellESell")}</div>
             <div className="ios-cell-value">
               {formatNumber(weeklySummary.morning)} /{" "}
               {formatNumber(weeklySummary.evening)}
@@ -547,7 +549,7 @@ export default function Compound({
           </div>
 
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">Total M-Win / E-Win</div>
+            <div className="ios-cell-label">{t("compound.totalMWinEWin")}</div>
             <div className="ios-cell-value">
               {formatNumber(weeklySummary.morningWin)} /{" "}
               {formatNumber(weeklySummary.eveningWin)}
@@ -555,14 +557,14 @@ export default function Compound({
           </div>
 
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">Total Advance</div>
+            <div className="ios-cell-label">{t("compound.totalAdvance")}</div>
             <div className="ios-cell-value">
               {formatNumber(weeklySummary.advance)}
             </div>
           </div>
 
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">Net Sign</div>
+            <div className="ios-cell-label">{t("compound.netSign")}</div>
             <div className="ios-cell-value">
               {weeklySummary.sign}
               {formatNumber(Math.abs(weeklySummary.netTotal))}
@@ -570,14 +572,14 @@ export default function Compound({
           </div>
 
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">After Deducting Commission</div>
+            <div className="ios-cell-label">{t("compound.afterCommission")}</div>
             <div className="ios-cell-value">
               {formatNumber(weeklySummary.afterCommission)}
             </div>
           </div>
 
           <div className="ios-calc-cell">
-            <div className="ios-cell-label">Weekly Win Amount</div>
+            <div className="ios-cell-label">{t("compound.weeklyWin")}</div>
             <div className="ios-cell-value">
               {formatNumber(weeklySummary.prizePool)}
             </div>
@@ -586,7 +588,7 @@ export default function Compound({
 
         <div className="ios-calc-foot">
           <div>
-            <div className="ios-cell-label">Weekly Compound Total</div>
+            <div className="ios-cell-label">{t("compound.weeklyTotal")}</div>
             <div
               className={`ios-result-amount tabular ${
                 isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
@@ -605,7 +607,7 @@ export default function Compound({
               }`}
               onClick={handleCopySummary}
               aria-label={
-                copied ? "Copied compound summary" : "Copy compound summary"
+                t(copied ? "compound.copiedSummary" : "compound.copySummary")
               }
             >
               <span
@@ -618,16 +620,16 @@ export default function Compound({
                   <Copy size={14} />
                 )}
               </span>
-              <span>{copied ? "Copied" : "Copy"}</span>
+              <span>{t(copied ? "compound.copied" : "compound.copy")}</span>
             </button>
             <button
               type="button"
               className="ios-pill-btn"
               onClick={handleShareSummary}
-              aria-label="Share compound summary"
+              aria-label={t("compound.shareSummary")}
             >
               <Share2 size={14} />
-              <span>Share</span>
+              <span>{t("card.share")}</span>
             </button>
           </div>
         </div>
@@ -637,9 +639,9 @@ export default function Compound({
       {paginatedEntries.length === 0 ? (
         <div className="ios-group">
           <div className="ios-empty">
-            No calculations found for{" "}
-            {selectedCustomer ? selectedCustomer.name : "this customer"} in the
-            selected date range.
+            {t("compound.noEntries", {
+              customer: selectedCustomer ? selectedCustomer.name : t("compound.customer"),
+            })}
           </div>
         </div>
       ) : (
@@ -657,7 +659,7 @@ export default function Compound({
           ))}
 
           <PaginationBar
-            ariaLabel="Compound Cards Pagination"
+            ariaLabel={t("pagination.compound")}
             currentPage={safePage}
             totalPages={totalPages}
             totalItems={filteredEntries.length}

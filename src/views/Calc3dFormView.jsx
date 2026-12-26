@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Save, X } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { calculate3dEntry, build3dCopyText } from "../utils/ledger3dCalc";
 import { getTodayISO } from "../utils/ledgerCalc";
@@ -8,6 +8,7 @@ import sortCustomers from "../utils/sortCustomers";
 import Customer3dRateSection from "../components/calc3d-form/Customer3dRateSection";
 import Figures3dInputSection from "../components/calc3d-form/Figures3dInputSection";
 import Result3dPreviewSection from "../components/calc3d-form/Result3dPreviewSection";
+import { useI18n } from "../i18n";
 
 function hasNonZeroNumber(val) {
 	if (val === null || val === undefined) return false;
@@ -30,10 +31,10 @@ function Calc3dFormInner({
 	defaultDate,
 	onConfirmSave,
 	onSaveDraft,
-	onCancel,
 	onToast,
 	isScrolled = false,
 }) {
+	const { t } = useI18n();
 	const sortedCustomers = useMemo(() => sortCustomers(customers), [customers]);
 
 	const initialCustomerId =
@@ -102,8 +103,8 @@ function Calc3dFormInner({
 
 		if (!activeCust && !editingEntry) {
 			const msg = customerId
-				? "Customer not found. Please select a valid customer."
-				: "There are no customers yet. Please add a customer first.";
+				? t("form.customerMissing")
+				: t("form.noCustomersYet");
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -111,7 +112,7 @@ function Calc3dFormInner({
 		}
 
 		if (!hasAny3dFigure(figures)) {
-			const msg = "Cannot complete — Please fill at least one 3D figure.";
+			const msg = t("form.noFigure3d");
 			setSubmitFeedback(msg);
 			await haptic("warning");
 			onToast?.(msg);
@@ -130,7 +131,7 @@ function Calc3dFormInner({
 				: (editingEntry || draft)?.customerId || "",
 			customerName: activeCust
 				? activeCust.name
-				: (editingEntry || draft)?.customerName || "Customer",
+				: (editingEntry || draft)?.customerName || t("form.customer"),
 			telegram: activeCust
 				? activeCust.telegram || ""
 				: (editingEntry || draft)?.telegram || "",
@@ -199,10 +200,10 @@ function Calc3dFormInner({
 		<>
 			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry
-					? "Edit 3D Calculation"
+					? t("form.editCalculation3d")
 					: isDraftSession
-					? "Continue 3D Draft"
-					: "New 3D Calculation"}
+					? t("form.continueDraft3d")
+					: t("form.newCalculation3d")}
 			</h1>
 
 			<form onSubmit={handleSubmit}>
@@ -239,17 +240,6 @@ function Calc3dFormInner({
 				/>
 
 				<div style={{ display: "flex", gap: "0.65rem" }}>
-					{onCancel && (
-						<button
-							type="button"
-							className="ios-pill-btn"
-							style={{ flex: "0 0 auto", paddingInline: "1rem" }}
-							onClick={onCancel}
-						>
-							<X size={16} />
-							<span>Cancel</span>
-						</button>
-					)}
 					{!editingEntry && (
 						<button
 							type="button"
@@ -258,7 +248,7 @@ function Calc3dFormInner({
 							onClick={handleSaveDraft}
 						>
 							<Save size={16} />
-							<span>Save to Draft</span>
+							<span>{t("form.saveToDraft")}</span>
 						</button>
 					)}
 					<button
@@ -267,7 +257,7 @@ function Calc3dFormInner({
 						style={{ flex: 1, marginTop: 0 }}
 					>
 						<Check size={18} strokeWidth={2.4} />
-						<span>Done</span>
+						<span>{t("form.done")}</span>
 					</button>
 				</div>
 			</form>
@@ -284,7 +274,6 @@ export default function Calc3dFormView({
 	defaultDate,
 	onConfirmSave,
 	onSaveDraft,
-	onCancel,
 	onToast,
 	isScrolled = false,
 }) {
@@ -305,7 +294,6 @@ export default function Calc3dFormView({
 			defaultDate={defaultDate}
 			onConfirmSave={onConfirmSave}
 			onSaveDraft={onSaveDraft}
-			onCancel={onCancel}
 			onToast={onToast}
 			isScrolled={isScrolled}
 		/>

@@ -4,7 +4,39 @@ import { calcEntryResult, formatNumber } from "../utils/ledgerCalc";
 import { calc3dEntryResult } from "../utils/ledger3dCalc";
 import CustomSelect from "../components/CustomSelect";
 import YearlySummaryBottomLink from "../components/YearlySummaryBottomLink";
+import { useI18n } from "../i18n";
 import "../styles/yearly-summary.css";
+
+const MONTH_TRANSLATION_KEYS = [
+	null,
+	"yearly.month.january",
+	"yearly.month.february",
+	"yearly.month.march",
+	"yearly.month.april",
+	"yearly.month.may",
+	"yearly.month.june",
+	"yearly.month.july",
+	"yearly.month.august",
+	"yearly.month.september",
+	"yearly.month.october",
+	"yearly.month.november",
+	"yearly.month.december",
+];
+const MONTH_SHORT_TRANSLATION_KEYS = [
+	null,
+	"yearly.monthShort.january",
+	"yearly.monthShort.february",
+	"yearly.monthShort.march",
+	"yearly.monthShort.april",
+	"yearly.monthShort.may",
+	"yearly.monthShort.june",
+	"yearly.monthShort.july",
+	"yearly.monthShort.august",
+	"yearly.monthShort.september",
+	"yearly.monthShort.october",
+	"yearly.monthShort.november",
+	"yearly.monthShort.december",
+];
 
 function getValidDate(entry) {
 	const date = String(entry.originalDate || "");
@@ -19,7 +51,16 @@ function getValidDate(entry) {
 	return date;
 }
 
-function formatLedgerDate(date) {
+function formatLedgerDate(date, language, t) {
+	if (language === "mm") {
+		const [year, month, day] = date.split("-");
+		return t("yearly.dateFormat", {
+			year,
+			month: t(MONTH_TRANSLATION_KEYS[Number(month)]),
+			day: Number(day),
+		});
+	}
+
 	return new Intl.DateTimeFormat("en-GB", {
 		day: "numeric",
 		month: "short",
@@ -28,11 +69,12 @@ function formatLedgerDate(date) {
 	}).format(new Date(`${date}T00:00:00Z`));
 }
 
-function formatMonthLabel(month) {
-	return new Intl.DateTimeFormat("en-GB", {
-		month: "short",
-		timeZone: "UTC",
-	}).format(new Date(Date.UTC(2000, month - 1, 1)));
+function formatMonthLabel(month, t) {
+	return t(MONTH_TRANSLATION_KEYS[month]);
+}
+
+function formatShortMonthLabel(month, t) {
+	return t(MONTH_SHORT_TRANSLATION_KEYS[month]);
 }
 
 function formatSignedAmount(value) {
@@ -42,6 +84,7 @@ function formatSignedAmount(value) {
 }
 
 export default function YearlySummaryView({ entries = [], entries3d = [] }) {
+	const { language, t } = useI18n();
 	const currentYear = new Date().getFullYear();
 	const [selectedYear, setSelectedYear] = useState(currentYear);
 	const [expandedMonthKey, setExpandedMonthKey] = useState(null);
@@ -85,7 +128,8 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 			);
 			return {
 				key: `${selectedYear}-${String(month).padStart(2, "0")}`,
-				label: formatMonthLabel(month),
+				label: formatMonthLabel(month, t),
+				shortLabel: formatShortMonthLabel(month, t),
 				activeDays: monthDays.length,
 				totalEntries: monthDays.reduce(
 					(sum, day) => sum + day.entryCount,
@@ -110,7 +154,7 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 			),
 			netTotal: days.reduce((sum, day) => sum + day.netTotal, 0),
 		};
-	}, [entries, entries3d, selectedYear]);
+	}, [entries, entries3d, selectedYear, t]);
 
 	const changeYear = (year) => {
 		setSelectedYear(year);
@@ -124,23 +168,25 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 		>
 			<header className="yearly-summary__heading">
 				<div>
-					<p className="yearly-summary__eyebrow">Ledger report</p>
+					<p className="yearly-summary__eyebrow">
+						{t("yearly.eyebrow")}
+					</p>
 					<h1
 						className="ios-large-title ios-navigation-title--large"
 						id="yearly-summary-title"
 					>
-						Yearly Summary
+						{t("yearly.title")}
 					</h1>
 				</div>
 
 				<div
 					className="yearly-year-picker"
-					aria-label="Select summary year"
+					aria-label={t("yearly.selectYear")}
 				>
 					<button
 						type="button"
 						className="yearly-year-picker__step"
-						aria-label="Previous available year"
+						aria-label={t("yearly.previousYear")}
 						disabled={
 							selectedYearIndex < 0 ||
 							selectedYearIndex >= availableYears.length - 1
@@ -152,10 +198,12 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 						<ChevronLeft size={18} />
 					</button>
 					<label className="yearly-year-picker__control">
-						<span className="yearly-year-picker__label">Year</span>
+						<span className="yearly-year-picker__label">
+							{t("yearly.year")}
+						</span>
 						<CustomSelect
 							id="yearlySummaryYear"
-							ariaLabel="Year"
+							ariaLabel={t("yearly.year")}
 							variant="inline"
 							value={String(selectedYear)}
 							options={availableYears.map((year) => ({
@@ -168,7 +216,7 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 					<button
 						type="button"
 						className="yearly-year-picker__step"
-						aria-label="Next available year"
+						aria-label={t("yearly.nextYear")}
 						disabled={selectedYearIndex <= 0}
 						onClick={() =>
 							changeYear(availableYears[selectedYearIndex - 1])
@@ -181,26 +229,32 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 
 			<article
 				className="yearly-voucher"
-				aria-label={`${selectedYear} yearly ledger voucher`}
+				aria-label={t("yearly.voucherLabel", {
+					year: selectedYear,
+				})}
 			>
 				<header className="yearly-voucher__header">
 					<p className="yearly-voucher__brand">
-						Ledger · Annual Statement
+						{t("yearly.annualStatement")}
 					</p>
 					<h2>{selectedYear}</h2>
-					<p className="yearly-voucher__caption">Monthly net summary</p>
+					<p className="yearly-voucher__caption">
+						{t("yearly.monthlyNetSummary")}
+					</p>
 				</header>
 
 				<div className="yearly-voucher__columns" aria-hidden="true">
-					<span>Month · active days</span>
-					<span>Entries</span>
-					<span>Net total</span>
+					<span>{t("yearly.columnMonth")}</span>
+					<span>{t("yearly.columnEntries")}</span>
+					<span>{t("yearly.columnNetTotal")}</span>
 				</div>
 
 				{summary.days.length ? (
 					<ol
 						className="yearly-voucher__months"
-						aria-label={`${selectedYear} monthly summaries`}
+						aria-label={t("yearly.monthlySummaries", {
+							year: selectedYear,
+						})}
 					>
 						{summary.months.map((month) => {
 							const isExpanded = expandedMonthKey === month.key;
@@ -210,13 +264,12 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 									<button
 										type="button"
 										className="yearly-voucher__month-toggle"
-										aria-label={`${month.label}: ${
-											month.activeDays
-										} active days, ${
-											month.totalEntries
-										} entries, net ${formatSignedAmount(
-											month.netTotal,
-										)}`}
+										aria-label={t("yearly.monthSummaryLabel", {
+											month: month.label,
+											activeDays: formatNumber(month.activeDays),
+											entries: formatNumber(month.totalEntries),
+											net: formatSignedAmount(month.netTotal),
+										})}
 										aria-expanded={isExpanded}
 										aria-controls={isExpanded ? daysId : undefined}
 										onClick={() =>
@@ -227,8 +280,10 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 									>
 										<span className="yearly-voucher__month-label">
 											<span>
-												{month.label} ·{" "}
-												{formatNumber(month.activeDays)}d
+												{t("yearly.monthActiveDays", {
+													month: month.shortLabel,
+													count: formatNumber(month.activeDays),
+												})}
 											</span>
 											<ChevronDown
 												className="yearly-voucher__month-chevron"
@@ -256,7 +311,9 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 											<ol
 												className="yearly-voucher__days"
 												id={daysId}
-												aria-label={`${month.label} daily entries`}
+												aria-label={t("yearly.dailyEntries", {
+													month: month.label,
+												})}
 											>
 												{month.days.map((day) => (
 													<li
@@ -264,7 +321,11 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 														key={day.date}
 													>
 														<time dateTime={day.date}>
-															{formatLedgerDate(day.date)}
+															{formatLedgerDate(
+																day.date,
+																language,
+																t,
+															)}
 														</time>
 														<span className="yearly-voucher__count">
 															{formatNumber(day.entryCount)}
@@ -285,7 +346,7 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 											</ol>
 										) : (
 											<p className="yearly-voucher__empty yearly-voucher__empty--month">
-												No daily entries recorded for this month.
+												{t("yearly.emptyMonth")}
 											</p>
 										))}
 								</li>
@@ -294,37 +355,39 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 					</ol>
 				) : (
 					<p className="yearly-voucher__empty">
-						No entries recorded for this year.
+						{t("yearly.emptyYear")}
 					</p>
 				)}
 
 				<div className="yearly-voucher__divider" aria-hidden="true" />
 
 				<footer className="yearly-voucher__summary">
-					<p className="yearly-voucher__summary-title">Year-end summary</p>
+					<p className="yearly-voucher__summary-title">
+						{t("yearly.yearEndSummary")}
+					</p>
 					<dl>
 						<div>
-							<dt>Active days</dt>
+							<dt>{t("yearly.activeDays")}</dt>
 							<dd>{formatNumber(summary.activeDays)}</dd>
 						</div>
 						<div>
-							<dt>Total entries</dt>
+							<dt>{t("yearly.totalEntries")}</dt>
 							<dd>{formatNumber(summary.totalEntries)}</dd>
 						</div>
 						<div>
-							<dt>Total wins</dt>
+							<dt>{t("yearly.totalWins")}</dt>
 							<dd className="yearly-voucher__amount--win">
 								+{formatNumber(summary.totalWins)}
 							</dd>
 						</div>
 						<div>
-							<dt>Total losses</dt>
+							<dt>{t("yearly.totalLosses")}</dt>
 							<dd className="yearly-voucher__amount--loss">
 								-{formatNumber(summary.totalLosses)}
 							</dd>
 						</div>
 						<div className="yearly-voucher__net">
-							<dt>Final net total</dt>
+							<dt>{t("yearly.finalNetTotal")}</dt>
 							<dd>{formatSignedAmount(summary.netTotal)}</dd>
 						</div>
 					</dl>
@@ -332,7 +395,7 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 			</article>
 			<nav
 				className="floating-bottom-bar floating-bottom-bar--yearly-only"
-				aria-label="Yearly Summary navigation"
+				aria-label={t("yearly.navigation")}
 			>
 				<YearlySummaryBottomLink />
 			</nav>

@@ -1,24 +1,26 @@
 import { Printer } from "lucide-react";
 import IosSwitch from "../IosSwitch";
+import { useI18n } from "../../i18n";
 
 export default function ThermalPrinterSection({
 	enabled,
 	onChangeEnabled,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const handleChange = (event) => {
 		const nextEnabled = event.target.checked;
 		onChangeEnabled?.(nextEnabled);
 		onToast?.(
 			nextEnabled
-				? "Thermal receipt printing enabled"
-				: "Thermal receipt printing disabled",
+				? t("printer.enabled")
+				: t("printer.disabled"),
 		);
 	};
 
 	return (
 		<>
-			<div className="ios-section-label">Receipt Printing</div>
+			<div className="ios-section-label">{t("printer.receiptPrinting")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row">
 					<div
@@ -40,17 +42,17 @@ export default function ThermalPrinterSection({
 								className="ios-setting-title"
 								data-setting-title="Receipt Printer"
 							>
-								Receipt Printer
+								{t("printer.receiptPrinter")}
 							</div>
 							<div className="ios-setting-desc">
-								Show thermal printing options in entry menus
+								{t("printer.receiptPrinterDescription")}
 							</div>
 						</div>
 					</div>
 					<IosSwitch
 						checked={enabled === true}
 						onChange={handleChange}
-						ariaLabel="Enable thermal receipt printing"
+						ariaLabel={t("printer.enableThermal")}
 					/>
 				</div>
 			</div>

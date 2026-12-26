@@ -7,6 +7,7 @@ import {
 	getDevOpsUnlocked,
 	saveDevOpsUnlocked,
 } from "../../utils/developerDiagnostics";
+import { useI18n } from "../../i18n";
 
 const FALLBACK_VERSION =
 	typeof globalThis !== "undefined" && globalThis.__APP_VERSION__
@@ -18,6 +19,7 @@ export default function AppVersionSection({
 	devOpsUnlocked = getDevOpsUnlocked(),
 	onToast,
 }) {
+	const { t } = useI18n();
 	const [versionInfo, setVersionInfo] = useState({
 		version: FALLBACK_VERSION,
 		build: "",
@@ -37,7 +39,7 @@ export default function AppVersionSection({
 		if (devOpsUnlocked || getDevOpsUnlocked()) {
 			tapCountRef.current = 0;
 			tapTimerRef.current = null;
-			onToast?.("Dev Ops is already enabled");
+			onToast?.(t("appVersion.devAlreadyEnabled"));
 			return;
 		}
 
@@ -47,10 +49,10 @@ export default function AppVersionSection({
 			await haptic("medium");
 			try {
 				await saveDevOpsUnlocked(true);
-				onToast?.("Dev Ops enabled");
+				onToast?.(t("appVersion.devEnabled"));
 			} catch (error) {
 				console.error("Could not enable Dev Ops:", error);
-				onToast?.("Could not enable Dev Ops");
+				onToast?.(t("appVersion.devEnableFailed"));
 			}
 			return;
 		}
@@ -58,7 +60,7 @@ export default function AppVersionSection({
 		if (tapCountRef.current >= 4) {
 			const remaining = 7 - tapCountRef.current;
 			onToast?.(
-				`${remaining} more tap${remaining === 1 ? "" : "s"} to unlock Dev Ops`,
+				t("appVersion.devTapsRemaining", { count: remaining }),
 			);
 		}
 
@@ -100,7 +102,7 @@ export default function AppVersionSection({
 
 	return (
 		<>
-			<div className="ios-section-label">App Information</div>
+			<div className="ios-section-label">{t("appVersion.section")}</div>
 			<div className="ios-group">
 				<div
 					className="ios-group-row"
@@ -136,7 +138,7 @@ export default function AppVersionSection({
 								{appName}
 							</div>
 							<div className="ios-setting-desc">
-								App Version &amp; Build
+								{t("appVersion.label")}
 							</div>
 						</div>
 					</div>

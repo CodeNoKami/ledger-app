@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import sortCustomers from "../../utils/sortCustomers";
 import CustomSelect from "../CustomSelect";
 import CustomDatePicker from "../CustomDatePicker";
+import { useI18n } from "../../i18n";
 
 export default function Customer3dRateSection({
   customers = [],
@@ -17,48 +18,49 @@ export default function Customer3dRateSection({
   isEditing,
   customerMissing = false,
 }) {
+  const { t } = useI18n();
   const sortedCustomers = sortCustomers(customers);
 
   const customerSelectOptions = useMemo(
     () =>
       sortedCustomers.map((c) => ({
         value: String(c.id),
-        label: c.name || "Unnamed",
-        sublabel: c.telegram || c.phoneNo || "No contact",
+        label: c.name || t("draft.unnamed"),
+        sublabel: c.telegram || c.phoneNo || t("form.noContact"),
       })),
-    [sortedCustomers],
+    [sortedCustomers, t],
   );
 
   return (
     <>
-      <div className="ios-section-label">3D Customer &amp; Rates</div>
+      <div className="ios-section-label">{t("form.customerRate3d")}</div>
       <div className="ios-group">
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dCustomerSelect">
-            Customer
+            {t("form.customer")}
           </label>
           <CustomSelect
             id="form3dCustomerSelect"
-            ariaLabel="Select 3D Customer"
+            ariaLabel={t("form.selectCustomer3d")}
             variant="inline"
             value={customerId ?? ""}
             options={customerSelectOptions}
-            placeholder="Select customer"
-            emptyText="No customers"
+            placeholder={t("form.selectCustomer")}
+            emptyText={t("form.noCustomers")}
             onChange={(nextId) => onCustomerChange?.(nextId)}
           />
         </div>
         {customerMissing && (
           <div className="ios-group-row" role="status">
             <span className="ios-calc-sub">
-              Customer not found. Select a valid customer before completing.
+              {t("form.customerMissing")}
             </span>
           </div>
         )}
 
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dReadOnlyCommission">
-            3D Commission % <span className="ios-field-hint">Read only</span>
+            {t("form.commission")} <span className="ios-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
@@ -71,7 +73,7 @@ export default function Customer3dRateSection({
 
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dReadOnlyGameX">
-            DirectX (ဒဲ့) <span className="ios-field-hint">Read only</span>
+            DirectX (ဒဲ့) <span className="ios-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
@@ -84,7 +86,7 @@ export default function Customer3dRateSection({
 
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dReadOnlyRoundX">
-            RoundX (တွဒ်) <span className="ios-field-hint">Read only</span>
+            RoundX (တွဒ်) <span className="ios-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
@@ -97,14 +99,14 @@ export default function Customer3dRateSection({
 
         <div className="ios-field-row">
           <label className="ios-field-label" htmlFor="form3dDateInput">
-            Date{" "}
+            {t("form.date")}{" "}
             {isEditing && (
-              <span className="ios-field-hint">Original date kept</span>
+              <span className="ios-field-hint">{t("form.originalDateKept")}</span>
             )}
           </label>
           <CustomDatePicker
             id="form3dDateInput"
-            ariaLabel="3D Calculation Date"
+            ariaLabel={t("form.date")}
             value={dateVal}
             entries={entries}
             entries3d={entries3d}

@@ -56,6 +56,7 @@ import LoadingIndicator from "../LoadingIndicator";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { getStoredGoogleAccount } from "../../utils/googleAuthDrive";
 import { copyPlainText } from "../../utils/ledgerCalc";
+import { useI18n } from "../../i18n";
 import {
 	DEVELOPER_MODE_CHANGED_EVENT,
 	getDeveloperMode,
@@ -156,6 +157,7 @@ export default function BackupSecuritySection({
 	onRestoreComplete,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const fileInputRef = useRef(null);
 	const settingsFileInputRef = useRef(null);
 	const pendingForcePushRef = useRef(null);
@@ -264,7 +266,7 @@ export default function BackupSecuritySection({
 				: String(rawResult?.accessToken || "").trim();
 
 		if (!token) {
-			throw new Error("Sign in with Google Drive first to sync");
+			throw new Error(t("security.signInFirst"));
 		}
 
 		const nextEmail =
@@ -330,11 +332,11 @@ export default function BackupSecuritySection({
 				await resolveDriveToken({ interactive: true });
 			}
 			await haptic("success");
-			onToast?.("Connected to Google Drive");
+			onToast?.(t("security.connectedDrive"));
 		} catch (error) {
 			console.error("Drive sign-in error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive sign-in failed");
+			onToast?.(error?.message || t("security.driveSignInFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -370,11 +372,11 @@ export default function BackupSecuritySection({
 			setLastSettingsSyncAt(null);
 			setDriveSnapshotModal(null);
 			await haptic("success");
-			onToast?.("Signed out of Google Drive");
+			onToast?.(t("security.driveSignedOut"));
 		} catch (error) {
 			console.error("Drive sign-out error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive sign-out failed");
+			onToast?.(error?.message || t("security.driveSignOutFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -386,13 +388,13 @@ export default function BackupSecuritySection({
 
 		if (next) {
 			const res = await promptBiometricUnlock({
-				reason: "Confirm biometric authentication to enable App Lock",
-				title: "Enable Biometric Lock",
-				subtitle: "Verify your fingerprint or face ID",
+				reason: t("security.biometricConfirm"),
+				title: t("security.biometricEnableTitle"),
+				subtitle: t("security.biometricVerify"),
 			});
 			if (!res.unlocked) {
 				await haptic("error");
-				onToast?.("Biometric verification failed");
+				onToast?.(t("security.biometricFailed"));
 				return;
 			}
 		}
@@ -400,10 +402,12 @@ export default function BackupSecuritySection({
 		try {
 			saveBiometricSetting(next);
 			setBiometricEnabled(next);
-			onToast?.(next ? "Biometric Lock enabled" : "Biometric Lock disabled");
+			onToast?.(
+				t(next ? "security.biometricEnabled" : "security.biometricDisabled"),
+			);
 		} catch (error) {
 			setBiometricEnabled(getBiometricSetting());
-			onToast?.(error?.message || "Could not save biometric setting");
+			onToast?.(error?.message || t("security.biometricSaveFailed"));
 		}
 	};
 
@@ -416,10 +420,16 @@ export default function BackupSecuritySection({
 			const matched = BIOMETRIC_GRACE_OPTIONS.find(
 				(opt) => opt.value === nextMs,
 			);
-			onToast?.(`Lock delay set to ${matched ? matched.label : "10s"}`);
+			onToast?.(
+				t("security.lockDelaySet", {
+					delay: matched
+						? t(`security.grace.${matched.value}`)
+						: t("security.grace.10000"),
+				}),
+			);
 		} catch (error) {
 			setGraceMs(getBiometricGraceMs());
-			onToast?.(error?.message || "Could not save lock delay");
+			onToast?.(error?.message || t("security.lockDelaySaveFailed"));
 		}
 	};
 
@@ -462,16 +472,16 @@ export default function BackupSecuritySection({
 				...exportConfig,
 			});
 			setExportModalOpen(false);
-			onToast?.(`Exported ${fileName}`);
+			onToast?.(t("security.exportedFile", { fileName }));
 		} catch (error) {
 			const msg = String(error?.message || "").toLowerCase();
 			if (msg.includes("cancel") || msg.includes("dismiss")) {
 				setExportModalOpen(false);
-				onToast?.("Export cancelled");
+				onToast?.(t("security.exportCancelled"));
 			} else {
 				console.error("Backup export error:", error);
 				await haptic("error");
-				onToast?.("Export failed");
+				onToast?.(t("security.exportFailedGeneric"));
 			}
 		} finally {
 			setBusyAction(null);
@@ -490,7 +500,7 @@ export default function BackupSecuritySection({
 		if (!file || busyBackup) return;
 
 		if (file.size > MAX_BACKUP_IMPORT_BYTES) {
-			onToast?.("Backup file is too large (max 25 MB)");
+			onToast?.(t("security.backupTooLarge"));
 			return;
 		}
 
@@ -503,7 +513,7 @@ export default function BackupSecuritySection({
 		} catch (error) {
 			console.error("Backup import error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Invalid backup file");
+			onToast?.(error?.message || t("security.backupImportFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -511,7 +521,7 @@ export default function BackupSecuritySection({
 
 	const handleCancelBackupImport = () => {
 		setPendingBackupImport(null);
-		onToast?.("Backup import cancelled");
+		onToast?.(t("security.backupImportCancelled"));
 	};
 
 	const handleConfirmBackupImport = async () => {
@@ -535,19 +545,19 @@ export default function BackupSecuritySection({
 
 			const parts = [];
 			if (parsed.hasCustomers) {
-				parts.push(`${parsed.customers.length} customers`);
+				parts.push(t("security.countCustomers", { count: parsed.customers.length }));
 			}
 			if (parsed.hasEntries) {
-				parts.push(`${parsed.entries.length} 2D entries`);
+				parts.push(t("security.count2dEntries", { count: parsed.entries.length }));
 			}
 			if (parsed.hasEntries3d) {
-				parts.push(`${parsed.entries3d.length} 3D entries`);
+				parts.push(t("security.count3dEntries", { count: parsed.entries3d.length }));
 			}
-			onToast?.(`Restored ${parts.join(" & ")}`);
+			onToast?.(t("security.restoredCounts", { counts: parts.join(" · ") }));
 		} catch (error) {
 			console.error("Backup import error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Invalid backup file");
+			onToast?.(error?.message || t("security.backupImportFailed"));
 			throw error;
 		} finally {
 			setBusyAction(null);
@@ -561,15 +571,15 @@ export default function BackupSecuritySection({
 			await haptic("light");
 			const { fileName } = await exportSettingsJsonFile();
 			await haptic("success");
-			onToast?.(`Exported ${fileName}`);
+			onToast?.(t("security.exportedFile", { fileName }));
 		} catch (error) {
 			const msg = String(error?.message || "").toLowerCase();
 			if (msg.includes("cancel") || msg.includes("dismiss")) {
-				onToast?.("Export cancelled");
+				onToast?.(t("security.exportCancelled"));
 			} else {
 				console.error("Settings export error:", error);
 				await haptic("error");
-				onToast?.(error?.message || "Settings export failed");
+				onToast?.(error?.message || t("security.settingsExportFailed"));
 			}
 		} finally {
 			setBusyAction(null);
@@ -588,7 +598,7 @@ export default function BackupSecuritySection({
 		if (!file || busyBackup) return;
 
 		if (file.size > MAX_SETTINGS_IMPORT_BYTES) {
-			onToast?.("Settings file is too large (max 1 MB)");
+			onToast?.(t("security.settingsTooLarge"));
 			return;
 		}
 
@@ -600,11 +610,11 @@ export default function BackupSecuritySection({
 				importedKeys: res.importedKeys,
 			});
 			await haptic("success");
-			onToast?.(`Imported ${res.importedKeys.length} settings`);
+			onToast?.(t("security.settingsImported", { count: res.importedKeys.length }));
 		} catch (error) {
 			console.error("Settings import error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Invalid settings file");
+			onToast?.(error?.message || t("security.settingsImportFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -691,7 +701,7 @@ export default function BackupSecuritySection({
 				setConflictModal({
 					message:
 						res.message ||
-						"Drive ပေါ်မှာ ပိုသစ်တဲ့ backup ရှိနေပါတယ်။ အရင် Pull (merge) လုပ်ပါ၊ သို့မဟုတ် Force Push နဲ့ ထပ်ရေးပါ။",
+						t("security.driveConflictMessage"),
 					remoteModifiedTime: res.remoteFile?.modifiedTime || null,
 					counts: {
 						customers: latestCustomers.length,
@@ -717,17 +727,17 @@ export default function BackupSecuritySection({
 				await haptic("error");
 				onToast?.(
 					res.settingsError?.message ||
-						"Backup uploaded, but settings push failed",
+						t("security.drivePartialPush"),
 				);
 				return;
 			}
 
 			await haptic("success");
-			onToast?.("Uploaded backup & settings to Google Drive");
+			onToast?.(t("security.driveUploadSuccess"));
 		} catch (error) {
 			console.error("Drive push error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive upload failed");
+			onToast?.(error?.message || t("security.driveUploadFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -736,7 +746,7 @@ export default function BackupSecuritySection({
 	const handleCancelForcePush = () => {
 		pendingForcePushRef.current = null;
 		setConflictModal(null);
-		onToast?.("Push cancelled — pull first to merge changes");
+		onToast?.(t("security.drivePushCancelled"));
 	};
 
 	const showQuarantine = (result, token) => {
@@ -750,7 +760,7 @@ export default function BackupSecuritySection({
 			stage: result?.stage || "quarantine",
 			message:
 				result?.message ||
-				"The Google Drive backup or delta was quarantined and was not applied.",
+				t("security.driveQuarantined"),
 			file: result?.file || null,
 		});
 	};
@@ -758,7 +768,7 @@ export default function BackupSecuritySection({
 	const handleCancelQuarantine = () => {
 		pendingQuarantineRef.current = null;
 		setQuarantineModal(null);
-		onToast?.("Drive pull cancelled — local data was not changed");
+		onToast?.(t("security.drivePullCancelledNoChange"));
 	};
 
 	const handleRebaselineFromQuarantine = async () => {
@@ -785,13 +795,13 @@ export default function BackupSecuritySection({
 			);
 			if (res?.status === "conflict") {
 				throw new Error(
-					"Drive still reports a conflict during re-baseline",
+					t("security.driveStillConflict"),
 				);
 			}
 			if (res?.status === "partial") {
 				onToast?.(
 					res.settingsError?.message ||
-						"Local backup re-baselined, but settings push failed",
+						t("security.drivePartialRebaseline"),
 				);
 				return;
 			}
@@ -809,11 +819,11 @@ export default function BackupSecuritySection({
 				}
 			}
 			await haptic("success");
-			onToast?.("Re-baselined: local full backup pushed to Google Drive");
+			onToast?.(t("security.driveRebaselineSuccess"));
 		} catch (error) {
 			console.error("Drive re-baseline error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Re-baseline failed");
+			onToast?.(error?.message || t("security.driveRebaselineFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -842,16 +852,16 @@ export default function BackupSecuritySection({
 				await haptic("error");
 				onToast?.(
 					res.settingsError?.message ||
-						"Backup force pushed, but settings push failed",
+						t("security.drivePartialForcePush"),
 				);
 				return;
 			}
 			await haptic("success");
-			onToast?.("Force pushed backup & settings to Google Drive");
+			onToast?.(t("security.driveForcePushSuccess"));
 		} catch (error) {
 			console.error("Drive force push error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive force push failed");
+			onToast?.(error?.message || t("security.driveForcePushFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -878,7 +888,7 @@ export default function BackupSecuritySection({
 
 		if (backupRes.status === "changed") {
 			onToast?.(
-				"Google Drive changed while reviewing the pull. Please review again.",
+				t("security.driveChangedReviewAgain"),
 			);
 			return { status: "changed" };
 		}
@@ -930,14 +940,14 @@ export default function BackupSecuritySection({
 
 		if (appliedAnything) {
 			await haptic("success");
-			onToast?.("Merged latest snapshot from Google Drive");
+			onToast?.(t("security.driveMergedSnapshot"));
 		} else if (
 			backupRes.status === "stale" ||
 			settingsRes.status === "stale"
 		) {
-			onToast?.("Drive snapshot is older than local data");
+			onToast?.(t("security.driveSnapshotOlder"));
 		} else {
-			onToast?.("No Google Drive snapshot found");
+			onToast?.(t("security.driveSnapshotEmpty"));
 		}
 
 		return { status: "applied" };
@@ -960,11 +970,11 @@ export default function BackupSecuritySection({
 				return;
 			}
 			if (result.status === "action_required") {
-				onToast?.(result.code || "Drive snapshot requires a sync action");
+				onToast?.(result.code || t("security.driveActionRequired"));
 				return;
 			}
 			if (result.status === "empty") {
-				onToast?.("No Google Drive snapshot found");
+				onToast?.(t("security.driveSnapshotEmpty"));
 				return;
 			}
 
@@ -989,7 +999,7 @@ export default function BackupSecuritySection({
 		} catch (error) {
 			console.error("Drive snapshot view error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Could not view Google Drive snapshot");
+			onToast?.(error?.message || t("security.driveSnapshotViewFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -1000,11 +1010,11 @@ export default function BackupSecuritySection({
 		try {
 			await copyPlainText(driveSnapshotModal.json);
 			await haptic("success");
-			onToast?.("Snapshot JSON copied");
+			onToast?.(t("security.driveSnapshotCopied"));
 		} catch (error) {
 			console.error("Drive snapshot copy error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Could not copy snapshot JSON");
+			onToast?.(error?.message || t("security.driveSnapshotCopyFailed"));
 		}
 	};
 
@@ -1038,8 +1048,8 @@ export default function BackupSecuritySection({
 				onToast?.(
 					preview.action === "REBASELINE_FULL_PUSH"
 						? preview.message ||
-								"Drive base snapshot is missing. Re-baseline full push required."
-						: preview.code || "Drive pull requires a sync action",
+								t("security.driveBaseMissing")
+						: preview.code || t("security.drivePullActionRequired"),
 				);
 				return;
 			}
@@ -1068,7 +1078,7 @@ export default function BackupSecuritySection({
 		} catch (error) {
 			console.error("Drive pull error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive sync failed");
+			onToast?.(error?.message || t("security.driveSyncFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -1077,7 +1087,7 @@ export default function BackupSecuritySection({
 	const handleCancelPullPreview = () => {
 		pendingPullPreviewRef.current = null;
 		setPullPreviewModal(null);
-		onToast?.("Drive pull cancelled");
+		onToast?.(t("security.drivePullCancelled"));
 	};
 
 	const handleConfirmPullPreview = async () => {
@@ -1101,7 +1111,7 @@ export default function BackupSecuritySection({
 		} catch (error) {
 			console.error("Drive pull confirmation error:", error);
 			await haptic("error");
-			onToast?.(error?.message || "Google Drive sync failed");
+			onToast?.(error?.message || t("security.driveSyncFailed"));
 		} finally {
 			setBusyAction(null);
 		}
@@ -1109,7 +1119,7 @@ export default function BackupSecuritySection({
 
 	return (
 		<>
-			<div className="ios-section-label">Security &amp; Backup</div>
+			<div className="ios-section-label">{t("security.section")}</div>
 			<div className="ios-group" aria-busy={busyBackup}>
 				{Capacitor.isNativePlatform() && (
 					<div className="ios-group-row">
@@ -1132,10 +1142,10 @@ export default function BackupSecuritySection({
 									className="ios-setting-title"
 									data-setting-title="Biometric App Lock"
 								>
-									Biometric App Lock
+									{t("security.biometric")}
 								</div>
 								<div className="ios-setting-desc">
-									Require fingerprint or PIN authentication on launch
+									{t("security.biometricDescription")}
 								</div>
 							</div>
 						</div>
@@ -1143,7 +1153,7 @@ export default function BackupSecuritySection({
 						<IosSwitch
 							checked={biometricEnabled}
 							onChange={handleBiometricToggle}
-							ariaLabel={"Biometric App Lock"}
+							ariaLabel={t("security.biometric")}
 						/>
 					</div>
 				)}
@@ -1168,17 +1178,20 @@ export default function BackupSecuritySection({
 									className="ios-setting-title"
 									data-setting-title="Lock After Background"
 								>
-									Lock After Background
+									{t("security.backgroundLock")}
 								</div>
 								<div className="ios-setting-desc">
-									Grace period before requiring unlock when returning
+									{t("security.graceDescription")}
 								</div>
 							</div>
 						</div>
 
 						<IosSegmentedSlider
-							ariaLabel="Biometric Lock Grace Period"
-							options={BIOMETRIC_GRACE_OPTIONS}
+							ariaLabel={t("security.gracePeriod")}
+							options={BIOMETRIC_GRACE_OPTIONS.map((option) => ({
+								...option,
+								label: t(`security.grace.${option.value}`),
+							}))}
 							value={graceMs}
 							onChange={handleSelectGrace}
 						/>
@@ -1205,11 +1218,14 @@ export default function BackupSecuritySection({
 								className="ios-setting-title"
 								data-setting-title="Export JSON Backup"
 							>
-								Export JSON Backup
+								{t("security.exportBackup")}
 							</div>
 							<div className="ios-setting-desc tabular">
-								Save {customersCount} customers, {entriesCount} 2D &amp;{" "}
-								{entries3dCount} 3D entries as JSON
+								{t("security.exportBackupDescription", {
+									customers: customersCount,
+									entries: entriesCount,
+									entries3d: entries3dCount,
+								})}
 							</div>
 						</div>
 					</div>
@@ -1220,11 +1236,11 @@ export default function BackupSecuritySection({
 						onClick={handleOpenExportModal}
 					>
 						{busyAction === BACKUP_ACTION.exportBackup ? (
-							<LoadingIndicator label="Working" />
+							<LoadingIndicator label={t("security.working")} />
 						) : (
 							<Download size={14} />
 						)}
-						<span>Export</span>
+						<span>{t("security.export")}</span>
 					</button>
 				</div>
 
@@ -1248,11 +1264,10 @@ export default function BackupSecuritySection({
 								className="ios-setting-title"
 								data-setting-title="Import JSON Backup"
 							>
-								Import JSON Backup
+								{t("security.importBackup")}
 							</div>
 							<div className="ios-setting-desc">
-								Restore customers, 2D &amp; 3D entries from a JSON
-								backup file
+								{t("security.importBackupDescription")}
 							</div>
 						</div>
 					</div>
@@ -1263,11 +1278,11 @@ export default function BackupSecuritySection({
 						onClick={handlePickBackupFile}
 					>
 						{busyAction === BACKUP_ACTION.importBackup ? (
-							<LoadingIndicator label="Working" />
+							<LoadingIndicator label={t("security.working")} />
 						) : (
 							<Upload size={14} />
 						)}
-						<span>Import</span>
+						<span>{t("security.import")}</span>
 					</button>
 					<input
 						ref={fileInputRef}
@@ -1298,11 +1313,10 @@ export default function BackupSecuritySection({
 								className="ios-setting-title"
 								data-setting-title="Export Settings"
 							>
-								Export Settings
+								{t("security.exportSettings")}
 							</div>
 							<div className="ios-setting-desc">
-								Save appearance, entry edit lock, calendar &amp; security
-								preferences as settings.json
+								{t("security.exportSettingsDescription")}
 							</div>
 						</div>
 					</div>
@@ -1313,11 +1327,11 @@ export default function BackupSecuritySection({
 						onClick={handleExportSettingsJson}
 					>
 						{busyAction === BACKUP_ACTION.exportSettings ? (
-							<LoadingIndicator label="Working" />
+							<LoadingIndicator label={t("security.working")} />
 						) : (
 							<Download size={14} />
 						)}
-						<span>Export</span>
+						<span>{t("security.export")}</span>
 					</button>
 				</div>
 
@@ -1341,10 +1355,10 @@ export default function BackupSecuritySection({
 								className="ios-setting-title"
 								data-setting-title="Import Settings"
 							>
-								Import Settings
+								{t("security.importSettings")}
 							</div>
 							<div className="ios-setting-desc">
-								Restore app settings from a settings.json file
+								{t("security.importSettingsDescription")}
 							</div>
 						</div>
 					</div>
@@ -1355,11 +1369,11 @@ export default function BackupSecuritySection({
 						onClick={handlePickSettingsFile}
 					>
 						{busyAction === BACKUP_ACTION.importSettings ? (
-							<LoadingIndicator label="Working" />
+							<LoadingIndicator label={t("security.working")} />
 						) : (
 							<Upload size={14} />
 						)}
-						<span>Import</span>
+						<span>{t("security.import")}</span>
 					</button>
 					<input
 						ref={settingsFileInputRef}
@@ -1413,20 +1427,24 @@ export default function BackupSecuritySection({
 								className="ios-setting-title"
 								data-setting-title="Google Drive Account"
 							>
-								Google Drive Account
+								{t("security.driveAccount")}
 							</div>
 							<div className="ios-setting-desc">
 								{driveAccount.connected
 									? driveAccount.displayName
-										? `Connected · ${driveAccount.displayName}${
-												driveAccount.email
-													? ` (${driveAccount.email})`
-													: ""
-										  }`
+										? t("security.driveConnected", {
+												account: `${driveAccount.displayName}${
+													driveAccount.email
+														? ` (${driveAccount.email})`
+														: ""
+												}`,
+										  })
 										: driveAccount.email
-										? `Connected · ${driveAccount.email}`
-										: "Connected · appDataFolder ready"
-									: "Not signed in · Connect for 4–5 device sync"}
+										? t("security.driveConnected", {
+												account: driveAccount.email,
+										  })
+										: t("security.driveConnectedReady")
+									: t("security.driveNotSignedIn")}
 							</div>
 						</div>
 					</div>
@@ -1438,11 +1456,11 @@ export default function BackupSecuritySection({
 							onClick={handleSignOutDrive}
 						>
 							{busyAction === BACKUP_ACTION.signOut ? (
-								<LoadingIndicator label="Working" />
+								<LoadingIndicator label={t("security.working")} />
 							) : (
 								<LogOut size={14} />
 							)}
-							<span>Sign Out</span>
+							<span>{t("security.signOut")}</span>
 						</button>
 					) : (
 						<button
@@ -1452,11 +1470,11 @@ export default function BackupSecuritySection({
 							onClick={handleSignInDrive}
 						>
 							{busyAction === BACKUP_ACTION.signIn ? (
-								<LoadingIndicator label="Working" />
+								<LoadingIndicator label={t("security.working")} />
 							) : (
 								<Cloud size={14} />
 							)}
-							<span>Sign In</span>
+							<span>{t("security.signIn")}</span>
 						</button>
 					)}
 				</div>
@@ -1484,10 +1502,10 @@ export default function BackupSecuritySection({
 											className="ios-setting-title"
 											data-setting-title="View Google Drive Snapshot"
 										>
-											View Google Drive Snapshot
+											{t("security.driveSnapshot")}
 										</div>
 										<div className="ios-setting-desc">
-											Read appDataFolder backup without applying it
+											{t("security.driveSnapshotDescription")}
 										</div>
 									</div>
 								</div>
@@ -1498,11 +1516,11 @@ export default function BackupSecuritySection({
 									onClick={handleViewDriveSnapshot}
 								>
 									{busyAction === BACKUP_ACTION.viewSnapshot ? (
-										<LoadingIndicator label="Working" />
+										<LoadingIndicator label={t("security.working")} />
 									) : (
 										<Eye size={14} />
 									)}
-									<span>View</span>
+									<span>{t("security.view")}</span>
 								</button>
 							</div>
 						)}
@@ -1527,24 +1545,19 @@ export default function BackupSecuritySection({
 										className="ios-setting-title"
 										data-setting-title="Push to Google Drive"
 									>
-										Push to Google Drive
+										{t("security.drivePush")}
 									</div>
 									<div className="ios-setting-desc tabular">
 										{lastBackupSyncAt || lastSettingsSyncAt
-											? `Backup: ${
-													lastBackupSyncAt
-														? new Date(
-																lastBackupSyncAt,
-														  ).toLocaleString()
-														: "not synced"
-											  } · Settings: ${
-													lastSettingsSyncAt
-														? new Date(
-																lastSettingsSyncAt,
-														  ).toLocaleString()
-														: "not synced"
-											  }`
-											: "Upload latest backup & settings to appDataFolder"}
+											? t("security.driveSyncTimes", {
+													backup: lastBackupSyncAt
+														? new Date(lastBackupSyncAt).toLocaleString()
+														: t("security.notSynced"),
+													settings: lastSettingsSyncAt
+														? new Date(lastSettingsSyncAt).toLocaleString()
+														: t("security.notSynced"),
+											  })
+											: t("security.drivePushDescription")}
 									</div>
 								</div>
 							</div>
@@ -1555,11 +1568,11 @@ export default function BackupSecuritySection({
 								onClick={handlePushToDrive}
 							>
 								{busyAction === BACKUP_ACTION.push ? (
-									<LoadingIndicator label="Working" />
+									<LoadingIndicator label={t("security.working")} />
 								) : (
 									<CloudUpload size={14} />
 								)}
-								<span>Push</span>
+								<span>{t("security.push")}</span>
 							</button>
 						</div>
 
@@ -1583,11 +1596,10 @@ export default function BackupSecuritySection({
 										className="ios-setting-title"
 										data-setting-title="Pull from Google Drive"
 									>
-										Pull from Google Drive
+										{t("security.drivePull")}
 									</div>
 									<div className="ios-setting-desc">
-										Merge newer backup &amp; settings (keeps local
-										lock)
+										{t("security.drivePullDescription")}
 									</div>
 								</div>
 							</div>
@@ -1598,11 +1610,11 @@ export default function BackupSecuritySection({
 								onClick={handlePullFromDrive}
 							>
 								{busyAction === BACKUP_ACTION.pull ? (
-									<LoadingIndicator label="Working" />
+									<LoadingIndicator label={t("security.working")} />
 								) : (
 									<CloudDownload size={14} />
 								)}
-								<span>Pull</span>
+								<span>{t("security.pull")}</span>
 							</button>
 						</div>
 					</>
@@ -1630,21 +1642,20 @@ export default function BackupSecuritySection({
 										id="drive-pull-preview-title"
 										className="ios-setting-title"
 									>
-										Review Drive Changes
+										{t("security.reviewDriveChanges")}
 									</div>
 									<div className="ios-setting-desc">
-										Destructive or divergent records were detected
+										{t("security.driveChangesDetected")}
 									</div>
 								</div>
 							</div>
 						</div>
 
 						<p className="ios-setting-desc ios-sheet-copy">
-							Review before merging. This pull includes{" "}
-							{pullPreviewModal.destructive} deletion
-							{pullPreviewModal.destructive === 1 ? "" : "s"} and{" "}
-							{pullPreviewModal.divergent} divergent record
-							{pullPreviewModal.divergent === 1 ? "" : "s"}.
+							{t("security.drivePullReview", {
+								deletions: pullPreviewModal.destructive,
+								divergent: pullPreviewModal.divergent,
+							})}
 						</p>
 
 						<div className="ios-action-row ios-action-row--equal">
@@ -1654,7 +1665,7 @@ export default function BackupSecuritySection({
 								disabled={busyBackup}
 								onClick={handleCancelPullPreview}
 							>
-								Cancel
+								{t("security.cancel")}
 							</button>
 							<button
 								type="button"
@@ -1667,7 +1678,7 @@ export default function BackupSecuritySection({
 								onClick={handleConfirmPullPreview}
 							>
 								<CloudDownload size={14} />
-								<span>Merge Changes</span>
+								<span>{t("security.mergeChanges")}</span>
 							</button>
 						</div>
 					</div>
@@ -1695,14 +1706,14 @@ export default function BackupSecuritySection({
 										id="drive-conflict-title"
 										className="ios-setting-title"
 									>
-										Drive Sync Conflict
+										{t("security.driveConflict")}
 									</div>
 									<div className="ios-setting-desc tabular">
 										{conflictModal.remoteModifiedTime
 											? `Remote: ${new Date(
 													conflictModal.remoteModifiedTime,
 											  ).toLocaleString()}`
-											: "Newer backup detected on Drive"}
+											: t("security.driveNewerBackup")}
 									</div>
 								</div>
 							</div>
@@ -1710,7 +1721,7 @@ export default function BackupSecuritySection({
 								type="button"
 								className="ios-pill-btn"
 								onClick={handleCancelForcePush}
-								aria-label="Close conflict dialog"
+								aria-label={t("security.closeConflict")}
 							>
 								<X size={14} />
 							</button>
@@ -1721,9 +1732,11 @@ export default function BackupSecuritySection({
 						</p>
 
 						<div className="ios-setting-desc tabular ios-sheet-meta">
-							Local snapshot: {conflictModal.counts.customers} customers,{" "}
-							{conflictModal.counts.entries} 2D &amp;{" "}
-							{conflictModal.counts.entries3d} 3D records.
+							{t("security.localSnapshotCounts", {
+								customers: conflictModal.counts.customers,
+								entries: conflictModal.counts.entries,
+								entries3d: conflictModal.counts.entries3d,
+							})}
 						</div>
 
 						<div className="ios-action-row ios-action-row--conflict drive-conflict-actions">
@@ -1733,7 +1746,7 @@ export default function BackupSecuritySection({
 								disabled={busyBackup}
 								onClick={handleCancelForcePush}
 							>
-								Cancel
+								{t("security.cancel")}
 							</button>
 							<button
 								type="button"
@@ -1742,7 +1755,7 @@ export default function BackupSecuritySection({
 								onClick={handlePullLatestPreview}
 							>
 								<CloudDownload size={14} />
-								<span>Pull latest preview</span>
+								<span>{t("security.pullLatestPreview")}</span>
 							</button>
 							<button
 								type="button"
@@ -1755,11 +1768,11 @@ export default function BackupSecuritySection({
 								onClick={handleConfirmForcePush}
 							>
 								{busyAction === BACKUP_ACTION.forcePush ? (
-									<LoadingIndicator label="Working" />
+									<LoadingIndicator label={t("security.working")} />
 								) : (
 									<CloudUpload size={14} />
 								)}
-								<span>Re-baseline full push</span>
+								<span>{t("security.rebaselineFullPush")}</span>
 							</button>
 						</div>
 					</div>
@@ -1787,7 +1800,7 @@ export default function BackupSecuritySection({
 										id="drive-quarantine-title"
 										className="ios-setting-title"
 									>
-										Drive Backup Quarantined
+										{t("security.driveBackupQuarantined")}
 									</div>
 									<div className="ios-setting-desc tabular">
 										{quarantineModal.code} / {quarantineModal.stage}
@@ -1798,21 +1811,22 @@ export default function BackupSecuritySection({
 								type="button"
 								className="ios-pill-btn"
 								onClick={handleCancelQuarantine}
-								aria-label="Close quarantine dialog"
+								aria-label={t("security.closeQuarantine")}
 							>
 								<X size={14} />
 							</button>
 						</div>
 
 						<p className="ios-setting-desc ios-sheet-copy">
-							{quarantineModal.message} The file has been quarantined and
-							will not be merged. Re-baselining pushes this device's full
-							backup to Google Drive and overwrites the remote backup and
-							settings; remote changes may be lost.
+							{t("security.quarantineDescription", {
+								message: quarantineModal.message,
+							})}
 						</p>
 
 						<p className="ios-setting-desc tabular ios-sheet-meta">
-							Quarantined file: {quarantineModal.file?.name || "unknown"}
+							{t("security.quarantinedFile", {
+								fileName: quarantineModal.file?.name || t("security.unknown"),
+							})}
 						</p>
 
 						<div className="ios-action-row">
@@ -1822,7 +1836,7 @@ export default function BackupSecuritySection({
 								disabled={busyBackup}
 								onClick={handleCancelQuarantine}
 							>
-								Cancel
+								{t("security.cancel")}
 							</button>
 							<button
 								type="button"
@@ -1835,11 +1849,11 @@ export default function BackupSecuritySection({
 								onClick={handleRebaselineFromQuarantine}
 							>
 								{busyAction === BACKUP_ACTION.forcePush ? (
-									<LoadingIndicator label="Working" />
+									<LoadingIndicator label={t("security.working")} />
 								) : (
 									<CloudUpload size={14} />
 								)}
-								<span>Re-baseline full push</span>
+								<span>{t("security.rebaselineFullPush")}</span>
 							</button>
 						</div>
 					</div>
@@ -1860,17 +1874,19 @@ export default function BackupSecuritySection({
 									id="drive-snapshot-title"
 									className="ios-setting-title"
 								>
-									Google Drive Snapshot
+									{t("security.driveSnapshot")}
 								</div>
 								<div className="ios-setting-desc tabular">
-									Status: {driveSnapshotModal.status}
+									{t("security.snapshotStatus", {
+										status: driveSnapshotModal.status,
+									})}
 								</div>
 							</div>
 							<button
 								type="button"
 								className="ios-pill-btn"
 								onClick={() => setDriveSnapshotModal(null)}
-								aria-label="Close snapshot dialog"
+								aria-label={t("security.closeSnapshot")}
 							>
 								<X size={14} />
 							</button>
@@ -1878,7 +1894,7 @@ export default function BackupSecuritySection({
 
 						<pre
 							className="drive-snapshot-json"
-							aria-label="Google Drive snapshot JSON"
+							aria-label={t("security.snapshotJson")}
 						>
 							<code>
 								{renderHighlightedJson(driveSnapshotModal.json)}
@@ -1892,14 +1908,14 @@ export default function BackupSecuritySection({
 								onClick={handleCopyDriveSnapshot}
 							>
 								<Copy size={14} />
-								Copy
+								{t("security.copy")}
 							</button>
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--tint"
 								onClick={() => setDriveSnapshotModal(null)}
 							>
-								Close
+								{t("security.close")}
 							</button>
 						</div>
 					</div>
@@ -1909,14 +1925,19 @@ export default function BackupSecuritySection({
 			<HardConfirmModal
 				open={Boolean(pendingBackupImport)}
 				modalKey={backupImportModalKey}
-				title="Import JSON Backup?"
+				title={t("security.confirmImportTitle")}
 				description={
 					pendingBackupImport
-						? `This replaces current local data with ${pendingBackupImport.fileName} (${pendingBackupImport.parsed.customers.length} customers, ${pendingBackupImport.parsed.entries.length} 2D entries, ${pendingBackupImport.parsed.entries3d.length} 3D entries). Export or sync a backup first if you need to keep local data.`
-						: "This replaces current local data with the selected backup."
+						? t("security.confirmImportDescription", {
+								fileName: pendingBackupImport.fileName,
+								customers: pendingBackupImport.parsed.customers.length,
+								entries: pendingBackupImport.parsed.entries.length,
+								entries3d: pendingBackupImport.parsed.entries3d.length,
+							})
+						: t("security.confirmImportFallback")
 				}
 				confirmWord="RESTORE"
-				confirmLabel="Restore Backup"
+				confirmLabel={t("security.restoreBackup")}
 				onClose={handleCancelBackupImport}
 				onConfirm={handleConfirmBackupImport}
 			/>

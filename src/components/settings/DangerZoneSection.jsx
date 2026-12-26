@@ -1,10 +1,13 @@
 import { AlertTriangle, Trash2, Users } from "lucide-react";
 import { haptic } from "../../utils/haptics";
+import { useI18n } from "../../i18n";
 
 export default function DangerZoneSection({ onSelectDangerAction }) {
+	const { t } = useI18n();
+
 	return (
 		<>
-			<div className="ios-section-label">Danger Zone</div>
+			<div className="ios-section-label">{t("settings.danger.section")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row">
 					<div
@@ -27,10 +30,10 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 								data-setting-title="Delete All Calculation Entries"
 								style={{ color: "var(--ios-red)" }}
 							>
-								Delete All Calculation Entries
+								{t("settings.danger.entriesTitle")}
 							</div>
 							<div className="ios-setting-desc">
-								Delete all entries. Undo is available for 5 seconds.
+								{t("settings.danger.entriesDescription")}
 							</div>
 						</div>
 					</div>
@@ -43,7 +46,7 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						}}
 					>
 						<Trash2 size={15} />
-						<span>Delete All</span>
+						<span>{t("settings.danger.deleteAll")}</span>
 					</button>
 				</div>
 
@@ -68,10 +71,10 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 								data-setting-title="Delete All Customers"
 								style={{ color: "var(--ios-red)" }}
 							>
-								Delete All Customer
+								{t("settings.danger.customersTitle")}
 							</div>
 							<div className="ios-setting-desc">
-								Delete all customers. Undo is available for 5 seconds.
+								{t("settings.danger.customersDescription")}
 							</div>
 						</div>
 					</div>
@@ -84,7 +87,7 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						}}
 					>
 						<Trash2 size={15} />
-						<span>Delete All</span>
+						<span>{t("settings.danger.deleteAll")}</span>
 					</button>
 				</div>
 			</div>

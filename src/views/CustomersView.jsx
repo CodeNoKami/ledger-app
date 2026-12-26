@@ -1,5 +1,6 @@
 import CustomerFormSection from "../components/customers/CustomerFormSection";
 import CustomerListSection from "../components/customers/CustomerListSection";
+import { useI18n } from "../i18n";
 
 export default function CustomersView({
 	customers = [],
@@ -10,6 +11,7 @@ export default function CustomersView({
 	onToast,
 	isScrolled,
 }) {
+	const { t } = useI18n();
 	const editingCust = editingCustomerId
 		? customers.find((c) => c.id === editingCustomerId) || null
 		: null;
@@ -17,7 +19,7 @@ export default function CustomersView({
 	return (
 		<>
 			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
-				Customers
+				{t("page.customers")}
 			</h1>
 
 			<CustomerFormSection

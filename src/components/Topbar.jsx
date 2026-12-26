@@ -5,6 +5,7 @@ import {
 	Settings,
 } from "lucide-react";
 import ledgerLogoSvg from "../assets/svg/icon.svg?raw";
+import { useI18n } from "../i18n";
 
 export default function Topbar({
 	path,
@@ -14,6 +15,7 @@ export default function Topbar({
 	onNavigate,
 }) {
 	const isHome = path === "/";
+	const { t } = useI18n();
 
 	return (
 		<header
@@ -27,7 +29,7 @@ export default function Topbar({
 				className={`ios-pill-btn ${
 					isHome ? "ios-pill-btn--static" : ""
 				}`}
-				aria-label={isHome ? undefined : "Back"}
+				aria-label={isHome ? undefined : t("nav.back")}
 				onClick={
 					isHome
 						? undefined
@@ -51,7 +53,7 @@ export default function Topbar({
 				<button
 					type="button"
 					className={`ios-pill-btn ${path === "/customers" ? "is-active" : ""}`}
-					aria-label="Customers"
+					aria-label={t("nav.customers")}
 					onClick={() =>
 						onNavigate(path === "/customers" ? "/" : "/customers")
 					}
@@ -68,7 +70,7 @@ export default function Topbar({
 					className={`ios-pill-btn ${
 						path.startsWith("/settings") ? "is-active" : ""
 					}`}
-					aria-label="Settings"
+					aria-label={t("nav.settings")}
 					onClick={() =>
 						onNavigate(
 							path === "/settings"

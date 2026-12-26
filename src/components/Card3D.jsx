@@ -27,6 +27,7 @@ import {
   getEntryEditLockStatus,
 } from "../utils/entryEditLock";
 import { useOverlayStack } from "../utils/overlayStack";
+import { useI18n } from "../i18n";
 
 const COPY_FEEDBACK_MS = 1500;
 
@@ -41,6 +42,7 @@ function Card3D({
   isMenuOpen,
   onToggleMenu,
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [internalMenuOpen, setInternalMenuOpen] = useState(false);
   const [lockClock, setLockClock] = useState(Date.now);
@@ -158,9 +160,9 @@ function Card3D({
       await copyPlainText(text);
       await haptic("light");
       triggerCopyAnimation();
-      onCopySuccess?.("Copied 3D calculation");
+      onCopySuccess?.(t("card.copied3d"));
     } catch {
-      onCopySuccess?.("Copy failed");
+      onCopySuccess?.(t("card.copyFailed"));
     }
   };
 
@@ -175,13 +177,13 @@ function Card3D({
       if (res.method === "clipboard") {
         await haptic("light");
         triggerCopyAnimation();
-        onCopySuccess?.("Copied 3D calculation");
+        onCopySuccess?.(t("card.copied3d"));
       } else if (res.shared) {
-        onCopySuccess?.("Shared 3D calculation");
+        onCopySuccess?.(t("card.shared3d"));
       }
     } catch (error) {
       if (error?.name !== "AbortError") {
-        onCopySuccess?.("Share failed");
+        onCopySuccess?.(t("card.shareFailed"));
       }
     }
   };
@@ -192,7 +194,7 @@ function Card3D({
     try {
       await printThermalReceipt({
         title: "LEDGER 3D RECEIPT",
-        customer: entry.customerName || "Customer",
+        customer: entry.customerName || t("form.customer"),
         date: dateText,
         rows: [
           ["3D Sale", formatNumber(calc3d.sale3d)],
@@ -263,7 +265,7 @@ function Card3D({
                 copied ? "is-copied" : ""
               }`}
               aria-label={
-                copied ? "Copied 3D calculation" : "Copy 3D calculation"
+                t(copied ? "card.copied3d" : "card.copy3d")
               }
               onClick={handleCopy}
             >
@@ -283,7 +285,7 @@ function Card3D({
               <button
                 type="button"
                 className="ios-pill-btn"
-                aria-label="More actions"
+                aria-label={t("card.moreActions")}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
@@ -300,7 +302,7 @@ function Card3D({
                     onClick={handleShare}
                   >
                     <Share2 size={14} />
-                    <span>Share</span>
+                    <span>{t("card.share")}</span>
                   </button>
                   {thermalPrinterEnabled && (
                     <button
@@ -310,7 +312,7 @@ function Card3D({
                       onClick={handlePrintReceipt}
                     >
                       <Printer size={14} />
-                      <span>Print Receipt</span>
+                      <span>{t("card.printReceipt")}</span>
                     </button>
                   )}
                   {!editLockStatus.locked && (
@@ -321,7 +323,7 @@ function Card3D({
                       onClick={handleEditClick}
                     >
                       <Pencil size={14} />
-                      <span>Edit</span>
+                      <span>{t("card.edit")}</span>
                     </button>
                   )}
                   <button
@@ -331,7 +333,7 @@ function Card3D({
                     onClick={handleDeleteClick}
                   >
                     <Trash2 size={14} />
-                    <span>Delete</span>
+                    <span>{t("card.delete")}</span>
                   </button>
                 </div>
               )}
@@ -342,12 +344,12 @@ function Card3D({
 
       <div className="ios-calc-grid tabular">
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">3D Sale</div>
+          <div className="ios-cell-label">{t("card.sale3d")}</div>
           <div className="ios-cell-value">{formatNumber(calc3d.sale3d)}</div>
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">ခွဲ Win / တွဲ Win</div>
+          <div className="ios-cell-label">{t("card.directWinRoundWin")}</div>
           <div className="ios-cell-value">
             {formatNumber(calc3d.directWin3d)} /{" "}
             {formatNumber(calc3d.roundWin3d)}
@@ -355,21 +357,21 @@ function Card3D({
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">ခွဲ X / တွဲ X</div>
+          <div className="ios-cell-label">{t("card.directXRoundX")}</div>
           <div className="ios-cell-value">
             {calc3d.gameX3d}x / {calc3d.roundX3d}x
           </div>
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">3D Commission</div>
+          <div className="ios-cell-label">{t("card.commission3d")}</div>
           <div className="ios-cell-value">{calc3d.commission3dPct}%</div>
         </div>
       </div>
 
       <div className="ios-calc-foot">
         <div>
-          <div className="ios-cell-label">3D Result</div>
+          <div className="ios-cell-label">{t("card.result3d")}</div>
           <div
             className={`ios-result-amount tabular ${
               isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
@@ -382,7 +384,7 @@ function Card3D({
 
         {entry.edited && (
           <div style={{ textAlign: "right" }}>
-            <span className="ios-edit-pill">Edit</span>
+            <span className="ios-edit-pill">{t("card.edit")}</span>
             {entry.editedAt && (
               <div className="ios-edit-stamp tabular">
                 {formatEditedStamp(entry.editedAt)}

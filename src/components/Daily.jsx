@@ -14,6 +14,7 @@ import PaginationBar from "./PaginationBar";
 import DraftList from "./DraftList";
 import IosSegmentedSlider from "./IosSegmentedSlider";
 import ListLoadingSkeleton from "./ListLoadingSkeleton";
+import { useI18n } from "../i18n";
 
 const PAGE_SIZE = 10;
 
@@ -37,6 +38,7 @@ export default function Daily({
 	onDeleteDraft,
 	onClearDrafts,
 }) {
+	const { t } = useI18n();
 	const [searchQuery, setSearchQuery] = useState("");
 	const debouncedSearchQuery = useDebouncedValue(searchQuery);
 	const isSearchPending = searchQuery.trim() !== debouncedSearchQuery.trim();
@@ -131,7 +133,7 @@ export default function Daily({
 					isScrolled ? "is-scrolled" : ""
 				}`}
 			>
-				2D Entries
+				{t("page.entries2d")}
 			</h1>
 
 			<div className="ios-group">
@@ -139,7 +141,7 @@ export default function Daily({
 					<div className="ios-date-filter-picker">
 						<CustomDatePicker
 							id="filterDateInput"
-							ariaLabel="Filter Date"
+							ariaLabel={t("ledger.filterDate")}
 							value={selectedDate}
 							entries={entries}
 							showDotsToggle
@@ -156,7 +158,7 @@ export default function Daily({
 							className={`ios-chip ${!showAllDates ? "is-active" : ""}`}
 							onClick={onTodayClick}
 						>
-							Today
+							{t("ledger.today")}
 						</button>
 						<button
 							type="button"
@@ -164,7 +166,7 @@ export default function Daily({
 							onClick={onToggleAllDates}
 						>
 							<ListFilter size={13} />
-							<span>Show All</span>
+							<span>{t("ledger.showAll")}</span>
 						</button>
 					</div>
 				</div>
@@ -187,7 +189,7 @@ export default function Daily({
 								width: "100%",
 								textAlign: "left",
 							}}
-							placeholder="Search customer, @handle, or phone..."
+							placeholder={t("ledger.search2d")}
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
 						/>
@@ -195,7 +197,7 @@ export default function Daily({
 							<button
 								type="button"
 								className="ios-search-close"
-								aria-label="Clear search"
+								aria-label={t("ledger.clearSearch")}
 								onClick={() => setSearchQuery("")}
 							>
 								<X size={12} />
@@ -207,13 +209,13 @@ export default function Daily({
 				<div className="ios-group-row">
 					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
 						{summaryStats.count}{" "}
-						{summaryStats.count === 1 ? "entry" : "entries"}
+						{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
 						{showAllDates
-							? " · All Dates"
+							? t("ledger.allDates")
 							: ` · ${formatSlashDate(selectedDate)}`}
 					</div>
 					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
-						Net:{" "}
+						{t("ledger.net")}{" "}
 						<strong
 							className={
 								summaryStats.netTotal > 0
@@ -231,12 +233,15 @@ export default function Daily({
 				<div className="ios-group-row">
 					<IosSegmentedSlider
 						options={[
-							{ value: "entries", label: "Entries" },
-							{ value: "draft", label: `Draft (${drafts.length})` },
+							{ value: "entries", label: t("ledger.entriesTab") },
+							{
+								value: "draft",
+								label: t("ledger.draftTab", { count: drafts.length }),
+							},
 						]}
 						style={{ height: "3rem" }}
 						value={activeView}
-						ariaLabel="2D entries and drafts"
+						ariaLabel={t("ledger.entries2dAndDrafts")}
 						onChange={setActiveView}
 					/>
 				</div>
@@ -251,22 +256,26 @@ export default function Daily({
 					onClear={onClearDrafts}
 				/>
 			) : isSearchPending ? (
-				<ListLoadingSkeleton label="Filtering 2D calculations" />
+				<ListLoadingSkeleton label={t("ledger.filtering2d")} />
 			) : paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						{debouncedSearchQuery.trim()
-							? `No calculations matching "${debouncedSearchQuery.trim()}".`
+							? t("ledger.noMatch2d", {
+									query: debouncedSearchQuery.trim(),
+								})
 							: showAllDates
-							? "No calculations yet. Tap + to create one."
-							: `No calculations on ${formatSlashDate(selectedDate)}.`}
+							? t("ledger.none2d")
+							: t("ledger.noneOnDate2d", {
+									date: formatSlashDate(selectedDate),
+								})}
 						{hasActiveFilters ? (
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
 								onClick={resetFilters}
 							>
-								Reset Filter
+								{t("ledger.resetFilter")}
 							</button>
 						) : null}
 					</div>
@@ -286,7 +295,7 @@ export default function Daily({
 					))}
 
 					<PaginationBar
-						ariaLabel="Calculations Pagination"
+						ariaLabel={t("pagination.calculations")}
 						currentPage={safePage}
 						totalPages={totalPages}
 						totalItems={visibleEntries.length}
@@ -299,7 +308,7 @@ export default function Daily({
 			<button
 				type="button"
 				className={`ios-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
-				aria-label="New Calculation"
+				aria-label={t("page.newCalculation")}
 				aria-hidden={isKeyboardOpen}
 				onClick={onCreateClick}
 			>

@@ -1,22 +1,25 @@
 import { Lock } from "lucide-react";
 import CustomSelect from "../CustomSelect";
 import { ENTRY_EDIT_LOCK_DURATIONS } from "../../utils/entryEditLock";
-
-const OPTIONS = ENTRY_EDIT_LOCK_DURATIONS.map((value) => ({
-	value,
-	label:
-		value === "never"
-			? "Never"
-			: `${value.slice(0, -1)} days${value === "10d" ? " (default)" : ""}`,
-}));
+import { useI18n } from "../../i18n";
 
 export default function EntryEditLockSection({
 	duration,
 	onChangeDuration,
 }) {
+	const { t } = useI18n();
+	const options = ENTRY_EDIT_LOCK_DURATIONS.map((value) => ({
+		value,
+		label:
+			value === "never"
+				? t("security.never")
+				: `${t("security.days", { count: value.slice(0, -1) })}${
+						value === "10d" ? ` ${t("security.default")}` : ""
+				  }`,
+	}));
 	return (
 		<>
-			<div className="ios-section-label">Entry Editing</div>
+			<div className="ios-section-label">{t("security.entryEditSection")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div
@@ -38,19 +41,19 @@ export default function EntryEditLockSection({
 								className="ios-setting-title"
 								data-setting-title="Entry Edit Lock"
 							>
-								Entry Edit Lock
+								{t("security.entryEditLock")}
 							</div>
 							<div className="ios-setting-desc">
-								Prevent editing 2D and 3D entries for a period after creation
+								{t("security.entryEditDescription")}
 							</div>
 						</div>
 					</div>
 					<div style={{ width: "100%", marginTop: "0.6rem" }}>
 						<CustomSelect
 							id="entryEditLockDuration"
-							ariaLabel="Entry edit-lock duration"
+							ariaLabel={t("security.entryEditLock")}
 							value={duration}
-							options={OPTIONS}
+							options={options}
 							onChange={onChangeDuration}
 						/>
 					</div>

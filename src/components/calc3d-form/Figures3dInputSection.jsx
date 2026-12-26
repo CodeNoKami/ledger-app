@@ -1,21 +1,24 @@
+import { useI18n } from "../../i18n";
+
 const THREE_D_INPUT_FIELDS = [
-	{ id: "input3dSale", key: "sale3d", label: "3D Sale (Sailing)" },
-	{ id: "input3dDirectWin", key: "directWin3d", label: "ဒဲ့ Win (Direct)" },
-	{ id: "input3dRoundWin", key: "roundWin3d", label: "တွဒ် Win (Round)" },
+	{ id: "input3dSale", key: "sale3d", labelKey: "form.sale3d" },
+	{ id: "input3dDirectWin", key: "directWin3d", labelKey: "form.directWin" },
+	{ id: "input3dRoundWin", key: "roundWin3d", labelKey: "form.roundWin" },
 ];
 
 export default function Figures3dInputSection({ values = {}, onFieldChange }) {
+	const { t } = useI18n();
 	return (
 		<>
 			<div className="ios-section-label">
-				3D Figures{" "}
-				<span className="ios-field-hint">(At least one required)</span>
+				{t("form.figures3d")}{" "}
+				<span className="ios-field-hint">{t("form.atLeastOneRequired")}</span>
 			</div>
 			<div className="ios-group">
 				{THREE_D_INPUT_FIELDS.map((field) => (
 					<div className="ios-field-row" key={field.key}>
 						<label className="ios-field-label" htmlFor={field.id}>
-							{field.label}
+							{t(field.labelKey)}
 						</label>
 						<input
 							type="number"

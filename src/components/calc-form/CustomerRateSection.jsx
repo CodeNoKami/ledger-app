@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import sortCustomers from "../../utils/sortCustomers";
 import CustomSelect from "../CustomSelect";
 import CustomDatePicker from "../CustomDatePicker";
+import { useI18n } from "../../i18n";
 
 export default function CustomerRateSection({
 	customers = [],
@@ -16,48 +17,49 @@ export default function CustomerRateSection({
 	isEditing,
 	customerMissing = false,
 }) {
+	const { t } = useI18n();
 	const sortedCustomers = sortCustomers(customers);
 
 	const customerSelectOptions = useMemo(
 		() =>
 			sortedCustomers.map((c) => ({
 				value: String(c.id),
-				label: c.name || "Unnamed",
-				sublabel: c.telegram || c.phoneNo || "No contact",
+				label: c.name || t("draft.unnamed"),
+				sublabel: c.telegram || c.phoneNo || t("form.noContact"),
 			})),
-		[sortedCustomers],
+		[sortedCustomers, t],
 	);
 
 	return (
 		<>
-			<div className="ios-section-label">Customer &amp; Rate</div>
+			<div className="ios-section-label">{t("form.customerRate")}</div>
 			<div className="ios-group">
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="formCustomerSelect">
-						Customer
+						{t("form.customer")}
 					</label>
 					<CustomSelect
 						id="formCustomerSelect"
-						ariaLabel="Select Customer"
+						ariaLabel={t("form.selectCustomer")}
 						variant="inline"
 						value={customerId ?? ""}
 						options={customerSelectOptions}
-						placeholder="Select customer"
-						emptyText="No customers"
+						placeholder={t("form.selectCustomer")}
+						emptyText={t("form.noCustomers")}
 						onChange={(nextId) => onCustomerChange?.(nextId)}
 					/>
 				</div>
 				{customerMissing && (
 					<div className="ios-group-row" role="status">
 						<span className="ios-calc-sub">
-							Customer not found. Select a valid customer before completing.
+							{t("form.customerMissing")}
 						</span>
 					</div>
 				)}
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="formReadOnlyGameX">
-						gameX <span className="ios-field-hint">Read only</span>
+						gameX <span className="ios-field-hint">{t("form.readOnly")}</span>
 					</label>
 					<input
 						type="text"
@@ -73,7 +75,7 @@ export default function CustomerRateSection({
 						className="ios-field-label"
 						htmlFor="formReadOnlyCommission"
 					>
-						Commission % <span className="ios-field-hint">Read only</span>
+						{t("form.commission")} <span className="ios-field-hint">{t("form.readOnly")}</span>
 					</label>
 					<input
 						type="text"
@@ -86,14 +88,14 @@ export default function CustomerRateSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="formDateInput">
-						Date{" "}
+						{t("form.date")}{" "}
 						{isEditing && (
-							<span className="ios-field-hint">Original date kept</span>
+							<span className="ios-field-hint">{t("form.originalDateKept")}</span>
 						)}
 					</label>
 					<CustomDatePicker
 						id="formDateInput"
-						ariaLabel="Calculation Date"
+						ariaLabel={t("form.date")}
 						value={dateVal}
 						entries={entries}
 						entries3d={entries3d}

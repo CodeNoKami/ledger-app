@@ -24,6 +24,7 @@ import {
   getEntryEditLockStatus,
 } from "../utils/entryEditLock";
 import { useOverlayStack } from "../utils/overlayStack";
+import { useI18n } from "../i18n";
 
 const COPY_FEEDBACK_MS = 1500;
 
@@ -38,6 +39,7 @@ function Card({
   isMenuOpen,
   onToggleMenu,
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const [internalMenuOpen, setInternalMenuOpen] = useState(false);
   const [lockClock, setLockClock] = useState(Date.now);
@@ -156,9 +158,9 @@ function Card({
       await copyPlainText(text);
       await haptic("light");
       triggerCopyAnimation();
-      onCopySuccess?.("Copied calculation");
+      onCopySuccess?.(t("card.copied2d"));
     } catch {
-      onCopySuccess?.("Copy failed");
+      onCopySuccess?.(t("card.copyFailed"));
     }
   };
 
@@ -175,13 +177,13 @@ function Card({
       if (res.method === "clipboard") {
         await haptic("light");
         triggerCopyAnimation();
-        onCopySuccess?.("Copied calculation");
+        onCopySuccess?.(t("card.copied2d"));
       } else if (res.shared) {
-        onCopySuccess?.("Shared calculation");
+        onCopySuccess?.(t("card.shared2d"));
       }
     } catch (error) {
       if (error?.name !== "AbortError") {
-        onCopySuccess?.("Share failed");
+        onCopySuccess?.(t("card.shareFailed"));
       }
     }
   };
@@ -192,7 +194,7 @@ function Card({
     try {
       await printThermalReceipt({
         title: "LEDGER 2D RECEIPT",
-        customer: entry.customerName || "Customer",
+        customer: entry.customerName || t("form.customer"),
         date: dateText,
         rows: [
           ["Morning Sale", formatNumber(entry.morning)],
@@ -265,7 +267,7 @@ function Card({
               className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
                 copied ? "is-copied" : ""
               }`}
-              aria-label={copied ? "Copied calculation" : "Copy calculation"}
+              aria-label={t(copied ? "card.copied2d" : "card.copy2d")}
               onClick={handleCopy}
             >
               <span
@@ -284,7 +286,7 @@ function Card({
               <button
                 type="button"
                 className="ios-pill-btn"
-                aria-label="More actions"
+                aria-label={t("card.moreActions")}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
@@ -301,7 +303,7 @@ function Card({
                     onClick={handleShare}
                   >
                     <Share2 size={14} />
-                    <span>Share</span>
+                    <span>{t("card.share")}</span>
                   </button>
                   {thermalPrinterEnabled && (
                     <button
@@ -311,7 +313,7 @@ function Card({
                       onClick={handlePrintReceipt}
                     >
                       <Printer size={14} />
-                      <span>Print Receipt</span>
+                      <span>{t("card.printReceipt")}</span>
                     </button>
                   )}
                   {!editLockStatus.locked && (
@@ -322,7 +324,7 @@ function Card({
                       onClick={handleEditClick}
                     >
                       <Pencil size={14} />
-                      <span>Edit</span>
+                      <span>{t("card.edit")}</span>
                     </button>
                   )}
                   <button
@@ -332,7 +334,7 @@ function Card({
                     onClick={handleDeleteClick}
                   >
                     <Trash2 size={14} />
-                    <span>Delete</span>
+                    <span>{t("card.delete")}</span>
                   </button>
                 </div>
               )}
@@ -343,35 +345,35 @@ function Card({
 
       <div className="ios-calc-grid tabular">
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">Morning / Evening</div>
+          <div className="ios-cell-label">{t("card.morningEvening")}</div>
           <div className="ios-cell-value">
             {formatNumber(entry.morning)} / {formatNumber(entry.evening)}
           </div>
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">AM Win / PM Win</div>
+          <div className="ios-cell-label">{t("card.morningWinEveningWin")}</div>
           <div className="ios-cell-value">
             {formatNumber(entry.morningWin)} / {formatNumber(entry.eveningWin)}
           </div>
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">gameX / Commission</div>
+          <div className="ios-cell-label">{t("card.gameXCommission")}</div>
           <div className="ios-cell-value">
             {entry.gameX}x / {entry.commission}%
           </div>
         </div>
 
         <div className="ios-calc-cell">
-          <div className="ios-cell-label">Advance</div>
+          <div className="ios-cell-label">{t("card.advance")}</div>
           <div className="ios-cell-value">{formatNumber(entry.advance)}</div>
         </div>
       </div>
 
       <div className="ios-calc-foot">
         <div>
-          <div className="ios-cell-label">Result</div>
+          <div className="ios-cell-label">{t("card.result")}</div>
           <div
             className={`ios-result-amount tabular ${
               isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
@@ -384,7 +386,7 @@ function Card({
 
         {entry.edited && (
           <div style={{ textAlign: "right" }}>
-            <span className="ios-edit-pill">Edit</span>
+            <span className="ios-edit-pill">{t("card.edit")}</span>
             {entry.editedAt && (
               <div className="ios-edit-stamp tabular">
                 {formatEditedStamp(entry.editedAt)}

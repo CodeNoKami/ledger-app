@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useI18n } from "../../i18n";
 
 const STICKY_NAME_TD_STYLE = {
 	position: "sticky",
@@ -14,6 +15,7 @@ function formatRate(val, suffix) {
 }
 
 function CustomerRow({ customer, onEdit, onDelete }) {
+	const { t } = useI18n();
 	if (!customer) return null;
 
 	const gameXText = formatRate(customer.gameX, "x");
@@ -46,14 +48,14 @@ function CustomerRow({ customer, onEdit, onDelete }) {
 						className="ios-pill-btn ios-pill-btn--tint"
 						onClick={() => onEdit?.(customer.id)}
 					>
-						Edit
+						{t("card.edit")}
 					</button>
 					<button
 						type="button"
 						className="ios-pill-btn ios-pill-btn--danger"
 						onClick={() => onDelete?.(customer.id)}
 					>
-						Delete
+						{t("card.delete")}
 					</button>
 				</div>
 			</td>

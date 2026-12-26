@@ -1,6 +1,7 @@
 import { AlertCircle } from "lucide-react";
 import { formatNumber } from "../../utils/ledgerCalc";
 import { get3dSign } from "../../utils/ledger3dCalc";
+import { useI18n } from "../../i18n";
 
 export default function Result3dPreviewSection({
 	afterCommission3d = 0,
@@ -8,17 +9,18 @@ export default function Result3dPreviewSection({
 	result3d = 0,
 	submitFeedback,
 }) {
+	const { t } = useI18n();
 	const sign = get3dSign(result3d);
 
 	return (
 		<>
 			<div className="ios-section-label">
-				3D Result Preview (Nearest 100)
+				{t("form.resultPreview3d")}
 			</div>
 			<div className="ios-group">
 				<div className="ios-group-row tabular">
 					<span className="ios-calc-sub" style={{ marginTop: 0 }}>
-						After Comm {formatNumber(afterCommission3d)} − Win{" "}
+						{t("form.afterCommission")} {formatNumber(afterCommission3d)} − {t("form.win")}{" "}
 						{formatNumber(winTotal3d)}
 					</span>
 					<span

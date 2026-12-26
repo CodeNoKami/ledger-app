@@ -1,23 +1,26 @@
+import { useI18n } from "../../i18n";
+
 const FIGURE_FIELDS = [
-	{ id: "inputMorning", key: "morning", label: "Morning" },
-	{ id: "inputEvening", key: "evening", label: "Evening" },
-	{ id: "inputMorningWin", key: "morningWin", label: "Morning Win" },
-	{ id: "inputEveningWin", key: "eveningWin", label: "Evening Win" },
-	{ id: "inputAdvance", key: "advance", label: "Advance" },
+	{ id: "inputMorning", key: "morning", labelKey: "form.morning" },
+	{ id: "inputEvening", key: "evening", labelKey: "form.evening" },
+	{ id: "inputMorningWin", key: "morningWin", labelKey: "form.morningWin" },
+	{ id: "inputEveningWin", key: "eveningWin", labelKey: "form.eveningWin" },
+	{ id: "inputAdvance", key: "advance", labelKey: "form.advance" },
 ];
 
 export default function FiguresInputSection({ values = {}, onFieldChange }) {
+	const { t } = useI18n();
 	return (
 		<>
 			<div className="ios-section-label">
-				Figures{" "}
-				<span className="ios-field-hint">(At least one required)</span>
+				{t("form.figures")}{" "}
+				<span className="ios-field-hint">{t("form.atLeastOneRequired")}</span>
 			</div>
 			<div className="ios-group">
 				{FIGURE_FIELDS.map((field) => (
 					<div className="ios-field-row" key={field.key}>
 						<label className="ios-field-label" htmlFor={field.id}>
-							{field.label}
+							{t(field.labelKey)}
 						</label>
 						<input
 							type="number"

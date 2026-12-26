@@ -13,15 +13,16 @@ import Ledger3D from "../components/Ledger3D";
 import { Icon2D } from "../components/icon/Icon2D";
 import { Icon3D } from "../components/icon/Icon3D";
 import YearlySummaryBottomLink from "../components/YearlySummaryBottomLink";
+import { useI18n } from "../i18n";
 
 function lerp(start, end, factor) {
 	return start + (end - start) * factor;
 }
 
 const TAB_ITEMS = [
-	{ key: "daily", label: "Daily", Icon: Icon2D },
-	{ key: "compound", label: "Compound", Icon: CalendarRange },
-	{ key: "3d", label: "Lottery 3D", Icon: Icon3D },
+	{ key: "daily", labelKey: "nav.tab.daily", Icon: Icon2D },
+	{ key: "compound", labelKey: "nav.tab.compound", Icon: CalendarRange },
+	{ key: "3d", labelKey: "nav.tab.lottery3d", Icon: Icon3D },
 ];
 
 function isValidTab(key) {
@@ -73,6 +74,7 @@ export default function HomeView({
 	onDeleteDraft,
 	onClearDrafts,
 }) {
+	const { t } = useI18n();
 	const initialTab = isValidTab(defaultTab) ? defaultTab : "daily";
 
 	const [activeTab, setActiveTab] = useState(initialTab);
@@ -496,7 +498,7 @@ export default function HomeView({
 				className={`floating-bottom-bar floating-bottom-bar--with-yearly ${
 					isKeyboardOpen ? "is-keyboard-open" : ""
 				}`}
-				aria-label="Settlement modes and reports"
+				aria-label={t("nav.tab.accessibility")}
 				aria-hidden={isKeyboardOpen}
 			>
 				<div
@@ -512,7 +514,7 @@ export default function HomeView({
 						className="floating-bottom-bar__thumb"
 					/>
 
-					{TAB_ITEMS.map(({ key, label, Icon }, idx) => {
+					{TAB_ITEMS.map(({ key, labelKey, Icon }, idx) => {
 						const isActive = key === highlightedTab;
 						return (
 							<button
@@ -531,7 +533,7 @@ export default function HomeView({
 									<Icon size={19} />
 								</span>
 								<span className="floating-bottom-bar__label">
-									{label}
+									{t(labelKey)}
 								</span>
 							</button>
 						);

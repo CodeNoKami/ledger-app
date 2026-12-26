@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SunMoon, Palette, Type, Vibrate } from "lucide-react";
+import { SunMoon, Palette, Type, Vibrate, Languages } from "lucide-react";
 import {
 	getHapticSetting,
 	saveHapticSetting,
@@ -9,17 +9,18 @@ import { FONT_PRESETS } from "../../utils/fontPresets";
 import IosSwitch from "../IosSwitch";
 import CustomSelect from "../CustomSelect";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
+import { useI18n } from "../../i18n";
 
 const ACCENTS = [
-	{ key: "blue", label: "Blue", color: "var(--ios-blue)" },
-	{ key: "green", label: "Green", color: "var(--ios-green)" },
-	{ key: "orange", label: "Orange", color: "var(--ios-orange)" },
-	{ key: "purple", label: "Purple", color: "var(--ios-purple)" },
-	{ key: "pink", label: "Pink", color: "var(--ios-pink)" },
-	{ key: "indigo", label: "Indigo", color: "var(--ios-indigo)" },
-	{ key: "fuchsia", label: "Fuchsia", color: "var(--ios-fuchsia)" },
-	{ key: "black", label: "Pure Black", color: "#000000" },
-	{ key: "white", label: "White", color: "#ffffff" },
+	{ key: "blue", labelKey: "appearance.color.blue", color: "var(--ios-blue)" },
+	{ key: "green", labelKey: "appearance.color.green", color: "var(--ios-green)" },
+	{ key: "orange", labelKey: "appearance.color.orange", color: "var(--ios-orange)" },
+	{ key: "purple", labelKey: "appearance.color.purple", color: "var(--ios-purple)" },
+	{ key: "pink", labelKey: "appearance.color.pink", color: "var(--ios-pink)" },
+	{ key: "indigo", labelKey: "appearance.color.indigo", color: "var(--ios-indigo)" },
+	{ key: "fuchsia", labelKey: "appearance.color.fuchsia", color: "var(--ios-fuchsia)" },
+	{ key: "black", labelKey: "appearance.color.black", color: "#000000" },
+	{ key: "white", labelKey: "appearance.color.white", color: "#ffffff" },
 ];
 
 const FONT_OPTIONS = FONT_PRESETS.map((item) => ({
@@ -38,7 +39,12 @@ export default function AppearanceSection({
 	onToast,
 }) {
 	const [hapticEnabled, setHapticEnabled] = useState(() => getHapticSetting());
+	const { language, setLanguage, t } = useI18n();
 	const isDark = theme === "dark";
+	const languageOptions = [
+		{ value: "en", label: t("appearance.language.english") },
+		{ value: "mm", label: t("appearance.language.myanmar") },
+	];
 	const visibleAccents = ACCENTS.filter(
 		(item) =>
 			!(isDark && item.key === "black") &&
@@ -65,11 +71,11 @@ export default function AppearanceSection({
 				await haptic("light");
 			}
 			onToast?.(
-				next ? "Haptic Feedback enabled" : "Haptic Feedback disabled",
+				t(next ? "appearance.hapticEnabled" : "appearance.hapticDisabled"),
 			);
 		} catch (error) {
 			setHapticEnabled(getHapticSetting());
-			onToast?.(error?.message || "Could not save haptic setting");
+			onToast?.(error?.message || t("appearance.hapticSaveError"));
 		}
 	};
 
@@ -78,8 +84,42 @@ export default function AppearanceSection({
 
 	return (
 		<>
-			<div className="ios-section-label">Appearance &amp; Feedback</div>
+			<div className="ios-section-label">{t("appearance.section")}</div>
 			<div className="ios-group">
+				<div className="ios-group-row ios-group-row--col">
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "0.65rem",
+						}}
+					>
+						<span
+							className="ios-icon"
+							style={{ backgroundColor: "var(--ios-blue)" }}
+						>
+							<Languages size={16} />
+						</span>
+						<div className="ios-setting-title">{t("appearance.language")}</div>
+					</div>
+					<div style={{ width: "100%", marginTop: "0.5rem" }}>
+						<CustomSelect
+							id="appearanceLanguage"
+							ariaLabel={t("appearance.language")}
+							value={language}
+							options={languageOptions}
+							onChange={(nextLanguage) => {
+								try {
+									setLanguage(nextLanguage);
+								} catch (error) {
+									console.error("Failed to persist language setting:", error);
+									onToast?.(t("appearance.language.saveError"));
+								}
+							}}
+						/>
+					</div>
+				</div>
+
 				<div className="ios-group-row">
 					<div
 						style={{
@@ -100,12 +140,12 @@ export default function AppearanceSection({
 								className="ios-setting-title"
 								data-setting-title="Dark Mode"
 							>
-								Dark Mode
+								{t("appearance.darkMode")}
 							</div>
 							<div className="ios-setting-desc">
 								{isDark
-									? "Dark surface is active"
-									: "Light surface is active"}
+									? t("appearance.darkActive")
+									: t("appearance.lightActive")}
 							</div>
 						</div>
 					</div>
@@ -113,7 +153,7 @@ export default function AppearanceSection({
 					<IosSwitch
 						checked={isDark}
 						onChange={handleThemeSwitch}
-						ariaLabel={"Toggle Dark and Light Mode"}
+						ariaLabel={t("appearance.toggleTheme")}
 					/>
 				</div>
 
@@ -136,10 +176,10 @@ export default function AppearanceSection({
 								className="ios-setting-title"
 								data-setting-title="Accent Color"
 							>
-								Accent Color
+								{t("appearance.accentColor")}
 							</div>
 							<div className="ios-setting-desc">
-								Tint for primary actions, highlights, and controls
+								{t("appearance.accentDescription")}
 							</div>
 						</div>
 					</div>
@@ -147,7 +187,7 @@ export default function AppearanceSection({
 					<div
 						className="ios-accent-list"
 						role="radiogroup"
-						aria-label="Accent Color"
+						aria-label={t("appearance.accentColor")}
 						style={{
 							alignItems: "center",
 							gap: "0.75rem",
@@ -162,8 +202,8 @@ export default function AppearanceSection({
 									type="button"
 									role="radio"
 									aria-checked={active}
-									aria-label={item.label}
-									title={item.label}
+									aria-label={t(item.labelKey)}
+									title={t(item.labelKey)}
 									onClick={async () => {
 										await haptic("light");
 										onSelectAccent?.(item.key);
@@ -222,10 +262,10 @@ export default function AppearanceSection({
 								className="ios-setting-title"
 								data-setting-title="Font"
 							>
-								Fonts
+								{t("appearance.font")}
 							</div>
 							<div className="ios-setting-desc">
-								Choose the typeface used throughout the app
+								{t("appearance.fontDescription")}
 							</div>
 						</div>
 					</div>
@@ -233,7 +273,7 @@ export default function AppearanceSection({
 					<div style={{ width: "100%", marginTop: "0.5rem" }}>
 						<CustomSelect
 							id="appearanceFont"
-							ariaLabel="Font"
+							ariaLabel={t("settings.setting.font")}
 							value={selectedFont.key}
 							options={FONT_OPTIONS}
 							onChange={onSelectFont}
@@ -261,11 +301,10 @@ export default function AppearanceSection({
 								className="ios-setting-title"
 								data-setting-title="Haptic Feedback"
 							>
-								Haptic Feedback
+								{t("appearance.haptic")}
 							</div>
 							<div className="ios-setting-desc">
-								Enable or disable haptic feedback for button presses and
-								notifications
+								{t("appearance.hapticDescription")}
 							</div>
 						</div>
 					</div>
@@ -273,7 +312,7 @@ export default function AppearanceSection({
 					<IosSwitch
 						checked={hapticEnabled}
 						onChange={handleHapticToggle}
-						ariaLabel={"Haptic Feedback"}
+						ariaLabel={t("appearance.haptic")}
 					/>
 				</div>
 			</div>

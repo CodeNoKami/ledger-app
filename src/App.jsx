@@ -59,6 +59,7 @@ import {
 import { getStartWeekMarker } from "./utils/startWeekMarker";
 import { getHolidayDates } from "./utils/holidayDates";
 import { getFontPreset } from "./utils/fontPresets";
+import { useI18n } from "./i18n";
 import {
   DEFAULT_ENTRY_EDIT_LOCK_DURATION,
   formatEntryEditLockStatus,
@@ -110,28 +111,28 @@ function getAccentForTheme(theme, accent) {
 }
 
 const ROUTE_TITLES = {
-  "/create": "New 2D Calculation",
-  "/create3d": "New 3D Calculation",
-  "/customers": "Customers",
-  "/settings": "Settings",
-  "/user-guide": "User Guide",
-  "/yearly": "Yearly Summary",
+  "/create": "page.newCalculation",
+  "/create3d": "page.newCalculation3d",
+  "/customers": "page.customers",
+  "/settings": "nav.settings",
+  "/user-guide": "nav.userGuide",
+  "/yearly": "nav.yearlySummary",
 };
 
 const HOME_TAB_TITLES = {
-  daily: "2D Entries",
-  compound: "Compound",
-  "3d": "Lottery 3D",
+  daily: "page.entries2d",
+  compound: "nav.tab.compound",
+  "3d": "page.calculations3d",
 };
 
 const SETTINGS_CATEGORY_TITLES = {
-  appearance: "Appearance & Feedback",
-  calendar: "Calendar & Schedule",
-  security: "Security & Backup",
-  printer: "Printer Settings",
-  about: "About & Support",
-  diagnostics: "Diagnostics",
-  danger: "Data Management",
+  appearance: "settings.appearance",
+  calendar: "settings.calendar",
+  security: "settings.security",
+  printer: "settings.printer",
+  about: "settings.about",
+  diagnostics: "settings.diagnostics",
+  danger: "settings.dataManagement",
 };
 
 function isHapticSettingEnabled() {
@@ -143,21 +144,22 @@ function isHapticSettingEnabled() {
   }
 }
 
-function getPageTitle(path, tab) {
+function getPageTitle(path, tab, t) {
   if (path.startsWith("/settings/")) {
     const categoryKey = path.split("/")[2];
-    return SETTINGS_CATEGORY_TITLES[categoryKey] || "Settings";
+    return t(SETTINGS_CATEGORY_TITLES[categoryKey] || "nav.settings");
   }
-  if (path.startsWith("/edit/")) return "Edit 2D Calculation";
-  if (path.startsWith("/edit3d/")) return "Edit 3D Calculation";
-  if (ROUTE_TITLES[path]) return ROUTE_TITLES[path];
-  if (path === "/") return HOME_TAB_TITLES[tab] || "Calculations";
-  return HOME_TAB_TITLES[tab] || "Calculations";
+  if (path.startsWith("/edit/")) return t("form.editCalculation");
+  if (path.startsWith("/edit3d/")) return t("form.editCalculation3d");
+  if (ROUTE_TITLES[path]) return t(ROUTE_TITLES[path]);
+  if (path === "/") return t(HOME_TAB_TITLES[tab] || "page.calculations");
+  return t(HOME_TAB_TITLES[tab] || "page.calculations");
 }
 
 function LedgerShell() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useI18n();
   const navigationType = useNavigationType();
   const path = location.pathname || "/";
 
@@ -916,7 +918,7 @@ function LedgerShell() {
             ? list.map((e) => (e.id === saved.id ? saved : e))
             : [saved, ...list];
         });
-        showToast("2D card restored");
+        showToast(t("undo.cardRestored"));
       } else if (currentUndo.type === "3d") {
         const saved = await upsert3dEntry(restoredItem);
         setEntries3d((list) => {
@@ -925,7 +927,7 @@ function LedgerShell() {
             ? list.map((e) => (e.id === saved.id ? saved : e))
             : [saved, ...list];
         });
-        showToast("3D card restored");
+        showToast(t("undo.cardRestored3d"));
       } else if (currentUndo.type === "customer") {
         const saved = await upsertCustomer(restoredItem);
         setCustomers((list) => {
@@ -934,7 +936,7 @@ function LedgerShell() {
             ? list.map((c) => (c.id === saved.id ? saved : c))
             : [...list, saved];
         });
-        showToast("Customer restored");
+        showToast(t("undo.customerRestored"));
       } else if (currentUndo.type === "all-calculations") {
         const restored = await restoreLedgerDataBatch({
           jobs: [
@@ -951,7 +953,7 @@ function LedgerShell() {
         });
         setEntries(restored.entries);
         setEntries3d(restored.entries3d);
-        showToast("All calculations restored");
+        showToast(t("undo.calculationsRestored"));
       } else if (currentUndo.type === "all-customers") {
         const restored = await restoreLedgerDataBatch({
           jobs: [
@@ -966,15 +968,15 @@ function LedgerShell() {
           ],
         });
         setCustomers(restored.customers);
-        showToast("All customers restored");
+        showToast(t("undo.customersRestored"));
       }
     } catch (error) {
       console.error("Undo restore error:", error);
-      showToast("Undo failed");
+      showToast(t("undo.undoFailed"));
     }
-  }, [undoAction, clearUndoTimer, haptic, showToast]);
+  }, [undoAction, clearUndoTimer, haptic, showToast, t]);
 
-  const titleText = getPageTitle(path, homeTab);
+  const titleText = getPageTitle(path, homeTab, t);
 
   const handleSaveDraft = async ({ kind, draftId, draftItem }) => {
     const saved = await upsertDraft({
@@ -1124,17 +1126,16 @@ function LedgerShell() {
   const handleDeleteEntry = (item) => {
     haptic("selection");
     setModal({
-      title: "Delete Calculation?",
+      title: t("undo.delete2dTitle"),
       subtitle: `${item.customerName} · ${formatSlashDate(item.originalDate)}`,
-      message:
-        "Move this calculation card to sync tombstones? You can undo for 5 seconds.",
-      confirmLabel: "Delete",
+      message: t("undo.delete2dMessage"),
+      confirmLabel: t("card.delete"),
       danger: true,
       onConfirm: async () => {
         haptic("medium");
         await deleteEntryById(item.id);
         setEntries((list) => list.filter((e) => e.id !== item.id));
-        showToast("Card deleted", { type: "2d", item });
+        showToast(t("undo.cardDeleted"), { type: "2d", item });
       },
     });
   };
@@ -1223,11 +1224,10 @@ function LedgerShell() {
   const handleDelete3dEntry = (item) => {
     haptic("selection");
     setModal({
-      title: "Delete 3D Calculation?",
+      title: t("undo.delete3dTitle"),
       subtitle: `${item.customerName} · ${formatSlashDate(item.originalDate)}`,
-      message:
-        "Move this 3D calculation card to sync tombstones? You can undo for 5 seconds.",
-      confirmLabel: "Delete",
+      message: t("undo.delete3dMessage"),
+      confirmLabel: t("card.delete"),
       danger: true,
       onConfirm: async () => {
         haptic("medium");
@@ -1235,7 +1235,7 @@ function LedgerShell() {
           await delete3dEntryById(item.id);
         }
         setEntries3d((list) => list.filter((e) => e.id !== item.id));
-        showToast("3D card deleted", { type: "3d", item });
+        showToast(t("undo.cardDeleted3d"), { type: "3d", item });
       },
     });
   };
@@ -1257,22 +1257,21 @@ function LedgerShell() {
 
     haptic("selection");
     setModal({
-      title: "Delete Customer?",
+      title: t("undo.deleteCustomerTitle"),
       subtitle: `${target.name}${
         target.telegram || target.phoneNo
           ? ` · ${target.telegram || target.phoneNo}`
           : ""
       }`,
-      message:
-        "Are you sure you want to delete this customer? Existing calculation entries will remain.",
-      confirmLabel: "Delete",
+      message: t("undo.deleteCustomerMessage"),
+      confirmLabel: t("card.delete"),
       danger: true,
       onConfirm: async () => {
         haptic("medium");
         await deleteCustomerById(id);
         setCustomers((list) => list.filter((c) => c.id !== id));
         if (editingCustomerId === id) setEditingCustomerId(null);
-        showToast("Customer deleted", { type: "customer", item: target });
+        showToast(t("undo.customerDeleted"), { type: "customer", item: target });
       },
     });
   };
@@ -1301,7 +1300,7 @@ function LedgerShell() {
     });
     setEntries([]);
     setEntries3d([]);
-    showToast("All calculations marked deleted", {
+    showToast(t("settings.danger.entriesDeleted"), {
       type: "all-calculations",
       entries: current2d,
       entries3d: current3d,
@@ -1324,7 +1323,7 @@ function LedgerShell() {
     });
     setCustomers([]);
     setEditingCustomerId(null);
-    showToast("All customers marked deleted", {
+    showToast(t("settings.danger.customersDeleted"), {
       type: "all-customers",
       customers: current,
     });
@@ -1603,11 +1602,6 @@ function LedgerShell() {
                       draftItem,
                     })
                   }
-                  onCancel={() => {
-                    setHomeTab("3d");
-                    setActiveDraft3d(null);
-                    navigateTo("/");
-                  }}
                   onToast={showToast}
                   isScrolled={isScrolled}
                 />
@@ -1624,11 +1618,6 @@ function LedgerShell() {
                   editingEntry={editing3dEntry}
                   defaultDate={selectedDate}
                   onConfirmSave={handleConfirm3dSave}
-                  onCancel={() => {
-                    setHomeTab("3d");
-                    setEditing3dEntry(null);
-                    navigateTo("/");
-                  }}
                   onToast={showToast}
                   isScrolled={isScrolled}
                 />
@@ -1871,17 +1860,17 @@ function LedgerShell() {
       {undoAction && (
         <div className="ios-undo-toast" role="status" aria-live="polite">
           <span className="ios-undo-toast__message">
-            {toastMsg || "Deleted"}
+            {toastMsg || t("undo.deleted")}
           </span>
           <button
             type="button"
             className="ios-pill-btn ios-pill-btn--tint"
             onClick={handleUndoDelete}
           >
-            <span>Undo</span>
+            <span>{t("undo.action")}</span>
             <span
               className="ios-undo-countdown"
-              aria-label={`${undoSeconds} seconds remaining`}
+              aria-label={t("undo.secondsRemaining", { count: undoSeconds })}
             >
               {undoSeconds}s
             </span>

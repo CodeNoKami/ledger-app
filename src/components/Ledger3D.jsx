@@ -15,6 +15,7 @@ import PaginationBar from "./PaginationBar";
 import DraftList from "./DraftList";
 import IosSegmentedSlider from "./IosSegmentedSlider";
 import ListLoadingSkeleton from "./ListLoadingSkeleton";
+import { useI18n } from "../i18n";
 
 const PAGE_SIZE = 10;
 
@@ -38,6 +39,7 @@ export default function Ledger3D({
 	onDeleteDraft,
 	onClearDrafts,
 }) {
+	const { t } = useI18n();
 	const [internalDate, setInternalDate] = useState(() => getTodayISO());
 	const [internalShowAll, setInternalShowAll] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
@@ -170,7 +172,7 @@ export default function Ledger3D({
 					isScrolled ? "is-scrolled" : ""
 				}`}
 			>
-				3D Calculations
+				{t("page.calculations3d")}
 			</h1>
 
 			<div className="ios-group">
@@ -178,7 +180,7 @@ export default function Ledger3D({
 					<div className="ios-date-filter-picker">
 						<CustomDatePicker
 							id="filter3dDateInput"
-							ariaLabel="Filter 3D Date"
+							ariaLabel={t("ledger.filterDate")}
 							value={activeDate}
 							entries3d={entries3d}
 							showDotsToggle
@@ -195,7 +197,7 @@ export default function Ledger3D({
 							className={`ios-chip ${!activeShowAll ? "is-active" : ""}`}
 							onClick={handleToday}
 						>
-							Today
+							{t("ledger.today")}
 						</button>
 						<button
 							type="button"
@@ -203,7 +205,7 @@ export default function Ledger3D({
 							onClick={handleToggleAll}
 						>
 							<ListFilter size={13} />
-							<span>Show All</span>
+							<span>{t("ledger.showAll")}</span>
 						</button>
 					</div>
 				</div>
@@ -226,7 +228,7 @@ export default function Ledger3D({
 								width: "100%",
 								textAlign: "left",
 							}}
-							placeholder="Search 3D customer, @handle, or phone..."
+							placeholder={t("ledger.search3d")}
 							value={searchQuery}
 							onChange={(e) => setSearchQuery(e.target.value)}
 						/>
@@ -234,7 +236,7 @@ export default function Ledger3D({
 							<button
 								type="button"
 								className="ios-search-close"
-								aria-label="Clear 3D search"
+								aria-label={t("ledger.clearSearch3d")}
 								onClick={() => setSearchQuery("")}
 							>
 								<X size={12} />
@@ -246,13 +248,13 @@ export default function Ledger3D({
 				<div className="ios-group-row">
 					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
 						{summaryStats.count}{" "}
-						{summaryStats.count === 1 ? "entry" : "entries"}
+						{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
 						{activeShowAll
-							? " · All Dates"
+							? t("ledger.allDates")
 							: ` · ${formatSlashDate(activeDate)}`}
 					</div>
 					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
-						Net:{" "}
+						{t("ledger.net")}{" "}
 						<strong
 							className={
 								summaryStats.netTotal > 0
@@ -270,12 +272,15 @@ export default function Ledger3D({
 				<div className="ios-group-row">
 					<IosSegmentedSlider
 						options={[
-							{ value: "entries", label: "Entries" },
-							{ value: "draft", label: `Draft (${drafts.length})` },
+							{ value: "entries", label: t("ledger.entriesTab") },
+							{
+								value: "draft",
+								label: t("ledger.draftTab", { count: drafts.length }),
+							},
 						]}
 						value={activeView}
 						style={{ height: "3rem" }}
-						ariaLabel="3D entries and drafts"
+						ariaLabel={t("ledger.entries3dAndDrafts")}
 						onChange={setActiveView}
 					/>
 				</div>
@@ -290,22 +295,26 @@ export default function Ledger3D({
 					onClear={onClearDrafts}
 				/>
 			) : isSearchPending ? (
-				<ListLoadingSkeleton label="Filtering 3D calculations" />
+				<ListLoadingSkeleton label={t("ledger.filtering3d")} />
 			) : paginatedEntries.length === 0 ? (
 				<div className="ios-group">
 					<div className="ios-empty">
 						{debouncedSearchQuery.trim()
-							? `No 3D calculations matching "${debouncedSearchQuery.trim()}".`
+							? t("ledger.noMatch3d", {
+									query: debouncedSearchQuery.trim(),
+								})
 							: activeShowAll
-							? "No 3D calculations yet. Tap + to create one."
-							: `No 3D calculations on ${formatSlashDate(activeDate)}.`}
+							? t("ledger.none3d")
+							: t("ledger.noneOnDate3d", {
+									date: formatSlashDate(activeDate),
+								})}
 						{hasActiveFilters ? (
 							<button
 								type="button"
 								className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
 								onClick={resetFilters}
 							>
-								Reset Filter
+								{t("ledger.resetFilter")}
 							</button>
 						) : null}
 					</div>
@@ -325,7 +334,7 @@ export default function Ledger3D({
 					))}
 
 					<PaginationBar
-						ariaLabel="3D Calculations Pagination"
+						ariaLabel={t("pagination.calculations3d")}
 						currentPage={safePage}
 						totalPages={totalPages}
 						totalItems={visibleEntries.length}
@@ -338,7 +347,7 @@ export default function Ledger3D({
 			<button
 				type="button"
 				className={`ios-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
-				aria-label="New 3D Calculation"
+				aria-label={t("page.newCalculation3d")}
 				aria-hidden={isKeyboardOpen}
 				onClick={onCreate3d}
 			>

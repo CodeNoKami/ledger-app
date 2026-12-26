@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import ThermalPrinterSection from "./ThermalPrinterSection";
 import { useOverlayStack } from "../../utils/overlayStack";
+import { useI18n } from "../../i18n";
 import { normalizePrinterSettings } from "../../utils/printerSettings";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import {
@@ -43,18 +44,15 @@ const TEST_RECEIPT = {
 	totalValue: "READY",
 };
 
-function getErrorMessage(error) {
-	return (
-		error?.message ||
-		"Printer operation failed. Check the connection and try again."
-	);
+function getErrorMessage(error, t) {
+	return error?.message || t("printer.operationFailed");
 }
 
-function getConfiguredPrinter(settings) {
+function getConfiguredPrinter(settings, t) {
 	if (settings.printerTransport === "bluetooth") {
 		return settings.bluetoothDeviceName || settings.bluetoothDeviceAddress
 			? {
-					name: settings.bluetoothDeviceName || "Bluetooth printer",
+					name: settings.bluetoothDeviceName || t("printer.bluetoothPrinter"),
 					address: settings.bluetoothDeviceAddress,
 			  }
 			: null;
@@ -64,7 +62,7 @@ function getConfiguredPrinter(settings) {
 			settings.usbVendorId !== null ||
 			settings.usbProductId !== null
 			? {
-					name: settings.usbDeviceName || "USB thermal printer",
+					name: settings.usbDeviceName || t("printer.usbPrinter"),
 					vendorId: settings.usbVendorId,
 					productId: settings.usbProductId,
 			  }
@@ -72,7 +70,7 @@ function getConfiguredPrinter(settings) {
 	}
 	return settings.lanHost
 		? {
-				name: "LAN thermal printer",
+				name: t("printer.lanPrinter"),
 				host: settings.lanHost,
 				port: settings.lanPort,
 		  }
@@ -121,6 +119,7 @@ export default function PrinterSettingsPage({
 	onUpdateSettings,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const settings = normalizePrinterSettings(rawSettings);
 	const [picker, setPicker] = useState(null);
 	const [connection, setConnection] = useState({
@@ -159,7 +158,7 @@ export default function PrinterSettingsPage({
 				const status = await getPrinterStatus();
 				if (active) setConnection(status);
 			} catch (statusError) {
-				if (active) setError(getErrorMessage(statusError));
+				if (active) setError(getErrorMessage(statusError, t));
 			}
 		};
 		void refresh();
@@ -168,7 +167,7 @@ export default function PrinterSettingsPage({
 			active = false;
 			window.clearInterval(timer);
 		};
-	}, []);
+	}, [t]);
 
 	useEffect(() => {
 		if (!picker) return undefined;
@@ -185,7 +184,7 @@ export default function PrinterSettingsPage({
 	};
 
 	const showError = (operationError) => {
-		const message = getErrorMessage(operationError);
+		const message = getErrorMessage(operationError, t);
 		setError(message);
 		onToast?.(message);
 	};
@@ -209,7 +208,7 @@ export default function PrinterSettingsPage({
 					? {
 							...current,
 							loading: false,
-							error: getErrorMessage(pickerError),
+							error: getErrorMessage(pickerError, t),
 					  }
 					: current,
 			);
@@ -240,12 +239,16 @@ export default function PrinterSettingsPage({
 				});
 			}
 			setPicker(null);
-			onToast?.(`${device.name || "Printer"} connected`);
+			onToast?.(
+				t("printer.printerNamedConnected", {
+					name: device.name || t("printer.printer"),
+				}),
+			);
 		} catch (connectError) {
 			showError(connectError);
 			setPicker((current) =>
 				current
-					? { ...current, error: getErrorMessage(connectError) }
+					? { ...current, error: getErrorMessage(connectError, t) }
 					: current,
 			);
 		} finally {
@@ -260,7 +263,7 @@ export default function PrinterSettingsPage({
 			let status;
 			if (settings.printerTransport === "bluetooth") {
 				if (!settings.bluetoothDeviceAddress) {
-					throw new Error("Choose a paired Bluetooth printer first.");
+					throw new Error(t("printer.choosePairedFirst"));
 				}
 				status = await connectBluetoothPrinter({
 					address: settings.bluetoothDeviceAddress,
@@ -271,7 +274,7 @@ export default function PrinterSettingsPage({
 					settings.usbVendorId === null ||
 					settings.usbProductId === null
 				) {
-					throw new Error("Choose a USB printer first.");
+					throw new Error(t("printer.chooseUsbFirst"));
 				}
 				status = await connectUsbPrinter({
 					vendorId: settings.usbVendorId,
@@ -280,7 +283,7 @@ export default function PrinterSettingsPage({
 				});
 			} else {
 				if (!settings.lanHost) {
-					throw new Error("Enter the LAN printer address first.");
+					throw new Error(t("printer.enterLanAddress"));
 				}
 				status = await connectLanPrinter(
 					settings.lanHost,
@@ -288,7 +291,7 @@ export default function PrinterSettingsPage({
 				);
 			}
 			setConnection(status);
-			onToast?.("Printer connected");
+			onToast?.(t("printer.connectedToast"));
 		} catch (connectError) {
 			showError(connectError);
 		} finally {
@@ -300,7 +303,7 @@ export default function PrinterSettingsPage({
 		setBusy(true);
 		try {
 			setConnection(await disconnectPrinter());
-			onToast?.("Printer disconnected");
+			onToast?.(t("printer.disconnectedToast"));
 		} catch (disconnectError) {
 			showError(disconnectError);
 		} finally {
@@ -316,7 +319,7 @@ export default function PrinterSettingsPage({
 		try {
 			const status = await connectLanPrinter(lanHost.trim(), port);
 			setConnection(status);
-			onToast?.("LAN printer connected");
+			onToast?.(t("printer.lanConnectedToast"));
 		} catch (connectError) {
 			showError(connectError);
 		} finally {
@@ -328,7 +331,7 @@ export default function PrinterSettingsPage({
 		setBusy(true);
 		try {
 			await printThermalReceipt(previewReceipt);
-			onToast?.("Test receipt sent to printer");
+			onToast?.(t("printer.testSent"));
 		} catch (printError) {
 			showError(printError);
 		} finally {
@@ -339,7 +342,7 @@ export default function PrinterSettingsPage({
 	const activeTransport = connection.connected
 		? connection.transport
 		: settings.printerTransport;
-	const savedPrinter = getConfiguredPrinter(settings);
+	const savedPrinter = getConfiguredPrinter(settings, t);
 	const activePrinter = connection.connected
 		? connection.printer
 		: savedPrinter || connection.printer;
@@ -359,13 +362,13 @@ export default function PrinterSettingsPage({
 				onToast={onToast}
 			/>
 
-			<div className="ios-section-label">Connection</div>
+			<div className="ios-section-label">{t("printer.connection")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<IosSegmentedSlider
 						options={TRANSPORTS}
 						value={settings.printerTransport}
-						ariaLabel="Printer connection"
+						ariaLabel={t("printer.connectionLabel")}
 						onChange={(printerTransport) =>
 							updateSettings({ printerTransport })
 						}
@@ -377,7 +380,7 @@ export default function PrinterSettingsPage({
 						onSubmit={connectLan}
 					>
 						<label className="ios-setting-title" htmlFor="lanPrinterHost">
-							Printer host / IP address
+							{t("printer.hostLabel")}
 						</label>
 						<input
 							id="lanPrinterHost"
@@ -388,7 +391,7 @@ export default function PrinterSettingsPage({
 							placeholder="192.168.1.100"
 						/>
 						<label className="ios-setting-title" htmlFor="lanPrinterPort">
-							TCP port
+							{t("printer.tcpPort")}
 						</label>
 						<input
 							id="lanPrinterPort"
@@ -404,11 +407,11 @@ export default function PrinterSettingsPage({
 							className="ios-primary-cta"
 							disabled={busy || !isAndroidPrinterAvailable()}
 						>
-							Connect LAN Printer
+							{t("printer.connectLan")}
 						</button>
 						{!isAndroidPrinterAvailable() && (
 							<div className="ios-setting-desc" role="status">
-								LAN socket printing requires the Ledger Android app.
+								{t("printer.lanAndroidOnly")}
 							</div>
 						)}
 					</form>
@@ -421,37 +424,37 @@ export default function PrinterSettingsPage({
 							onClick={() => void openPicker(settings.printerTransport)}
 						>
 							{settings.printerTransport === "bluetooth"
-								? "Choose Paired Bluetooth Printer"
-								: "Choose USB OTG Printer"}
+								? t("printer.chooseBluetooth")
+								: t("printer.chooseUsb")}
 						</button>
 						{!isAndroidPrinterAvailable() && (
 							<div className="ios-setting-desc" role="status">
-								Bluetooth and USB discovery require the Ledger Android app.
+								{t("printer.discoveryAndroidOnly")}
 							</div>
 						)}
 					</div>
 				)}
 			</div>
 
-			<div className="ios-section-label">Paper &amp; Slip</div>
+			<div className="ios-section-label">{t("printer.paperSlip")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div>
-						<div className="ios-setting-title">Paper Size</div>
+						<div className="ios-setting-title">{t("printer.paperSize")}</div>
 						<div className="ios-setting-desc">
-							Choose the width used by the slip preview and receipt output
+							{t("printer.paperSizeDescription")}
 						</div>
 					</div>
 					<IosSegmentedSlider
 						options={PAPER_SIZES}
 						value={settings.paperSize}
-						ariaLabel="Receipt paper size"
+						ariaLabel={t("printer.paperSizeLabel")}
 						onChange={(paperSize) => updateSettings({ paperSize })}
 					/>
 				</div>
 				<div className="ios-group-row ios-group-row--col">
 					<label className="ios-setting-title" htmlFor="printerFooterNote">
-						Print Footer Note
+						{t("printer.footerNote")}
 					</label>
 					<textarea
 						id="printerFooterNote"
@@ -461,7 +464,7 @@ export default function PrinterSettingsPage({
 						onChange={(event) =>
 							updateSettings({ printFooterNote: event.target.value })
 						}
-						placeholder="Optional note printed at the bottom of receipts"
+						placeholder={t("printer.footerPlaceholder")}
 						style={{
 							width: "100%",
 							maxWidth: "100%",
@@ -472,12 +475,12 @@ export default function PrinterSettingsPage({
 						}}
 					/>
 					<div className="ios-setting-desc">
-						Long notes wrap within the selected paper width.
+						{t("printer.footerDescription")}
 					</div>
 				</div>
 			</div>
 
-			<div className="ios-section-label">Connected Printer</div>
+			<div className="ios-section-label">{t("printer.connectedPrinter")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div
@@ -509,13 +512,13 @@ export default function PrinterSettingsPage({
 								}}
 							>
 								{connection.connected
-									? "Connected Printer"
+									? t("printer.connectedPrinter")
 									: savedPrinter
-										? "Saved Printer"
-										: "Last Printer"}
+										? t("printer.savedPrinter")
+										: t("printer.lastPrinter")}
 							</div>
 							<div className="ios-setting-title">
-								{activePrinter?.name || "No printer selected"}
+								{activePrinter?.name || t("printer.noPrinter")}
 							</div>
 							<div
 								style={{
@@ -564,7 +567,7 @@ export default function PrinterSettingsPage({
 										fontWeight: 700,
 									}}
 								>
-									{connection.connected ? "Connected" : "Not connected"}
+									{t(connection.connected ? "printer.connected" : "printer.notConnected")}
 								</span>
 								<span className="ios-setting-desc tabular">
 									{settings.paperSize}
@@ -616,7 +619,7 @@ export default function PrinterSettingsPage({
 							disabled={busy || !savedPrinter}
 							onClick={reconnect}
 						>
-							<RefreshCw size={15} /> Reconnect
+							<RefreshCw size={15} /> {t("printer.reconnect")}
 						</button>
 						<button
 							type="button"
@@ -634,7 +637,7 @@ export default function PrinterSettingsPage({
 							disabled={busy || !connection.connected}
 							onClick={disconnect}
 						>
-							Disconnect
+							{t("printer.disconnect")}
 						</button>
 						{settings.thermalPrinterEnabled && (
 							<button
@@ -653,7 +656,7 @@ export default function PrinterSettingsPage({
 								disabled={busy || !connection.connected}
 								onClick={testPrint}
 							>
-								Test Print
+								{t("printer.testPrint")}
 							</button>
 						)}
 					</div>
@@ -666,13 +669,13 @@ export default function PrinterSettingsPage({
 				</p>
 			)}
 
-			<div className="ios-section-label">Slip Preview</div>
+			<div className="ios-section-label">{t("printer.slipPreview")}</div>
 			<div className="ios-group">
 				<button
 					type="button"
 					className="ios-group-row ios-group-row--btn"
 					aria-label={
-						previewExpanded ? "Collapse slip preview" : "Expand slip preview"
+						t(previewExpanded ? "printer.collapsePreview" : "printer.expandPreview")
 					}
 					aria-expanded={previewExpanded}
 					aria-controls="printer-slip-preview-content"
@@ -687,9 +690,9 @@ export default function PrinterSettingsPage({
 					}}
 				>
 					<span>
-						<span className="ios-setting-title">Receipt Preview</span>
+						<span className="ios-setting-title">{t("printer.receiptPreview")}</span>
 						<span className="ios-setting-desc" style={{ display: "block" }}>
-							{settings.paperSize} paper
+							{settings.paperSize} {t("printer.paper")}
 						</span>
 					</span>
 					<ChevronDown
@@ -757,20 +760,22 @@ export default function PrinterSettingsPage({
 					>
 						<div className="ios-modal__head">
 							<h2 id="printerPickerTitle" className="ios-modal__title">
-								{picker.transport === "bluetooth"
-									? "Paired Bluetooth Printers"
-									: "USB OTG Printers"}
+								{t(
+									picker.transport === "bluetooth"
+										? "printer.bluetoothPrinters"
+										: "printer.usbPrinters",
+								)}
 							</h2>
 							<p className="ios-modal__sub">
 								{picker.transport === "bluetooth"
-									? "Choose a paired ESC/POS printer."
-									: "Connect a printer with a USB OTG adapter, then select it."}
+									? t("printer.chooseEscPos")
+									: t("printer.usbAdapterHint")}
 							</p>
 						</div>
 						<div className="ios-modal__body">
 							{picker.loading ? (
 								<p className="ios-modal__confirm-text">
-									Searching for printers…
+									{t("printer.searching")}
 								</p>
 							) : picker.error ? (
 								<p className="ios-modal__confirm-text" role="alert">
@@ -779,8 +784,8 @@ export default function PrinterSettingsPage({
 							) : picker.devices.length === 0 ? (
 								<p className="ios-modal__confirm-text">
 									{picker.transport === "bluetooth"
-										? "No paired printers found. Pair your printer in Android Bluetooth settings, then try again."
-										: "No USB devices found. Check the OTG adapter and printer power."}
+										? t("printer.noBluetooth")
+										: t("printer.noUsb")}
 								</p>
 							) : (
 								<div className="ios-group">
@@ -823,7 +828,7 @@ export default function PrinterSettingsPage({
 							)}
 							{busy && (
 								<p className="ios-modal__confirm-text" role="status">
-									Connecting…
+									{t("printer.connecting")}
 								</p>
 							)}
 						</div>
@@ -833,7 +838,7 @@ export default function PrinterSettingsPage({
 								className="ios-modal__btn"
 								onClick={closePicker}
 							>
-								Close
+								{t("printer.close")}
 							</button>
 							{!picker.loading && (
 								<button
@@ -841,7 +846,7 @@ export default function PrinterSettingsPage({
 									className="ios-modal__btn ios-modal__btn--primary"
 									onClick={() => openPicker(picker.transport)}
 								>
-									Search again
+									{t("printer.searchAgain")}
 								</button>
 							)}
 						</div>

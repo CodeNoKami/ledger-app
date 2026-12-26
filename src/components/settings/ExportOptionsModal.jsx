@@ -7,6 +7,7 @@ import CustomDatePicker from "../CustomDatePicker";
 import IosSegmentedSlider from "../IosSegmentedSlider";
 import IosSwitch from "../IosSwitch";
 import LoadingIndicator from "../LoadingIndicator";
+import { useI18n } from "../../i18n";
 
 const MODE_3D_OPTIONS = [
   { value: "include", label: "2D + 3D" },
@@ -53,6 +54,7 @@ function ExportOptionsModalBody({
   onClose,
   onDone,
 }) {
+  const { t } = useI18n();
   const groupName = useId();
   const todayIso = useMemo(() => getTodayISO(), []);
 
@@ -166,14 +168,14 @@ function ExportOptionsModalBody({
         className="ios-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Export JSON Options"
+        aria-label={t("security.exportJsonOptions")}
         style={{ maxWidth: "400px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ios-modal__head">
-          <h3 className="ios-modal__title">Export JSON</h3>
+          <h3 className="ios-modal__title">{t("security.exportJson")}</h3>
           <p className="ios-modal__sub">
-            Choose customer inclusion, 3D mode, and scope
+            {t("security.exportOptionsDescription")}
           </p>
         </div>
 
@@ -195,11 +197,11 @@ function ExportOptionsModalBody({
             }}
           >
             <div>
-              <div className="ios-setting-title">No Customer</div>
+              <div className="ios-setting-title">{t("security.noCustomer")}</div>
               <div className="ios-setting-desc">
                 {noCustomer
-                  ? "On — Customer data excluded"
-                  : "Off — Customer data included"}
+                  ? t("security.customerDataExcluded")
+                  : t("security.customerDataIncluded")}
               </div>
             </div>
 
@@ -207,7 +209,7 @@ function ExportOptionsModalBody({
               checked={noCustomer}
               onChange={handleToggleNoCustomer}
               disabled={submitting}
-              ariaLabel={"No Customer"}
+              ariaLabel={t("security.noCustomer")}
             />
           </div>
 
@@ -222,19 +224,22 @@ function ExportOptionsModalBody({
             }}
           >
             <div style={{ marginBottom: "0.45rem" }}>
-              <div className="ios-setting-title">3D Entries</div>
+              <div className="ios-setting-title">{t("security.entries3d")}</div>
               <div className="ios-setting-desc">
                 {mode3d === "only"
-                  ? "3D Only — Export 3D entries without 2D entries"
+                  ? t("security.mode3dOnlyDescription")
                   : mode3d === "exclude"
-                    ? "No 3D — Export 2D entries without 3D entries"
-                    : "2D + 3D — Include both 2D and 3D entries"}
+                    ? t("security.modeNo3dDescription")
+                    : t("security.mode2d3dDescription")}
               </div>
             </div>
 
             <IosSegmentedSlider
-              ariaLabel="3D Export Mode"
-              options={MODE_3D_OPTIONS}
+              ariaLabel={t("security.mode3d")}
+              options={MODE_3D_OPTIONS.map((option) => ({
+                ...option,
+                label: t(`security.mode3d.${option.value}`),
+              }))}
               value={mode3d}
               onChange={handleChangeMode3d}
             />
@@ -243,7 +248,7 @@ function ExportOptionsModalBody({
           {/* 3. Radio Options (4 Options, 1 Selection) */}
           <div
             role="radiogroup"
-            aria-label="Export Options"
+            aria-label={t("security.exportOptions")}
             style={{
               display: "flex",
               flexDirection: "column",
@@ -295,16 +300,20 @@ function ExportOptionsModalBody({
                     }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ios-setting-title">{opt.label}</div>
+                    <div className="ios-setting-title">
+                      {t(`security.exportScope.${opt.value}`)}
+                    </div>
                     <div className="ios-setting-desc">
                       {opt.value === "today"
-                        ? `${opt.desc} (${formatSlashDate(todayIso)})`
+                        ? t("security.exportTodayDescription", {
+                            date: formatSlashDate(todayIso),
+                          })
                         : opt.value === "customers-only" &&
                             (noCustomer || mode3d === "only")
                           ? mode3d === "only"
-                            ? "Unavailable in 3D Only mode"
-                            : "Disabled while No Customer is On"
-                          : opt.desc}
+                            ? t("security.unavailable3dOnly")
+                            : t("security.disabledNoCustomer")
+                          : t(`security.exportScopeDescription.${opt.value}`)}
                     </div>
                   </div>
                 </label>
@@ -333,10 +342,10 @@ function ExportOptionsModalBody({
                     marginBottom: "0.25rem",
                   }}
                 >
-                  Start Date
+                  {t("security.exportStartDate")}
                 </span>
                 <CustomDatePicker
-                  ariaLabel="Export Start Date"
+                  ariaLabel={t("security.exportStartDate")}
                   value={startDate}
                   fullWidth
                   disabled={submitting}
@@ -352,10 +361,10 @@ function ExportOptionsModalBody({
                     marginBottom: "0.25rem",
                   }}
                 >
-                  End Date
+                  {t("security.exportEndDate")}
                 </span>
                 <CustomDatePicker
-                  ariaLabel="Export End Date"
+                  ariaLabel={t("security.exportEndDate")}
                   value={endDate}
                   fullWidth
                   disabled={submitting}
@@ -373,18 +382,26 @@ function ExportOptionsModalBody({
               textAlign: "center",
             }}
           >
-            Will export:{" "}
+            {t("security.willExport")}{" "}
             <strong style={{ color: "var(--ios-accent)" }}>
               {previewCounts.customers}
             </strong>{" "}
-            {previewCounts.customers === 1 ? "customer" : "customers"}
+            {t(
+              previewCounts.customers === 1
+                ? "security.customerOne"
+                : "security.customerMany",
+            )}
             {previewCounts.include2d && (
               <>
                 {" · "}
                 <strong style={{ color: "var(--ios-accent)" }}>
                   {previewCounts.entries}
                 </strong>{" "}
-                {previewCounts.entries === 1 ? "2D entry" : "2D entries"}
+                {t(
+                  previewCounts.entries === 1
+                    ? "security.entry2dOne"
+                    : "security.entry2dMany",
+                )}
               </>
             )}
             {previewCounts.include3d && (
@@ -393,7 +410,11 @@ function ExportOptionsModalBody({
                 <strong style={{ color: "var(--ios-accent)" }}>
                   {previewCounts.entries3d}
                 </strong>{" "}
-                {previewCounts.entries3d === 1 ? "3D entry" : "3D entries"}
+                {t(
+                  previewCounts.entries3d === 1
+                    ? "security.entry3dOne"
+                    : "security.entry3dMany",
+                )}
               </>
             )}
           </div>
@@ -407,8 +428,7 @@ function ExportOptionsModalBody({
               opacity: 0.8,
             }}
           >
-            Warning: JSON backups are not encrypted and contain customer and
-            transaction data. Store them securely.
+            {t("security.exportWarning")}
           </p>
 
           <div className="ios-modal__foot">
@@ -422,7 +442,7 @@ function ExportOptionsModalBody({
                 onClose?.();
               }}
             >
-              Cancel
+              {t("security.cancel")}
             </button>
           <button
             type="button"
@@ -432,11 +452,11 @@ function ExportOptionsModalBody({
           >
             {submitting ? (
               <>
-                <LoadingIndicator label="Exporting" />
-                <span>Exporting...</span>
+                <LoadingIndicator label={t("security.exporting")} />
+                <span>{t("security.exporting")}</span>
               </>
             ) : (
-              "Done"
+              t("security.done")
             )}
           </button>
         </div>

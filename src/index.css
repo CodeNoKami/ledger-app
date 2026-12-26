@@ -2348,6 +2348,10 @@
 	}
 
 	@media (max-width: 420px) {
+		.ios-topbar__title {
+			max-width: min(52vw, calc(100vw - 14.75rem));
+		}
+
 		.user-guide__toolbar {
 			gap: 0.4rem;
 		}

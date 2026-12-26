@@ -13,6 +13,7 @@ import {
 	usePaginationTier,
 } from "../utils/pagination";
 import { useOverlayStack } from "../utils/overlayStack";
+import { useI18n } from "../i18n";
 
 export default function PaginationBar({
 	currentPage = 1,
@@ -22,6 +23,7 @@ export default function PaginationBar({
 	onPageChange,
 	ariaLabel = "Pagination",
 }) {
+	const { t } = useI18n();
 	const safePage = Math.min(Math.max(1, Number(currentPage) || 1), totalPages);
 	const startItem = (safePage - 1) * pageSize + 1;
 	const endItem = Math.min(safePage * pageSize, totalItems);
@@ -60,7 +62,7 @@ export default function PaginationBar({
 		const isFirst = direction === "first";
 		const disabled = isFirst ? safePage <= 1 : safePage >= totalPages;
 		const Icon = isFirst ? ChevronsLeft : ChevronsRight;
-		const label = isFirst ? "First" : "Last";
+		const label = t(isFirst ? "pagination.first" : "pagination.last");
 		const targetPage = isFirst ? 1 : totalPages;
 
 		return (
@@ -72,8 +74,8 @@ export default function PaginationBar({
 				}`}
 				disabled={disabled}
 				onClick={() => changePage(targetPage)}
-				aria-label={`${label} page`}
-				title={`${label} page`}
+				aria-label={t(isFirst ? "pagination.firstPage" : "pagination.lastPage")}
+				title={t(isFirst ? "pagination.firstPage" : "pagination.lastPage")}
 			>
 				{isFirst ? <Icon size={16} /> : null}
 				<span>{label}</span>
@@ -97,16 +99,16 @@ export default function PaginationBar({
 						className="ios-pill-btn ios-pagination-button ios-pagination-step"
 						disabled={safePage <= 1}
 						onClick={() => changePage(safePage - 1)}
-						aria-label="Previous page"
+						aria-label={t("pagination.previousPage")}
 					>
 						<ChevronLeft size={15} />
-						{tier === "mobile" ? null : <span>Prev</span>}
+						{tier === "mobile" ? null : <span>{t("pagination.previous")}</span>}
 					</button>
 
 					<div
 						className="ios-pagination-pages"
 						role="group"
-						aria-label="Page numbers"
+						aria-label={t("pagination.pageNumbers")}
 					>
 						{pageRange.map((item, index) =>
 							item === "..." ? (
@@ -127,8 +129,11 @@ export default function PaginationBar({
 									aria-current={item === safePage ? "page" : undefined}
 									aria-label={
 										item === safePage && tier === "mobile"
-											? `Jump to page, current page ${item} of ${totalPages}`
-											: `Page ${item}`
+											? t("pagination.jumpCurrent", {
+													page: item,
+													total: totalPages,
+												})
+											: t("pagination.page", { page: item })
 									}
 									onClick={() => {
 										if (item === safePage && tier === "mobile") {
@@ -160,16 +165,22 @@ export default function PaginationBar({
 						className="ios-pill-btn ios-pagination-button ios-pagination-step"
 						disabled={safePage >= totalPages}
 						onClick={() => changePage(safePage + 1)}
-						aria-label="Next page"
+						aria-label={t("pagination.nextPage")}
 					>
-						{tier === "mobile" ? null : <span>Next</span>}
+						{tier === "mobile" ? null : <span>{t("pagination.next")}</span>}
 						<ChevronRight size={15} />
 					</button>
 					{tier !== "mobile" ? renderPageControl("last") : null}
 				</div>
 
 				<div className="ios-calc-sub tabular-nums ios-pagination-summary">
-					<span>{startItem}–{endItem} of {totalItems.toLocaleString()}</span>
+					<span>
+						{t("pagination.range", {
+							start: startItem,
+							end: endItem,
+							total: totalItems.toLocaleString(),
+						})}
+					</span>
 				</div>
 
 				{tier === "laptop" || tier === "pc" ? (
@@ -179,7 +190,7 @@ export default function PaginationBar({
 						noValidate
 					>
 						<label htmlFor={`pagination-page-${ariaLabel.replace(/\s+/g, "-")}`}>
-							Page
+							{t("pagination.pageLabel")}
 						</label>
 						<input
 							id={`pagination-page-${ariaLabel.replace(/\s+/g, "-")}`}
@@ -190,10 +201,10 @@ export default function PaginationBar({
 							onChange={(event) =>
 								setPageInput({ page: safePage, value: event.target.value })
 							}
-							aria-label={`Go to page, 1 to ${totalPages}`}
+							aria-label={t("pagination.goToRange", { total: totalPages })}
 						/>
 						<button type="submit" className="ios-pill-btn ios-pagination-button">
-							Go
+							{t("pagination.go")}
 						</button>
 					</form>
 				) : null}
@@ -211,7 +222,7 @@ export default function PaginationBar({
 						className="ios-pagination-sheet"
 						role="dialog"
 						aria-modal="true"
-						aria-label="Go to page"
+						aria-label={t("pagination.goTo")}
 						onSubmit={submitPage}
 						noValidate
 						onKeyDown={(event) => {
@@ -219,7 +230,7 @@ export default function PaginationBar({
 						}}
 					>
 						<label htmlFor={`pagination-mobile-page-${ariaLabel.replace(/\s+/g, "-")}`}>
-							Page 1–{totalPages}
+							{t("pagination.pageNumberRange", { total: totalPages })}
 						</label>
 						<div className="ios-pagination-sheet__actions">
 							<input
@@ -232,10 +243,10 @@ export default function PaginationBar({
 									setPageInput({ page: safePage, value: event.target.value })
 								}
 								autoFocus
-								aria-label={`Page number, 1 to ${totalPages}`}
+								aria-label={t("pagination.pageNumber", { total: totalPages })}
 							/>
 							<button type="submit" className="ios-pill-btn ios-pill-btn--tint">
-								Go
+								{t("pagination.go")}
 							</button>
 						</div>
 					</form>

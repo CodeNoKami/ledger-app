@@ -1,4 +1,5 @@
 import { AlertCircle } from "lucide-react";
+import { useI18n } from "../../i18n";
 
 export default function ResultPreviewSection({
 	step2,
@@ -6,9 +7,10 @@ export default function ResultPreviewSection({
 	shownResult,
 	submitFeedback,
 }) {
+	const { t } = useI18n();
 	return (
 		<>
-			<div className="ios-section-label">Result Preview (Nearest 100)</div>
+			<div className="ios-section-label">{t("form.resultPreview")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row tabular">
 					<span className="ios-calc-sub" style={{ marginTop: 0 }}>

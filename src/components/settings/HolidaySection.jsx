@@ -12,12 +12,14 @@ import {
 	parseHolidayDateToIso,
 } from "../../utils/holidayDates";
 import CustomDatePicker from "../CustomDatePicker";
+import { useI18n } from "../../i18n";
 
 export default function HolidaySection({
 	holidayDates,
 	onChangeHolidayDates,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const [localHolidays, setLocalHolidays] = useState(() =>
 		Array.isArray(holidayDates) ? holidayDates : getHolidayDates(),
 	);
@@ -57,7 +59,9 @@ export default function HolidaySection({
 		if (activeHolidays.includes(nextIso)) {
 			await haptic("light");
 			onToast?.(
-				`${formatHolidayDisplayDate(nextIso)} is already in holidays`,
+				t("holiday.alreadyExists", {
+					date: formatHolidayDisplayDate(nextIso),
+				}),
 			);
 			return;
 		}
@@ -66,7 +70,9 @@ export default function HolidaySection({
 		syncHolidays(updated);
 		setPickerDate("");
 		await haptic("selection");
-		onToast?.(`Added holiday ${formatHolidayDisplayDate(nextIso)}`);
+		onToast?.(
+			t("holiday.added", { date: formatHolidayDisplayDate(nextIso) }),
+		);
 	};
 
 	const handleBulkAdd = async (e) => {
@@ -84,14 +90,17 @@ export default function HolidaySection({
 			await haptic("selection");
 			if (invalid.length > 0) {
 				onToast?.(
-					`Added ${addedCount} date(s); skipped ${invalid.length} invalid`,
+					t("holiday.addedManySkipped", {
+						added: addedCount,
+						skipped: invalid.length,
+					}),
 				);
 			} else {
-				onToast?.(`Added ${addedCount} holiday date(s)`);
+				onToast?.(t("holiday.addedMany", { count: addedCount }));
 			}
 		} else {
 			await haptic("error");
-			onToast?.("Use DD/MM/YYYY format (e.g. 1/1/2026, 5/1/2026)");
+			onToast?.(t("holiday.formatHint"));
 		}
 	};
 
@@ -99,7 +108,9 @@ export default function HolidaySection({
 		const updated = removeHolidayDate(activeHolidays, isoDate);
 		syncHolidays(updated);
 		await haptic("light");
-		onToast?.(`Removed ${formatHolidayDisplayDate(isoDate)}`);
+		onToast?.(
+			t("holiday.removed", { date: formatHolidayDisplayDate(isoDate) }),
+		);
 	};
 
 	const handleRequestClearAll = async () => {
@@ -123,7 +134,7 @@ export default function HolidaySection({
 		setYearFilter("all");
 		setIsClearConfirmOpen(false);
 		await haptic("light");
-		onToast?.("All holiday dates cleared");
+		onToast?.(t("holiday.cleared"));
 	};
 
 	const availableYears = useMemo(() => {
@@ -151,7 +162,7 @@ export default function HolidaySection({
 
 	return (
 		<>
-			<div className="ios-section-label">SET Holiday</div>
+			<div className="ios-section-label">{t("holiday.section")}</div>
 			<div className="ios-group">
 				{/* Single Date Add via Calendar Picker */}
 				<div className="ios-group-row">
@@ -175,20 +186,21 @@ export default function HolidaySection({
 								className="ios-setting-title"
 								data-setting-title="Add Holiday Date"
 							>
-								Add Holiday Date
+								{t("holiday.addDate")}
 							</div>
 							<div className="ios-setting-desc">
-								Marked with ✕ inside Date Picker (
-								{activeHolidays.length} total)
+								{t("holiday.markedDatePicker", {
+									count: activeHolidays.length,
+								})}
 							</div>
 						</div>
 					</div>
 
 					<CustomDatePicker
 						id="settingsHolidayDatePicker"
-						ariaLabel="Pick Holiday Date"
+						ariaLabel={t("holiday.pickDate")}
 						value={pickerDate}
-						placeholder="Pick date"
+						placeholder={t("holiday.pick")}
 						holidayDates={activeHolidays}
 						compact
 						onChange={handlePickerChange}
@@ -204,14 +216,14 @@ export default function HolidaySection({
 						className="ios-setting-title"
 						data-setting-title="Quick List"
 					>
-						Quick List (DD/MM/YYYY)
+						{t("holiday.quickList")}
 					</div>
 					<div className="ios-setting-desc">
-						Example: 1/1/2026, 5/1/2026, 31/1/2026, 7/2/2026
+						{t("holiday.quickListDescription")}
 					</div>
 
 					<textarea
-						aria-label="Holiday Dates List"
+						aria-label={t("holiday.listLabel")}
 						rows={3}
 						className="ios-inline-input"
 						style={{
@@ -245,7 +257,7 @@ export default function HolidaySection({
 							className="ios-pill-btn ios-pill-btn--tint"
 						>
 							<Plus size={14} />
-							<span>Add List</span>
+							<span>{t("holiday.addList")}</span>
 						</button>
 
 						{activeHolidays.length > 0 && (
@@ -255,7 +267,7 @@ export default function HolidaySection({
 								onClick={handleRequestClearAll}
 							>
 								<Trash2 size={13} />
-								<span>Clear All</span>
+								<span>{t("holiday.clearAll")}</span>
 							</button>
 						)}
 					</div>
@@ -286,7 +298,7 @@ export default function HolidaySection({
 							className="ios-setting-title tabular"
 							data-setting-title="Saved Holidays"
 						>
-							Saved Holidays ({filteredHolidays.length})
+							{t("holiday.saved", { count: filteredHolidays.length })}
 						</span>
 						<span
 							style={{
@@ -298,7 +310,9 @@ export default function HolidaySection({
 								color: "var(--ios-label-3)",
 							}}
 						>
-							<span>{isExpanded ? "Collapse" : "Expand"}</span>
+							<span>
+								{t(isExpanded ? "holiday.collapse" : "holiday.expand")}
+							</span>
 							<ChevronDown
 								size={16}
 								style={{
@@ -334,7 +348,7 @@ export default function HolidaySection({
 										}}
 										onClick={() => setYearFilter("all")}
 									>
-										All
+										{t("holiday.all")}
 									</button>
 									{availableYears.map((yr) => (
 										<button
@@ -358,7 +372,7 @@ export default function HolidaySection({
 
 							{filteredHolidays.length === 0 ? (
 								<div className="ios-setting-desc">
-									No holiday dates set yet.
+									{t("holiday.none")}
 								</div>
 							) : (
 								<div
@@ -382,9 +396,9 @@ export default function HolidaySection({
 											<span>{formatHolidayDisplayDate(iso)}</span>
 											<button
 												type="button"
-												aria-label={`Remove ${formatHolidayDisplayDate(
-													iso,
-												)}`}
+												aria-label={t("holiday.remove", {
+													date: formatHolidayDisplayDate(iso),
+												})}
 												onClick={() => handleRemoveOne(iso)}
 												style={{
 													display: "inline-flex",
@@ -428,17 +442,17 @@ export default function HolidaySection({
 									id="clearHolidaysTitle"
 									className="ios-modal__title"
 								>
-									Clear All Holidays?
+									{t("holiday.clearTitle")}
 								</h3>
 								<p className="ios-modal__sub tabular">
-									{activeHolidays.length} saved holiday date(s) will be
-									removed.
+									{t("holiday.clearDescription", {
+										count: activeHolidays.length,
+									})}
 								</p>
 							</div>
 							<div className="ios-modal__body">
 								<p className="ios-modal__confirm-text">
-									This will remove all holiday ✕ markers from the Date
-									Picker.
+									{t("holiday.clearWarning")}
 								</p>
 							</div>
 							<div className="ios-modal__foot">
@@ -447,14 +461,14 @@ export default function HolidaySection({
 									className="ios-modal__btn"
 									onClick={handleCancelClearAll}
 								>
-									Cancel
+									{t("security.cancel")}
 								</button>
 								<button
 									type="button"
 									className="ios-modal__btn ios-modal__btn--danger"
 									onClick={handleConfirmClearAll}
 								>
-									Clear All
+									{t("holiday.clearAll")}
 								</button>
 							</div>
 						</div>

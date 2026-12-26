@@ -4,223 +4,231 @@ import {
   FALLBACK_VERSION,
   getCurrentAppVersionInfo,
 } from "../utils/appUpdate";
+import en from "../i18n/en";
+import { useI18n } from "../i18n";
 
 const GUIDE_SECTIONS = [
   {
     id: "two-d-entries",
-    title: "2D Entries & Calculations",
-    why: "Keep daily 2D sales and winning figures together with their calculated result.",
-    steps: [
-      "Open the 2D Entries tab and tap the add button.",
-      "Choose a customer and date, then enter the calculation figures.",
-      "Review the result preview and save to add the calculation to the ledger.",
-    ],
+    titleKey: "guide.twoD.title",
+    whyKey: "guide.twoD.why",
+    stepKeys: ["guide.twoD.step1", "guide.twoD.step2", "guide.twoD.step3"],
     badges: [
-      ["Area", "2D Entries"],
-      ["Result", "Preview before save"],
+      ["guide.badge.area", "guide.value.twoDEntries"],
+      ["guide.badge.result", "guide.value.preview"],
     ],
   },
   {
     id: "three-d-calculations",
-    title: "3D Calculations",
-    why: "Record 3D sales and winning figures in their own calculation flow.",
-    steps: [
-      "Open the Lottery 3D tab and tap the add button.",
-      "Select a customer, choose the date, and enter the sale and winning figures.",
-      "Review the result preview, then save the calculation.",
+    titleKey: "guide.threeD.title",
+    whyKey: "guide.threeD.why",
+    stepKeys: [
+      "guide.threeD.step1",
+      "guide.threeD.step2",
+      "guide.threeD.step3",
     ],
     badges: [
-      ["Area", "Lottery 3D"],
-      ["Result", "Preview before save"],
+      ["guide.badge.area", "guide.value.lottery3D"],
+      ["guide.badge.result", "guide.value.preview"],
     ],
   },
   {
     id: "draft-mode",
-    title: "Draft Mode",
-    why: "Save unfinished calculations separately so they are not mistaken for completed ledger entries.",
-    steps: [
-      "From a 2D or 3D calculation form, choose Save to Draft to keep unfinished work.",
-      "Open the matching Draft tab to review and continue a saved draft.",
-      "Save the completed calculation normally to publish it to the ledger.",
-    ],
+    titleKey: "guide.draft.title",
+    whyKey: "guide.draft.why",
+    stepKeys: ["guide.draft.step1", "guide.draft.step2", "guide.draft.step3"],
     notes: [
       {
         type: "tip",
-        text: "Drafts stay separate from saved entries until you complete and save them. The form resets after Save to Draft.",
+        textKey: "guide.draft.note",
       },
     ],
     badges: [
-      ["Status", "Draft"],
-      ["Available for", "2D + 3D"],
+      ["guide.badge.status", "guide.value.draft"],
+      ["guide.badge.availableFor", "guide.value.twoDThreeD"],
     ],
   },
   {
     id: "customers",
-    title: "Customers",
-    why: "Reuse customer details and saved calculation rates instead of re-entering them for each entry.",
-    steps: [
-      "Open Customers to add a customer profile or find an existing one.",
-      "Edit a profile to maintain its name and calculation rates.",
-      "Choose the customer when creating a 2D or 3D calculation to use their saved details.",
+    titleKey: "guide.customers.title",
+    whyKey: "guide.customers.why",
+    stepKeys: [
+      "guide.customers.step1",
+      "guide.customers.step2",
+      "guide.customers.step3",
     ],
     notes: [
       {
         type: "tip",
-        text: "Customer profiles and entries are stored locally on the device.",
+        textKey: "guide.customers.note",
       },
     ],
     badges: [
-      ["Profiles", "Local to this device"],
-      ["Used by", "2D + 3D"],
+      ["guide.badge.profiles", "guide.value.local"],
+      ["guide.badge.usedBy", "guide.value.twoDThreeD"],
     ],
   },
   {
     id: "yearly-summary",
-    title: "Yearly Summary",
-    why: "Review a year of activity at a glance, then drill into monthly and daily calculations.",
-    steps: [
-      "Open Yearly Summary from the app navigation.",
-      "Choose a year to review totals and activity by month and day.",
-      "Expand a month to inspect its daily calculation entries.",
+    titleKey: "guide.yearly.title",
+    whyKey: "guide.yearly.why",
+    stepKeys: [
+      "guide.yearly.step1",
+      "guide.yearly.step2",
+      "guide.yearly.step3",
     ],
     notes: [
       {
         type: "tip",
-        text: "The summary includes both 2D and 3D activity.",
+        textKey: "guide.yearly.note",
       },
     ],
     badges: [
-      ["View", "Year → month → day"],
-      ["Includes", "2D + 3D"],
+      ["guide.badge.view", "guide.value.yearMonthDay"],
+      ["guide.badge.includes", "guide.value.twoDThreeD"],
     ],
   },
   {
     id: "edit-lock",
-    title: "Entry Edit Lock",
-    why: "Add a pause before saved entries can be changed, helping protect recently recorded figures.",
-    steps: [
-      "Open Settings > Security & Backup and find Entry Edit Lock.",
-      "Choose how long new entries should be protected from edits, or select Never.",
-      "After the lock period expires, entries can be edited as usual.",
+    titleKey: "guide.editLock.title",
+    whyKey: "guide.editLock.why",
+    stepKeys: [
+      "guide.editLock.step1",
+      "guide.editLock.step2",
+      "guide.editLock.step3",
     ],
     notes: [
       {
         type: "warning",
-        text: "The selected duration applies to both 2D and 3D entries. Choose Never to disable the lock.",
+        textKey: "guide.editLock.note",
       },
     ],
     badges: [
-      ["Applies to", "2D + 3D"],
-      ["Duration", "Configurable"],
+      ["guide.badge.appliesTo", "guide.value.twoDThreeD"],
+      ["guide.badge.duration", "guide.value.configurable"],
     ],
   },
   {
     id: "appearance",
-    title: "Appearance & Themes",
-    why: "Tune the app’s appearance and touch feedback to your preference.",
-    steps: [
-      "Open Settings > Appearance & Feedback.",
-      "Choose a light or dark theme, accent color, and preferred font.",
-      "Toggle Haptic Feedback to enable or disable touch feedback.",
+    titleKey: "guide.appearance.title",
+    whyKey: "guide.appearance.why",
+    stepKeys: [
+      "guide.appearance.step1",
+      "guide.appearance.step2",
+      "guide.appearance.step3",
     ],
     notes: [
       {
         type: "tip",
-        text: "Your appearance choices are applied across the app.",
+        textKey: "guide.appearance.note",
       },
     ],
     badges: [
-      ["Theme", "Light / Dark"],
-      ["Personalize", "Accent + font"],
+      ["guide.badge.theme", "guide.value.lightDark"],
+      ["guide.badge.personalize", "guide.value.accentFont"],
     ],
   },
   {
     id: "backup-restore",
-    title: "Backup & Restore",
-    why: "Export a portable copy of ledger data and restore it when needed.",
-    steps: [
-      "Open Settings > Security & Backup and choose Export JSON Backup to save a copy.",
-      "Keep the exported file somewhere safe; it can include customers and 2D/3D entries.",
-      "Choose Import JSON Backup to select a file, review the import details, and confirm the restore.",
-    ],
+    titleKey: "guide.backup.title",
+    whyKey: "guide.backup.why",
+    stepKeys: ["guide.backup.step1", "guide.backup.step2", "guide.backup.step3"],
     notes: [
       {
         type: "warning",
-        text: "A restore can change the data on this device. Export a fresh backup first if you need to preserve your current data, and review the import details before confirming.",
+        textKey: "guide.backup.note",
       },
     ],
     badges: [
-      ["Format", "JSON"],
-      ["Actions", "Export / import"],
+      ["guide.badge.format", "guide.value.json"],
+      ["guide.badge.actions", "guide.value.exportImport"],
     ],
   },
   {
     id: "thermal-printing",
-    title: "Thermal & LAN Printing (58mm/80mm)",
-    why: "Configure a thermal receipt printer and test the connection before printing ledger receipts.",
-    steps: [
-      "Open Settings > Printer and enable thermal receipt printing.",
-      "Choose Bluetooth, USB OTG, or LAN as the printer connection, then select or connect your printer.",
-      "Choose 58mm or 80mm paper width and send a test receipt to check the setup.",
-    ],
+    titleKey: "guide.printer.title",
+    whyKey: "guide.printer.why",
+    stepKeys: ["guide.printer.step1", "guide.printer.step2", "guide.printer.step3"],
     notes: [
       {
         type: "tip",
-        text: "For LAN printing, enter the printer address and port before connecting. Use the printer’s supported network settings.",
+        textKey: "guide.printer.note",
       },
     ],
     badges: [
-      ["Paper", "58mm / 80mm"],
-      ["Connections", "Bluetooth · USB · LAN"],
+      ["guide.badge.paper", "guide.value.paperWidths"],
+      ["guide.badge.connections", "guide.value.connections"],
     ],
   },
   {
     id: "updates",
-    title: "Updates & Version Requirements",
-    why: "Keep the app current while matching web-bundle updates to the installed Android native app.",
-    steps: [
-      "Open Settings > About & Support and choose Check for Updates to check for a newer APK release.",
-      "Choose Check for Bug-Fix Update to check for an Android web-bundle update, then tap Update if a web-only hotfix is available.",
-      "If a fix requires native changes, install the newer APK first, then check for the bundle update again.",
-    ],
+    titleKey: "guide.updates.title",
+    whyKey: "guide.updates.why",
+    stepKeys: ["guide.updates.step1", "guide.updates.step2", "guide.updates.step3"],
     notes: [
       {
         type: "warning",
-        text: "An OTA web-bundle update cannot add or change native code. Its minNativeVersionCode must be met by the installed APK; install the required APK before applying that OTA.",
+        textKey: "guide.updates.note",
       },
     ],
     badges: [
-      ["APK", "Native app update"],
-      ["OTA", "Web bundle only"],
+      ["guide.badge.apk", "guide.value.nativeUpdate"],
+      ["guide.badge.ota", "guide.value.webBundle"],
     ],
   },
   {
     id: "diagnostics",
-    title: "Diagnostics & Developer Mode",
-    why: "Use diagnostic details to help understand errors while keeping the saved history under your control.",
-    steps: [
-      "Open Settings > Diagnostics and enable Developer Mode to show detailed error logs when an error occurs.",
-      "Open Last Error to review or copy the latest sanitized diagnostic details.",
-      "Choose Clear to remove the saved diagnostic history and close the error view.",
+    titleKey: "guide.diagnostics.title",
+    whyKey: "guide.diagnostics.why",
+    stepKeys: [
+      "guide.diagnostics.step1",
+      "guide.diagnostics.step2",
+      "guide.diagnostics.step3",
     ],
     badges: [
-      ["Details", "Developer Mode"],
-      ["History", "Review / clear"],
+      ["guide.badge.details", "guide.value.developerMode"],
+      ["guide.badge.history", "guide.value.reviewClear"],
     ],
   },
 ];
 
-function getMatchingGuideSections(searchQuery) {
-  const query = searchQuery.trim().toLocaleLowerCase();
-  if (!query) return GUIDE_SECTIONS;
+function localizeGuideSections(t) {
+  return GUIDE_SECTIONS.map((section) => ({
+    ...section,
+    title: t(section.titleKey),
+    why: t(section.whyKey),
+    steps: section.stepKeys.map((key) => t(key)),
+    notes: section.notes?.map((note) => ({
+      ...note,
+      label: t(note.type === "tip" ? "guide.tip" : "guide.warning"),
+      text: t(note.textKey),
+    })),
+    badges: section.badges.map(([labelKey, valueKey]) => [
+      t(labelKey),
+      t(valueKey),
+    ]),
+    searchTerms: [
+      section.titleKey,
+      section.whyKey,
+      ...section.stepKeys,
+      ...(section.notes || []).map((note) => note.textKey),
+      ...(section.badges || []).flat(),
+    ].flatMap((key) => [t(key), en[key]]),
+  }));
+}
 
-  return GUIDE_SECTIONS.filter((section) =>
+function getMatchingGuideSections(searchQuery, sections) {
+  const query = searchQuery.trim().toLocaleLowerCase();
+  if (!query) return sections;
+
+  return sections.filter((section) =>
     [
       section.title,
       section.why,
       ...section.steps,
       ...(section.notes || []).map((note) => note.text),
       ...(section.badges || []).flat(),
+      ...section.searchTerms,
     ]
       .join(" ")
       .toLocaleLowerCase()
@@ -229,6 +237,7 @@ function getMatchingGuideSections(searchQuery) {
 }
 
 export default function UserGuideView() {
+  const { t } = useI18n();
   const [versionInfo, setVersionInfo] = useState({
     version: FALLBACK_VERSION,
     build: "",
@@ -261,9 +270,11 @@ export default function UserGuideView() {
     };
   }, []);
 
-  const filteredSections = useMemo(() => {
-    return getMatchingGuideSections(searchQuery);
-  }, [searchQuery]);
+  const guideSections = useMemo(() => localizeGuideSections(t), [t]);
+  const filteredSections = useMemo(
+    () => getMatchingGuideSections(searchQuery, guideSections),
+    [searchQuery, guideSections],
+  );
 
   const versionLabel = versionInfo.build
     ? `v${versionInfo.version} (${versionInfo.build})`
@@ -293,7 +304,7 @@ export default function UserGuideView() {
 
   function handleSearchChange(event) {
     const query = event.target.value;
-    const firstMatch = getMatchingGuideSections(query)[0];
+    const firstMatch = getMatchingGuideSections(query, guideSections)[0];
     setSearchQuery(query);
     setOpenSectionIds(new Set(firstMatch ? [firstMatch.id] : []));
     setActiveSectionId(firstMatch?.id ?? null);
@@ -324,22 +335,23 @@ export default function UserGuideView() {
           <BookOpen size={16} />
           <span>Ledger HIG · {versionLabel}</span>
         </div>
-        <h1 className="user-guide__title">User Guide</h1>
+        <h1 className="user-guide__title">{t("guide.title")}</h1>
         <p className="user-guide__intro">
-          A quick reference for creating and managing calculations, protecting
-          your data, and customizing Ledger.
+          {t("guide.intro")}
         </p>
       </header>
 
       <div className="user-guide__toolbar">
         <label className="user-guide__search">
           <Search size={17} aria-hidden="true" />
-          <span className="user-guide__visually-hidden">Search guide topics</span>
+          <span className="user-guide__visually-hidden">
+            {t("guide.search")}
+          </span>
           <input
             type="search"
             value={searchQuery}
             onChange={handleSearchChange}
-            placeholder="Search guide topics"
+            placeholder={t("guide.search")}
           />
         </label>
         <button
@@ -348,11 +360,14 @@ export default function UserGuideView() {
           onClick={toggleAllSections}
           disabled={filteredSections.length === 0}
         >
-          {allExpanded ? "Collapse all" : "Expand all"}
+          {allExpanded ? t("guide.collapseAll") : t("guide.expandAll")}
         </button>
       </div>
 
-      <nav className="user-guide__contents" aria-label="Guide contents">
+      <nav
+        className="user-guide__contents"
+        aria-label={t("guide.contents")}
+      >
         {filteredSections.map((section) => (
           <button
             className={
@@ -369,10 +384,13 @@ export default function UserGuideView() {
       </nav>
       <p className="user-guide__result-count" aria-live="polite">
         {filteredSections.length
-          ? `${filteredSections.length} ${
-              filteredSections.length === 1 ? "topic" : "topics"
-            }`
-          : "No topics match your search."}
+          ? t(
+              filteredSections.length === 1
+                ? "guide.result.one"
+                : "guide.result.many",
+              { count: filteredSections.length },
+            )
+          : t("guide.noResults")}
       </p>
 
       <div className="user-guide__sections">
@@ -410,11 +428,15 @@ export default function UserGuideView() {
                 <div className="user-guide__panel-inner">
                   <div className="user-guide__body">
                     <div className="user-guide__why">
-                      <span className="user-guide__label">Why it matters</span>
+                      <span className="user-guide__label">
+                        {t("guide.why")}
+                      </span>
                       <p>{section.why}</p>
                     </div>
                     <div className="user-guide__steps">
-                      <span className="user-guide__label">Steps</span>
+                      <span className="user-guide__label">
+                        {t("guide.steps")}
+                      </span>
                       <ol>
                         {section.steps.map((step) => (
                           <li key={step}>{step}</li>
@@ -426,7 +448,7 @@ export default function UserGuideView() {
                         className={`user-guide__note user-guide__note--${note.type}`}
                         key={note.text}
                       >
-                        <strong>{note.type === "tip" ? "Tip" : "Warning"}</strong>
+                        <strong>{note.label}</strong>
                         <p>{note.text}</p>
                       </aside>
                     ))}

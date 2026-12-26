@@ -6,6 +6,7 @@ import { getPageSlice } from "../../utils/pagination";
 import useDebouncedValue from "../../utils/useDebouncedValue";
 import sortCustomers from "../../utils/sortCustomers";
 import ListLoadingSkeleton from "../ListLoadingSkeleton";
+import { useI18n } from "../../i18n";
 
 const CUSTOMER_PAGE_SIZE = 10;
 
@@ -22,6 +23,7 @@ export default function CustomerListSection({
 	onEditCustomer,
 	onDeleteCustomer,
 }) {
+	const { t } = useI18n();
 	const [searchText, setSearchText] = useState("");
 	const debouncedSearchText = useDebouncedValue(searchText);
 	const isSearchPending =
@@ -74,7 +76,7 @@ export default function CustomerListSection({
 	return (
 		<>
 			<div className="ios-section-label">
-				Customer List{" "}
+				{t("customer.list")}{" "}
 				{filteredCustomers.length > 0
 					? `(${filteredCustomers.length})`
 					: ""}
@@ -85,8 +87,8 @@ export default function CustomerListSection({
 					type="text"
 					value={searchText}
 					onChange={handleSearchChange}
-					placeholder="Search customers"
-					aria-label="Search customers"
+					placeholder={t("customer.search")}
+					aria-label={t("customer.search")}
 				/>
 				{searchText ? (
 					<button
@@ -96,7 +98,7 @@ export default function CustomerListSection({
 							setSearchText("");
 							setCurrentPage(1);
 						}}
-						aria-label="Clear customer search"
+						aria-label={t("customer.clearSearch")}
 					>
 						<X size={14} />
 					</button>
@@ -104,20 +106,22 @@ export default function CustomerListSection({
 			</label>
 			<div className="ios-group">
 				{isSearchPending ? (
-					<ListLoadingSkeleton label="Filtering customers" />
+					<ListLoadingSkeleton label={t("customer.filtering")} />
 				) : filteredCustomers.length === 0 ? (
 					<div className="ios-group-row">
 						<div className="ios-calc-sub" style={{ marginTop: 0 }}>
 							{normalizedSearch
-								? `No customers match "${debouncedSearchText.trim()}".`
-								: "No customers yet."}
+								? t("customer.noMatch", {
+										query: debouncedSearchText.trim(),
+									})
+								: t("customer.none")}
 							{normalizedSearch ? (
 								<button
 									type="button"
 									className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
 									onClick={resetSearch}
 								>
-									Reset Filter
+									{t("customer.resetFilter")}
 								</button>
 							) : null}
 						</div>
@@ -133,15 +137,15 @@ export default function CustomerListSection({
 						<table className="ios-customer-table">
 							<thead>
 								<tr>
-									<th style={STICKY_NAME_TH_STYLE}>Name</th>
-									<th className="is-num">2D GameX</th>
-									<th className="is-num">2D Comm</th>
-									<th className="is-num">3D Comm</th>
-									<th className="is-num">3D DirectX</th>
-									<th className="is-num">3D RoundX</th>
-									<th>Telegram</th>
-									<th>Phone No</th>
-									<th className="is-actions">Actions</th>
+									<th style={STICKY_NAME_TH_STYLE}>{t("customer.name")}</th>
+									<th className="is-num">{t("customer.gameX2d")}</th>
+									<th className="is-num">{t("customer.commission2d")}</th>
+									<th className="is-num">{t("customer.commission3d")}</th>
+									<th className="is-num">{t("customer.directX3d")}</th>
+									<th className="is-num">{t("customer.roundX3d")}</th>
+									<th>{t("customer.telegram")}</th>
+									<th>{t("customer.phoneNo")}</th>
+									<th className="is-actions">{t("customer.actions")}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -164,7 +168,7 @@ export default function CustomerListSection({
 				totalItems={filteredCustomers.length}
 				pageSize={CUSTOMER_PAGE_SIZE}
 				onPageChange={setCurrentPage}
-				ariaLabel="Customer List Pagination"
+				ariaLabel={t("pagination.customers")}
 			/>
 		</>
 	);

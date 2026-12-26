@@ -8,12 +8,14 @@ import {
 } from "../../utils/startWeekMarker";
 import { formatSlashDate } from "../../utils/ledgerCalc";
 import CustomDatePicker from "../CustomDatePicker";
+import { useI18n } from "../../i18n";
 
 export default function CompoundScheduleSection({
 	startWeekMarker,
 	onChangeStartWeekMarker,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const [markerDate, setMarkerDate] = useState(() =>
 		startWeekMarker !== undefined
 			? startWeekMarker || ""
@@ -36,12 +38,14 @@ export default function CompoundScheduleSection({
 			await haptic("light");
 			onToast?.(
 				saved
-					? `Start Week Marker set to ${formatSlashDate(saved)}`
-					: "Start Week Marker cleared",
+					? t("calendar.startWeekSaved", {
+							date: formatSlashDate(saved),
+						})
+					: t("calendar.startWeekCleared"),
 			);
 		} catch {
 			await haptic("error");
-			onToast?.("Invalid date selected");
+			onToast?.(t("calendar.invalidDate"));
 		}
 	};
 
@@ -52,12 +56,12 @@ export default function CompoundScheduleSection({
 		setPrevPropMarker("");
 		onChangeStartWeekMarker?.("");
 		await haptic("light");
-		onToast?.("Start Week Marker reset to default");
+		onToast?.(t("calendar.startWeekReset"));
 	};
 
 	return (
 		<>
-			<div className="ios-section-label">Compound &amp; Schedule</div>
+			<div className="ios-section-label">{t("calendar.section")}</div>
 			<div className="ios-group">
 				<div className="ios-group-row ios-group-row--col">
 					<div
@@ -89,14 +93,14 @@ export default function CompoundScheduleSection({
 									className="ios-setting-title"
 									data-setting-title="Start Week Marker"
 								>
-									Start Week Marker
+									{t("calendar.startWeek")}
 								</div>
 								<div className="ios-setting-desc">
 									{markerDate
-										? `Default Compound start date: ${formatSlashDate(
-												markerDate,
-										  )} (still editable in Compound)`
-										: "Default Compound start date (optional; still editable in Compound)"}
+										? t("calendar.startWeekSet", {
+												date: formatSlashDate(markerDate),
+											})
+										: t("calendar.startWeekDefault")}
 								</div>
 							</div>
 						</div>
@@ -106,10 +110,10 @@ export default function CompoundScheduleSection({
 								type="button"
 								className="ios-pill-btn"
 								onClick={handleClearMarker}
-								aria-label="Clear Start Week Marker"
+								aria-label={t("calendar.clearStartWeek")}
 							>
 								<RotateCcw size={13} />
-								<span>Clear</span>
+								<span>{t("calendar.clear")}</span>
 							</button>
 						)}
 					</div>
@@ -122,9 +126,9 @@ export default function CompoundScheduleSection({
 					>
 						<CustomDatePicker
 							id="settingsStartWeekMarker"
-							ariaLabel="Start Week Marker Date"
+							ariaLabel={t("calendar.startWeekDate")}
 							value={markerDate}
-							placeholder="Pick start week date"
+							placeholder={t("calendar.pickStartWeek")}
 							showIcon
 							fullWidth
 							allowClear

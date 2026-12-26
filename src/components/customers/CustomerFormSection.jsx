@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { formatTelegramHandle } from "../../utils/ledgerCalc";
+import { useI18n } from "../../i18n";
 
 export default function CustomerFormSection({
 	editingCust,
@@ -8,6 +9,7 @@ export default function CustomerFormSection({
 	onSaveCustomer,
 	onToast,
 }) {
+	const { t } = useI18n();
 	const [name, setName] = useState(editingCust?.name || "");
 	const [gameX, setGameX] = useState(
 		editingCust ? String(editingCust.gameX ?? "") : "",
@@ -36,12 +38,12 @@ export default function CustomerFormSection({
 		const trimmedPhone = phoneNo.trim();
 
 		if (!trimmedName) {
-			onToast?.("Name is required");
+			onToast?.(t("customer.nameRequired"));
 			return;
 		}
 
 		if (!hasUsername && !trimmedPhone) {
-			onToast?.("If no @username, Phone No is required");
+			onToast?.(t("customer.phoneOrHandleRequired"));
 			return;
 		}
 
@@ -73,18 +75,18 @@ export default function CustomerFormSection({
 	return (
 		<form onSubmit={handleSubmit}>
 			<div className="ios-section-label">
-				{editingCust ? "Edit Customer" : "Add Customer"}
+				{t(editingCust ? "customer.edit" : "customer.add")}
 			</div>
 			<div className="ios-group">
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custName">
-						Name
+						{t("customer.name")}
 					</label>
 					<input
 						type="text"
 						id="custName"
 						className="ios-inline-input"
-						placeholder="Name"
+						placeholder={t("customer.name")}
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 					/>
@@ -92,7 +94,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custGameX">
-						2D gameX (အဆ)
+						{t("customer.gameX2d")}
 					</label>
 					<input
 						type="number"
@@ -107,7 +109,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custCommission">
-						2D Commission %
+						{t("customer.commission2d")}
 					</label>
 					<input
 						type="number"
@@ -122,7 +124,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custCommission3d">
-						3D Commission %
+						{t("customer.commission3d")}
 					</label>
 					<input
 						type="number"
@@ -137,7 +139,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custGameX3d">
-						3D DirectX (ဒဲ့)
+						{t("customer.directX3d")}
 					</label>
 					<input
 						type="number"
@@ -152,7 +154,7 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custRoundX3d">
-						3D RoundX (တွဒ်)
+						{t("customer.roundX3d")}
 					</label>
 					<input
 						type="number"
@@ -167,9 +169,9 @@ export default function CustomerFormSection({
 
 				<div className="ios-field-row">
 					<label className="ios-field-label" htmlFor="custTelegram">
-						Telegram
+						{t("customer.telegram")}
 						<span className="ios-field-hint">
-							Required if @username exists
+							{t("customer.usernameRequired")}
 						</span>
 					</label>
 					<input
@@ -185,9 +187,9 @@ export default function CustomerFormSection({
 				{!hasUsername && (
 					<div className="ios-field-row">
 						<label className="ios-field-label" htmlFor="custPhoneNo">
-							Phone No
+							{t("customer.phoneNo")}
 							<span className="ios-field-hint">
-								Required when no @username
+								{t("customer.phoneRequired")}
 							</span>
 						</label>
 						<input
@@ -204,7 +206,9 @@ export default function CustomerFormSection({
 
 			<div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
 				<button type="submit" className="ios-primary-cta">
-					<span>{editingCust ? "Save Changes" : "Add Customer"}</span>
+					<span>
+						{t(editingCust ? "customer.saveChanges" : "customer.add")}
+					</span>
 				</button>
 				{editingCust && (
 					<button
@@ -213,7 +217,7 @@ export default function CustomerFormSection({
 						style={{ minHeight: "2.75rem", padding: "0 1rem" }}
 						onClick={() => onSetEditingId?.(null)}
 					>
-						Cancel
+						{t("form.cancel")}
 					</button>
 				)}
 			</div>
