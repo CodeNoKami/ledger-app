@@ -28,13 +28,15 @@ export function calculate3dEntry(raw = {}) {
 	const commissionValue3d = sale3d * (commission3dPct / 100);
 	const afterCommission3d = sale3d - commissionValue3d;
 	const winTotal3d = directWin3d * gameX3d + roundWin3d * roundX3d;
-	const result3d = roundNearest100(afterCommission3d - winTotal3d);
+	const rawResult3d = afterCommission3d - winTotal3d;
+	const result3d = roundNearest100(rawResult3d);
 
 	return {
 		sale3d,
 		commission3dPct,
 		commissionValue3d,
 		afterCommission3d,
+		rawResult3d,
 		directWin3d,
 		roundWin3d,
 		gameX3d,

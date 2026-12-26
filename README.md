@@ -4,100 +4,148 @@
 
 **A private, offline-first Android ledger for 2D and 3D settlement tracking**
 
-Ledger combines fast calculation workflows, local SQLite storage, Google Drive
-backup/sync, and an iOS-inspired interface designed for one-handed mobile use.
+Replace scattered notebook and calculator work with customer-linked entries,
+clear totals, portable backups, and thermal receipts—all in one mobile ledger.
 
-[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
-[![Storage](https://img.shields.io/badge/Storage-Native%20SQLite-0A84FF?style=flat-square)](#)
-[![Google Drive](https://img.shields.io/badge/Sync-Google%20Drive-4285F4?style=flat-square&logo=googledrive&logoColor=white)](#)
-[![Security](https://img.shields.io/badge/Security-Biometric%20%26%20PIN-30D158?style=flat-square)](#)
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#install)
+[![SQLite v5](https://img.shields.io/badge/Storage-SQLite%20v5-0A84FF?style=for-the-badge)](#backup-edit-lock--securitystorage)
+[![Google Drive](https://img.shields.io/badge/Backup-Google%20Drive%20appDataFolder-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](#backup-edit-lock--securitystorage)
+[![ESC/POS](https://img.shields.io/badge/Printing-58mm%20%2F%2080mm%20ESC%2FPOS-5E5CE6?style=for-the-badge)](#thermal--lan-printing)
+[![Biometric / PIN Lock](https://img.shields.io/badge/Security-Biometric%20%2F%20PIN%20Lock-30D158?style=for-the-badge)](#backup-edit-lock--securitystorage)
+
+[Why Ledger?](#why-ledger)
+· [Who It's For](#who-is-ledger-for)
+· [At a Glance](#at-a-glance)
+· [Workflows](#workflows)
+· [Printing](#thermal--lan-printing)
+· [Calculation Rules](#calculation-rules)
+· [Backup & Security](#backup-edit-lock--securitystorage)
+· [Install](#install)
+· [OTA Updates](#ota-web-bundle-hotfix-vs-apk-release)
 
 </div>
 
 ---
 
-## What Ledger Does
+## Why Ledger?
 
-Ledger replaces notebook and calculator workflows with a structured mobile
-ledger for customer records, daily 2D entries, Lottery 3D entries, and compound
-summaries.
+Ledger keeps everyday 2D and 3D calculations, customer details, summaries, and
+receipts together. Entries are stored on the device, with optional Google Drive
+backup and sync when you want an additional copy.
 
-- Record Morning, Evening, wins, commission, and advance values in the 2D ledger.
-- Track 3D Sale, Direct Win, Round Win, commission, and separate multipliers.
-- Calculate and round net balances automatically.
-- Create customer profiles with Telegram and phone contact details.
-- Filter entries by date or search by customer, Telegram handle, or phone.
-- Generate customer-specific compound summaries across custom date ranges.
-- Copy or share formatted 2D, 3D, and compound summaries.
-- Browse customer and calculation lists with search and pagination.
-- Protect records with biometric or device-PIN lock.
-- Export and import ledger backups and app settings as JSON.
-- Optionally push and pull ledger backups and settings through Google Drive.
+### Key Benefits
 
----
+- **Work faster:** save customer details and rates, review calculated results,
+  and search entries instead of recounting handwritten pages.
+- **Keep work organized:** separate 2D and 3D flows, unfinished drafts, and
+  customer-specific compound summaries.
+- **Recover from mistakes:** undo recent deletions and restore from a validated
+  JSON backup.
+- **Protect recent entries:** set an edit-lock period for new 2D and 3D records.
+- **Print receipts:** connect Bluetooth, USB OTG, or LAN thermal printers and
+  preview 58mm or 80mm output.
+- **Choose your setup:** use the dark or light theme, customize accent colors,
+  and keep local data on-device with optional account-scoped Drive sync.
 
-## Current App Experience
+## Who Is Ledger For?
 
-### 2D and 3D Ledger
+| If you... | Ledger can help you... |
+| --- | --- |
+| Track daily 2D calculations | Record sales, wins, commission, advances, and net results in one flow |
+| Track Lottery 3D calculations | Keep Sale, Direct Win, Round Win, and their multipliers together |
+| Work with multiple customers | Reuse saved customer details and review customer-specific totals |
+| Need a paper trail | Preview and print compact thermal receipts |
+| Want a recovery option | Export local JSON backups or optionally use Google Drive |
 
-- Dedicated Daily and Lottery 3D workflows.
-- Customer-linked entries with original date, edit timestamp, and soft-delete tombstones.
-- Automatic `u+` / `u-` net-result formatting.
-- Date filtering, search, 10-item pagination, copy, share, edit, and delete.
-- Deletions can be undone for five seconds; sync tombstones preserve delete history.
-- Delete All supports exact-snapshot batch Undo.
+## At a Glance
 
-### Compound Reports
+| Area | What’s included |
+| --- | --- |
+| Platform | Android app; browser fallback uses `localStorage` |
+| Ledger | Customer-linked 2D and 3D entries, drafts, search, date filters, and summaries |
+| Android storage | Native SQLite, schema `DB_VERSION` 5 |
+| Backups | Local JSON export/import; optional Google Drive `appDataFolder` sync |
+| Printing | Bluetooth, USB OTG, and LAN ESC/POS printers; 58mm/80mm preview |
+| Security | Biometric or device-PIN App Lock; configurable Entry Edit Lock |
+| Personalization | Dark/light appearance, accent colors, fonts, and haptic feedback |
 
-- Select a customer and custom start/end dates.
-- Aggregate entries, sales, wins, advances, commission, and net totals.
-- Copy or share a formatted weekly/customer summary.
-- Set an optional default start date in Calendar & Schedule settings.
+## Workflows
 
-### Customer Directory
+<details>
+<summary><strong>2D &amp; 3D entries</strong></summary>
 
-- Store customer names, Telegram handles, phone numbers, 2D gameX/commission,
-  and 3D commission/multipliers.
-- Customer records are used by both 2D and 3D forms.
-- Search the directory and browse it 10 customers per page.
+- Create a customer-linked entry with its date and calculation figures.
+- Review the calculated result before saving.
+- Search or filter entries, then copy, share, edit, or delete them.
+- The 2D flow records Morning and Evening values, wins, commission, and advance.
+- The 3D flow records Sale, Direct Win, Round Win, commission, and separate
+  multipliers.
 
-### Settings
+</details>
 
-- Full-page Settings hub with a live customer/2D/3D overview.
-- Search by category or exact sub-setting.
-- Search results open the full category page and highlight the matched setting.
-- Appearance includes light/dark themes, seven accent colors, haptic feedback,
-  and a scroll-wheel font picker with Latin/Myanmar Google Fonts pairings.
-- Font presets include Inter (default), Plus Jakarta Sans, DM Sans, Roboto,
-  JetBrains Mono, IBM Plex Mono, Nunito, and a second DM Sans pairing.
-- Calendar & Schedule includes the default Compound start date and a holiday
-  list with bulk entry and year filtering.
-- Security & Backup includes biometric/device-PIN lock, a configurable lock
-  grace period, local JSON backup/settings import and export, and Google Drive.
-- About & Support includes APK checks, manual OTA bug-fix checks, and privacy
-  information. Diagnostics includes Developer Mode and sanitized error logs.
-- Data Management provides guarded Delete All actions with a five-second Undo.
+<details>
+<summary><strong>Drafts</strong></summary>
 
-### Security and Storage
+Save unfinished 2D or 3D calculations as drafts. Drafts stay separate from
+saved ledger entries until completed and saved normally.
 
-- Android stores ledger data in native SQLite; the browser fallback uses
-  `localStorage`.
-- Biometric/device-PIN App Lock gates access to the app.
-- Local JSON imports are schema-validated and checksummed with SHA-256.
-- Google Drive is opt-in and uses the signed-in account's private
-  `appDataFolder`. The Drive UI shows the connected Gmail address, and sync
-  timestamps and metadata are isolated by account.
-- Drive sync includes revision/manifest checks, incremental delta files,
-  checksum verification, and conflict protection. Drive checksums detect
-  corruption; Drive snapshots and deltas are not encrypted by the app's sync
-  layer.
-- Signing out or changing Google accounts clears the previous account's visible
-  sync state. Drive snapshot, push, and pull actions are shown only while
-  connected.
-- OTA checks and bundle resets do not modify local ledger records or
-  account-scoped Drive sync data.
+</details>
 
----
+<details>
+<summary><strong>5-second Undo</strong></summary>
+
+Undo an individual deletion for five seconds. Delete All also provides an
+exact-snapshot batch Undo. Sync tombstones preserve deleted-entry history.
+
+</details>
+
+<details>
+<summary><strong>Compound reports</strong></summary>
+
+Choose a customer and date range to aggregate entries, sales, wins, advances,
+commission, and net totals. Copy or share the formatted summary, and optionally
+set a default start date in Calendar &amp; Schedule settings.
+
+</details>
+
+<details>
+<summary><strong>Customer directory</strong></summary>
+
+Maintain customer names, Telegram handles, phone numbers, and calculation
+rates. Find a profile with search and browse the directory in pages.
+
+</details>
+
+<details>
+<summary><strong>Settings, themes, fonts &amp; topbar</strong></summary>
+
+The Settings hub includes category and sub-setting search, a customer/entry
+overview, and separate pages for appearance, calendar, security, printing,
+diagnostics, and support. Choose a light or dark theme, accent color, haptic
+feedback, and Latin/Myanmar font pairings.
+
+The topbar mark is the inline SVG from `src/assets/svg/icon.svg`.
+
+</details>
+
+<details>
+<summary><strong>Interactive User Guide</strong></summary>
+
+The in-app `UserGuideView` includes keyword search, quick-jump topic chips, and
+accessible expandable sections with steps, tips, and warnings.
+
+</details>
+
+## Thermal &amp; LAN Printing
+
+- Connect an Android printer over **Bluetooth**, **USB OTG**, or **LAN**.
+- Set the LAN printer host/IP address and TCP port together in the **Connection**
+  card.
+- Use the **Reconnect**, **Disconnect**, and **Test Print** controls to manage
+  and check the selected printer.
+- Choose **58mm** or **80mm** paper and inspect the matching receipt preview
+  before printing.
+- Printer verification: **Xprinter XP-C2008**.
 
 ## Calculation Rules
 
@@ -128,33 +176,70 @@ The result is rounded to the nearest `100`.
 | `u-` | Positive calculated result |
 | `u` | Zero |
 
----
+## Backup, Edit Lock &amp; Security/Storage
+
+### Backup and Restore
+
+- Export and import JSON backups containing customer and 2D/3D entry data.
+- Imports are structurally validated and their SHA-256 checksum is verified
+  before the restore can be confirmed.
+- App settings can be exported and imported separately.
+- Google Drive backup and sync are optional and use the signed-in account’s
+  private `appDataFolder`. Sync state and metadata are scoped to that account.
+- Drive sync uses snapshot/revision checks and incremental deltas. Checksums
+  help detect corruption; the app’s Drive sync layer does **not** encrypt
+  snapshots or deltas.
+
+### Entry and App Locks
+
+- **Entry Edit Lock** prevents editing newly created 2D and 3D entries for
+  7, 10 (default), 15, or 30 days, or can be set to Never.
+- **Biometric App Lock** uses biometric authentication or the device PIN, with
+  a configurable grace period when returning from the background.
+
+### Storage
+
+Android stores ledger data in native SQLite (`DB_VERSION` 5). In a browser,
+the fallback storage is `localStorage`. OTA checks and bundle resets do not
+change local ledger records or account-scoped Drive sync data.
+
+## Install
+
+1. Open [Ledger releases](https://github.com/CodeNoKami/ledger-app/releases).
+2. Download the latest APK asset.
+3. Open it on Android and allow installation from your browser or file manager.
+
+## OTA Web-Bundle Hotfix vs. APK Release
+
+An **APK release** is required for Android native-code changes. A **web-bundle
+OTA** is for web-only hotfixes and is checked when you choose **Check for
+Bug-Fix Update** in Settings → About; the app does not check for OTA updates at
+startup.
+
+Each OTA manifest includes `minNativeVersionCode`. The installed APK must meet
+that minimum. If it does not, install the required APK release first, then
+check again. The app verifies the bundle’s SHA-256 checksum before applying it.
+A built-in bundle reset is available in Settings while an OTA bundle is active.
 
 ## Technology
 
-- React 19
-- Vite 8
-- Capacitor 9
-- Android native app
-- `@capacitor-community/sqlite`
-- Google Sign-In plugin
-- Google Drive `appDataFolder` API
-- Local JSON backup and settings export
-- `@capgo/capacitor-updater` for manual Android web-bundle updates
-- Google Fonts for selectable Latin/Myanmar typeface pairings
-- iOS-inspired CSS, controls, motion, and safe-area handling
-
----
+- React 19 and Vite 8
+- Capacitor 9 for the Android app
+- `@capacitor-community/sqlite` with `DB_VERSION` 5
+- Capacitor Biometric Auth, Filesystem, Haptics, and Preferences
+- Google Sign-In and Google Drive `appDataFolder` sync
+- `@capgo/capacitor-updater` for Android web-bundle updates
+- CSS custom properties and component styles for dark/light themes, accents,
+  motion, and safe-area layout; Tailwind CSS is not currently configured
 
 ## Stress Test Results
 
-These are development measurements, not device-independent guarantees. Browser
-tests use the `localStorage` fallback; the SQLite approximation below is a
-separate in-memory benchmark.
+These measurements are environment-specific, not performance guarantees.
+Browser results below measure the `localStorage` fallback, not Android SQLite.
+The SQLite figures are from a separate in-memory benchmark, not the app’s
+on-device database.
 
-### Browser/localStorage fallback
-
-This test measures the web fallback path, not Android's native SQLite storage.
+### Browser / `localStorage` fallback
 
 | Entries | Browser reload | Stored JSON size |
 | ---: | ---: | ---: |
@@ -165,19 +250,12 @@ This test measures the web fallback path, not Android's native SQLite storage.
 | 50,000 | 1.085 s | 18.62 MB |
 | 100,000 | 1.460 s | 37.27 MB |
 
-- 150,000 entries failed with `QuotaExceededError`.
-- 100,000 entries created a 39.17 MB backup JSON in 549.5 ms.
-- Validating that 100,000-entry backup took 683 ms.
-- Merging 100,000 entries took 1.164 s.
-- 100,000 customers wrote 21.07 MB in 242 ms.
-- Customer lists now render 10 rows per page; searching still checks the full
-  in-memory customer list.
+- 150,000 entries failed with `QuotaExceededError` in this test environment.
+- Creating a 100,000-entry backup (39.17 MB) took 549.5 ms; validating it took
+  683 ms, and merging it took 1.164 s.
+- Writing 100,000 customers (21.07 MB) took 242 ms.
 
-### Native SQLite-style approximation
-
-This benchmark used plain in-memory SQLite, not the app's on-device database.
-Treat it as an illustration of SQLite throughput rather than an app performance
-or capacity guarantee.
+### In-memory SQLite approximation
 
 | Rows | Insert | Full query |
 | ---: | ---: | ---: |
@@ -185,72 +263,11 @@ or capacity guarantee.
 | 500,000 | 1.733 s | 2.079 s |
 | 1,000,000 | 3.312 s | 4.763 s |
 
-### Practical Guidance
-
-- **Comfortable everyday range:** tens of thousands of entries.
-- **Browser fallback:** practical limit is roughly 100,000 entries in this test
-  environment because localStorage quota is the constraint.
-- **Android native SQLite:** actual capacity and performance depend on the
-  device; the in-memory approximation above is not a native-device benchmark.
-- **Customer directory:** uses search and 10-row pagination.
-- **Google Drive:** full snapshots are used for initial/baseline sync, while
-  incremental deltas are used for later changes.
-
----
-
-## Install
-
-1. Open the [Releases](https://github.com/CodeNoKami/ledger-app/releases) page.
-2. Download the latest `app-x.x.x.apk`.
-3. Open the APK on Android and allow installation from your browser/file manager.
-
----
-
-## Manual OTA Bug-Fix Updates
-
-The Android release workflow continues to publish a full APK and now also adds
-`web-bundle.zip` and `ota-manifest.json` to that same GitHub Release. The app
-checks for OTA updates only when **Check for Bug-Fix Update** is selected in
-Settings → About; it does not fetch updates during startup. The updater verifies
-the bundle SHA-256 before queuing it for the next app restart/background.
-
-For a web-only hotfix, run the **Publish Android OTA Bundle** workflow manually:
-
-1. Select the current latest APK release tag as `target_tag`.
-2. Choose a new semantic version greater than the installed app/bundle version,
-   such as `2.2.2-hotfix.1` for an app at `2.2.1`.
-3. Set `min_native_version_code` to the oldest compatible Android build.
-4. Enter a short update note.
-
-The workflow replaces only `web-bundle.zip` and `ota-manifest.json` on that
-existing release, preserving its APK assets and keeping it as the latest
-release. Builds below the manifest's minimum native version are directed to the
-APK Releases page instead. A built-in bundle reset is available in Settings
-while an OTA bundle is active. OTA checks and resets do not modify local ledger
-records or Google Drive sync data.
-
-Both workflows require the `VITE_GOOGLE_DRIVE_CLIENT_ID` repository variable.
-
----
-
-## Development
-
-```powershell
-npm ci
-npm run dev
-npm run build
-npx cap sync android
-```
-
-Android debug build:
-
-```powershell
-Set-Location android
-.\gradlew.bat assembleDebug
-```
-
----
+The browser test reached roughly 100,000 entries before localStorage quota was
+the practical constraint. The in-memory SQLite results illustrate SQLite
+throughput only; actual Android capacity and performance depend on the device.
 
 ## License
 
-Intended for personal and private ledger management.
+No separate license file is included in this repository. The project has been
+described as intended for personal and private ledger management.

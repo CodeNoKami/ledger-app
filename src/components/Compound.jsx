@@ -3,7 +3,6 @@ import { Calendar, Users, Sigma, Copy, Check, Share2 } from "lucide-react";
 import { Share } from "@capacitor/share";
 import {
   calculateEntry,
-  calcEntryResult,
   formatNumber,
   formatSlashDate,
   roundNearest100,
@@ -37,20 +36,6 @@ function getDefaultWeekRange(markerDate) {
     startDate: resolveDefaultCompoundStartDate(markerDate, fallbackStart),
     endDate: endIso,
   };
-}
-
-// Copy / Share စာသားအတွက်သာ Advance ကို ထည့်မတွက်ဘဲ net amount တွက်သည့် helper
-function calcNetWithoutAdvance(item) {
-  const calculated = calculateEntry({
-    morning: item.morning,
-    evening: item.evening,
-    morningWin: item.morningWin,
-    eveningWin: item.eveningWin,
-    gameX: item.gameX,
-    commission: item.commission,
-    advance: 0,
-  });
-  return Number(calculated?.result) || 0;
 }
 
 // 5/12/2026 to 10/12/2026 format
@@ -260,10 +245,10 @@ export default function Compound({
         acc.morningWin += Number(item.morningWin) || 0;
         acc.eveningWin += Number(item.eveningWin) || 0;
         acc.advance += Number(item.advance) || 0;
-        acc.netTotal += calcEntryResult(item);
-        acc.afterCommission += roundNearest100(calculateEntry(item).step2);
-        acc.prizePool += calculateEntry(item).step1;
-        acc.netNoAdvance += calcNetWithoutAdvance(item);
+        const calculated = calculateEntry(item);
+        acc.rawNetTotal += calculated.rawResult + (Number(item.advance) || 0);
+        acc.afterCommission += roundNearest100(calculated.step2);
+        acc.prizePool += calculated.step1;
         return acc;
       },
       {
@@ -273,17 +258,18 @@ export default function Compound({
         morningWin: 0,
         eveningWin: 0,
         advance: 0,
-        netTotal: 0,
+        rawNetTotal: 0,
         afterCommission: 0,
         prizePool: 0,
-        netNoAdvance: 0,
       },
     );
 
+    const { rawNetTotal, ...summary } = stats;
+    const netTotal = roundNearest100(rawNetTotal);
     return {
-      ...stats,
-      sign:
-        stats.netTotal > 0 ? "+" : stats.netTotal < 0 ? "-" : "",
+      ...summary,
+      netTotal,
+      sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
     };
   }, [filteredEntries]);
 

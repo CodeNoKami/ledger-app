@@ -65,9 +65,10 @@ export function calculateEntry(raw = {}) {
 	const gross = morning + evening;
 	const commissionValue = gross * (commissionPct / 100);
 	const step2 = gross - commissionValue;
-	const result = roundNearest100(step2 - step1);
+	const rawResult = step2 - step1;
+	const result = roundNearest100(rawResult);
 
-	return { step1, step2, commissionValue, result, advance };
+	return { step1, step2, commissionValue, rawResult, result, advance };
 }
 
 export function calcEntryResult(item = {}) {
