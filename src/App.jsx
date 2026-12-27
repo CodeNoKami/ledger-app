@@ -72,6 +72,7 @@ import {
 } from "./utils/printerSettings";
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
+import { vibrateWithUserGesture } from "./utils/haptics";
 import {
   captureDiagnosticError,
   clearDiagnosticHistory,
@@ -559,8 +560,8 @@ function LedgerShell() {
           medium: ImpactStyle.Heavy,
         };
         await Haptics.impact({ style: map[style] || ImpactStyle.Light });
-      } else if (typeof navigator.vibrate === "function") {
-        navigator.vibrate(
+      } else {
+        vibrateWithUserGesture(
           style === "light" ? 8 : style === "selection" ? 10 : 16,
         );
       }

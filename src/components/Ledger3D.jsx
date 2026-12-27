@@ -13,7 +13,7 @@ import Card3D from "./Card3D";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
 import DraftList from "./DraftList";
-import IosSegmentedSlider from "./IosSegmentedSlider";
+import LgSegmentedSlider from "./LgSegmentedSlider";
 import ListLoadingSkeleton from "./ListLoadingSkeleton";
 import { useI18n } from "../i18n";
 
@@ -270,7 +270,7 @@ export default function Ledger3D({
 					</div>
 				</div>
 				<div className="lg-group-row">
-					<IosSegmentedSlider
+					<LgSegmentedSlider
 						options={[
 							{ value: "entries", label: t("ledger.entriesTab") },
 							{

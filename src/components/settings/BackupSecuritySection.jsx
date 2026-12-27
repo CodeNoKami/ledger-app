@@ -50,8 +50,8 @@ import {
 } from "../../db/ledgerDb";
 import ExportOptionsModal from "./ExportOptionsModal";
 import HardConfirmModal from "./HardConfirmModal";
-import IosSegmentedSlider from "../IosSegmentedSlider";
-import IosSwitch from "../IosSwitch";
+import LgSegmentedSlider from "../LgSegmentedSlider";
+import LgSwitch from "../LgSwitch";
 import LoadingIndicator from "../LoadingIndicator";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { getStoredGoogleAccount } from "../../utils/googleAuthDrive";
@@ -1150,7 +1150,7 @@ export default function BackupSecuritySection({
 							</div>
 						</div>
 
-						<IosSwitch
+						<LgSwitch
 							checked={biometricEnabled}
 							onChange={handleBiometricToggle}
 							ariaLabel={t("security.biometric")}
@@ -1186,7 +1186,7 @@ export default function BackupSecuritySection({
 							</div>
 						</div>
 
-						<IosSegmentedSlider
+						<LgSegmentedSlider
 							ariaLabel={t("security.gracePeriod")}
 							options={BIOMETRIC_GRACE_OPTIONS.map((option) => ({
 								...option,

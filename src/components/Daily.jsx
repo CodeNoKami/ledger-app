@@ -12,7 +12,7 @@ import Card from "./Card";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
 import DraftList from "./DraftList";
-import IosSegmentedSlider from "./IosSegmentedSlider";
+import LgSegmentedSlider from "./LgSegmentedSlider";
 import ListLoadingSkeleton from "./ListLoadingSkeleton";
 import { useI18n } from "../i18n";
 
@@ -231,7 +231,7 @@ export default function Daily({
 					</div>
 				</div>
 				<div className="lg-group-row">
-					<IosSegmentedSlider
+					<LgSegmentedSlider
 						options={[
 							{ value: "entries", label: t("ledger.entriesTab") },
 							{

@@ -1,5 +1,5 @@
 import { Printer } from "lucide-react";
-import IosSwitch from "../IosSwitch";
+import LgSwitch from "../LgSwitch";
 import { useI18n } from "../../i18n";
 
 export default function ThermalPrinterSection({
@@ -49,7 +49,7 @@ export default function ThermalPrinterSection({
 							</div>
 						</div>
 					</div>
-					<IosSwitch
+					<LgSwitch
 						checked={enabled === true}
 						onChange={handleChange}
 						ariaLabel={t("printer.enableThermal")}

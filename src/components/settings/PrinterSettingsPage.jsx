@@ -10,7 +10,7 @@ import ThermalPrinterSection from "./ThermalPrinterSection";
 import { useOverlayStack } from "../../utils/overlayStack";
 import { useI18n } from "../../i18n";
 import { normalizePrinterSettings } from "../../utils/printerSettings";
-import IosSegmentedSlider from "../IosSegmentedSlider";
+import LgSegmentedSlider from "../LgSegmentedSlider";
 import {
 	connectBluetoothPrinter,
 	connectLanPrinter,
@@ -370,7 +370,7 @@ export default function PrinterSettingsPage({
 			</div>
 			<div className="lg-group">
 				<div className="lg-group-row lg-group-row--col">
-					<IosSegmentedSlider
+					<LgSegmentedSlider
 						options={TRANSPORTS}
 						value={settings.printerTransport}
 						ariaLabel={t("printer.connectionLabel")}
@@ -455,7 +455,7 @@ export default function PrinterSettingsPage({
 							{t("printer.paperSizeDescription")}
 						</div>
 					</div>
-					<IosSegmentedSlider
+					<LgSegmentedSlider
 						options={PAPER_SIZES}
 						value={settings.paperSize}
 						ariaLabel={t("printer.paperSizeLabel")}

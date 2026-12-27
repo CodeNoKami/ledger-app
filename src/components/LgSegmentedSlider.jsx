@@ -11,7 +11,7 @@ function lerp(start, end, factor) {
 	return start + (end - start) * factor;
 }
 
-export default function IosSegmentedSlider({
+export default function LgSegmentedSlider({
 	options = [],
 	value,
 	ariaLabel = "Select option",

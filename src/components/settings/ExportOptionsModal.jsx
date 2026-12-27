@@ -4,8 +4,8 @@ import { useOverlayStack } from "../../utils/overlayStack";
 import { getTodayISO, formatSlashDate } from "../../utils/ledgerCalc";
 import { filterEntriesForExport } from "../../utils/backupLedger";
 import CustomDatePicker from "../CustomDatePicker";
-import IosSegmentedSlider from "../IosSegmentedSlider";
-import IosSwitch from "../IosSwitch";
+import LgSegmentedSlider from "../LgSegmentedSlider";
+import LgSwitch from "../LgSwitch";
 import LoadingIndicator from "../LoadingIndicator";
 import { useI18n } from "../../i18n";
 
@@ -205,7 +205,7 @@ function ExportOptionsModalBody({
               </div>
             </div>
 
-            <IosSwitch
+            <LgSwitch
               checked={noCustomer}
               onChange={handleToggleNoCustomer}
               disabled={submitting}
@@ -234,7 +234,7 @@ function ExportOptionsModalBody({
               </div>
             </div>
 
-            <IosSegmentedSlider
+            <LgSegmentedSlider
               ariaLabel={t("security.mode3d")}
               options={MODE_3D_OPTIONS.map((option) => ({
                 ...option,

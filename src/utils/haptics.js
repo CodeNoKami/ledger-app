@@ -20,12 +20,31 @@ export function saveHapticSetting(enabled) {
 	}
 }
 
-export async function haptic(mode = "light") {
-	if (!getHapticSetting()) return;
-	if (!Capacitor.isNativePlatform()) return;
+export function vibrateWithUserGesture(duration) {
+	if (
+		typeof navigator === "undefined" ||
+		typeof navigator.vibrate !== "function" ||
+		!navigator.userActivation?.isActive
+	) {
+		return;
+	}
 
 	try {
-		if (mode === "success") {
+		navigator.vibrate(duration);
+	} catch (error) {
+		console.error("Vibration error:", error);
+	}
+}
+
+export async function haptic(mode = "light") {
+	if (!getHapticSetting()) return;
+
+	try {
+		if (!Capacitor.isNativePlatform()) {
+			vibrateWithUserGesture(
+				mode === "light" ? 8 : mode === "selection" ? 10 : 16,
+			);
+		} else if (mode === "success") {
 			await Haptics.notification({ type: NotificationType.Success });
 		} else if (mode === "warning") {
 			await Haptics.notification({ type: NotificationType.Warning });
@@ -36,7 +55,7 @@ export async function haptic(mode = "light") {
 		} else {
 			await Haptics.impact({ style: ImpactStyle.Light });
 		}
-	} catch {
-		// Ignore unsupported device errors
+	} catch (error) {
+		console.error("Haptic feedback error:", error);
 	}
 }

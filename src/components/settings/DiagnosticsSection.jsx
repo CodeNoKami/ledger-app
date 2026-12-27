@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bug, Copy, FileText, Terminal, Trash2 } from "lucide-react";
-import IosSwitch from "../IosSwitch";
+import LgSwitch from "../LgSwitch";
 import { haptic } from "../../utils/haptics";
 import { useOverlayStack } from "../../utils/overlayStack";
 import {
@@ -130,7 +130,7 @@ export default function DiagnosticsSection({ onToast }) {
 							</div>
 						</div>
 					</div>
-					<IosSwitch
+					<LgSwitch
 						checked={developerMode}
 						onChange={handleDeveloperModeChange}
 						ariaLabel={t("diagnostics.developerMode")}
@@ -164,7 +164,7 @@ export default function DiagnosticsSection({ onToast }) {
 							</div>
 						</div>
 					</div>
-					<IosSwitch
+					<LgSwitch
 						checked={erudaConsole}
 						onChange={handleErudaConsoleChange}
 						ariaLabel={t("diagnostics.eruda")}

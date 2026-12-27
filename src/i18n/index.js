@@ -9,27 +9,34 @@ import {
 import { loadPrefs, savePrefs } from "../db/ledgerDb";
 import en from "./en";
 import mm from "./mm";
+import jp from "./jp";
 
-const dictionaries = { en, mm };
+const dictionaries = { en, mm, jp };
 const I18nContext = createContext(null);
 
 function normalizeLanguage(language) {
-	return language === "mm" ? "mm" : "en";
+	const normalized = String(language || "")
+		.trim()
+		.toLowerCase();
+	if (normalized === "mm") return "mm";
+	if (normalized === "jp" || normalized === "ja") return "jp";
+	return "en";
 }
-
 function interpolate(template, params) {
 	if (!params || typeof params !== "object") return template;
 
-	return template.replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (match, doubleKey, singleKey) => {
-		const value = params[doubleKey || singleKey];
-		return value === undefined ? match : String(value);
-	});
+	return template.replace(
+		/\{\{(\w+)\}\}|\{(\w+)\}/g,
+		(match, doubleKey, singleKey) => {
+			const value = params[doubleKey || singleKey];
+			return value === undefined ? match : String(value);
+		},
+	);
 }
 
 function translate(language, key, params) {
 	const normalizedLanguage = normalizeLanguage(language);
-	const template =
-		dictionaries[normalizedLanguage][key] ?? en[key] ?? key;
+	const template = dictionaries[normalizedLanguage][key] ?? en[key] ?? key;
 	return interpolate(template, params);
 }
 

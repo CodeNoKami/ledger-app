@@ -6,19 +6,39 @@ import {
 	haptic,
 } from "../../utils/haptics";
 import { FONT_PRESETS } from "../../utils/fontPresets";
-import IosSwitch from "../IosSwitch";
+import LgSwitch from "../LgSwitch";
 import CustomSelect from "../CustomSelect";
 import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { useI18n } from "../../i18n";
 
 const ACCENTS = [
 	{ key: "blue", labelKey: "appearance.color.blue", color: "var(--lg-blue)" },
-	{ key: "green", labelKey: "appearance.color.green", color: "var(--lg-green)" },
-	{ key: "orange", labelKey: "appearance.color.orange", color: "var(--lg-orange)" },
-	{ key: "purple", labelKey: "appearance.color.purple", color: "var(--lg-purple)" },
+	{
+		key: "green",
+		labelKey: "appearance.color.green",
+		color: "var(--lg-green)",
+	},
+	{
+		key: "orange",
+		labelKey: "appearance.color.orange",
+		color: "var(--lg-orange)",
+	},
+	{
+		key: "purple",
+		labelKey: "appearance.color.purple",
+		color: "var(--lg-purple)",
+	},
 	{ key: "pink", labelKey: "appearance.color.pink", color: "var(--lg-pink)" },
-	{ key: "indigo", labelKey: "appearance.color.indigo", color: "var(--lg-indigo)" },
-	{ key: "fuchsia", labelKey: "appearance.color.fuchsia", color: "var(--lg-fuchsia)" },
+	{
+		key: "indigo",
+		labelKey: "appearance.color.indigo",
+		color: "var(--lg-indigo)",
+	},
+	{
+		key: "fuchsia",
+		labelKey: "appearance.color.fuchsia",
+		color: "var(--lg-fuchsia)",
+	},
 	{ key: "black", labelKey: "appearance.color.black", color: "#000000" },
 	{ key: "white", labelKey: "appearance.color.white", color: "#ffffff" },
 ];
@@ -44,6 +64,7 @@ export default function AppearanceSection({
 	const languageOptions = [
 		{ value: "en", label: t("appearance.language.english") },
 		{ value: "mm", label: t("appearance.language.myanmar") },
+		{ value: "jp", label: t("appearance.language.japanese") },
 	];
 	const visibleAccents = ACCENTS.filter(
 		(item) =>
@@ -117,7 +138,10 @@ export default function AppearanceSection({
 								try {
 									setLanguage(nextLanguage);
 								} catch (error) {
-									console.error("Failed to persist language setting:", error);
+									console.error(
+										"Failed to persist language setting:",
+										error,
+									);
 									onToast?.(t("appearance.language.saveError"));
 								}
 							}}
@@ -155,7 +179,7 @@ export default function AppearanceSection({
 						</div>
 					</div>
 
-					<IosSwitch
+					<LgSwitch
 						checked={isDark}
 						onChange={handleThemeSwitch}
 						ariaLabel={t("appearance.toggleTheme")}
@@ -230,8 +254,8 @@ export default function AppearanceSection({
 													item.key === "black"
 														? "#ffffff"
 														: item.key === "white"
-															? "#000000"
-															: item.color
+														? "#000000"
+														: item.color
 											  }`
 											: "none",
 										outlineOffset: active ? "3px" : "0px",
@@ -314,7 +338,7 @@ export default function AppearanceSection({
 						</div>
 					</div>
 
-					<IosSwitch
+					<LgSwitch
 						checked={hapticEnabled}
 						onChange={handleHapticToggle}
 						ariaLabel={t("appearance.haptic")}

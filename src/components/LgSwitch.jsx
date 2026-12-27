@@ -8,7 +8,7 @@ function clamp(val, min, max) {
 	return Math.max(min, Math.min(max, val));
 }
 
-export default function IosSwitch({
+export default function LgSwitch({
 	checked = false,
 	disabled = false,
 	ariaLabel,
