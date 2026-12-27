@@ -228,10 +228,10 @@ function Card({
   };
 
   return (
-    <article className="ios-group">
-      <div className="ios-calc-head">
+    <article className="lg-group">
+      <div className="lg-calc-head">
         <div>
-          <h2 className="ios-calc-name">
+          <h2 className="lg-calc-name">
             {entry.customerName}{" "}
             {editLockStatus.locked && (
               <Lock
@@ -242,45 +242,45 @@ function Card({
             )}
           </h2>
           {(primaryContact || secondaryMeta) && (
-            <div className="ios-calc-sub tabular">
+            <div className="lg-calc-sub tabular">
               {primaryContact ? (
                 primaryContact.startsWith("@") ? (
                   <a
                     href={`https://t.me/${primaryContact.slice(1)}`}
-                    className="ios-link"
+                    className="lg-link"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     {primaryContact}
                   </a>
                 ) : (
-                  <a href={`tel:${primaryContact}`} className="ios-link">
+                  <a href={`tel:${primaryContact}`} className="lg-link">
                     {primaryContact}
                   </a>
                 )
               ) : null}
               {primaryContact && secondaryMeta ? (
-                <span className="ios-calc-meta-separator"> </span>
+                <span className="lg-calc-meta-separator"> </span>
               ) : null}
               {secondaryMeta ? (
-                <span className="ios-calc-meta">{secondaryMeta}</span>
+                <span className="lg-calc-meta">{secondaryMeta}</span>
               ) : null}
             </div>
           )}
         </div>
 
         {showActions && (
-          <div className="ios-calc-actions">
+          <div className="lg-calc-actions">
             <button
               type="button"
-              className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
+              className={`lg-pill-btn lg-pill-btn--tint lg-copy-btn ${
                 copied ? "is-copied" : ""
               }`}
               aria-label={t(copied ? "card.copied2d" : "card.copy2d")}
               onClick={handleCopy}
             >
               <span
-                className="ios-copy-icon-wrap"
+                className="lg-copy-icon-wrap"
                 key={copied ? "check" : "copy"}
               >
                 {copied ? (
@@ -291,10 +291,10 @@ function Card({
               </span>
             </button>
 
-            <div className="ios-more-menu-wrap" ref={menuRef}>
+            <div className="lg-more-menu-wrap" ref={menuRef}>
               <button
                 type="button"
-                className="ios-pill-btn"
+                className="lg-pill-btn"
                 aria-label={t("card.moreActions")}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
@@ -304,11 +304,11 @@ function Card({
               </button>
 
               {menuOpen && (
-                <div className="ios-more-menu" role="menu">
+                <div className="lg-more-menu" role="menu">
                   <button
                     type="button"
                     role="menuitem"
-                    className="ios-more-menu__item"
+                    className="lg-more-menu__item"
                     onClick={handleShare}
                   >
                     <Share2 size={14} />
@@ -318,7 +318,7 @@ function Card({
                     <button
                       type="button"
                       role="menuitem"
-                      className="ios-more-menu__item"
+                      className="lg-more-menu__item"
                       onClick={handlePrintReceipt}
                     >
                       <Printer size={14} />
@@ -329,7 +329,7 @@ function Card({
                     <button
                       type="button"
                       role="menuitem"
-                      className="ios-more-menu__item"
+                      className="lg-more-menu__item"
                       onClick={handleEditClick}
                     >
                       <Pencil size={14} />
@@ -339,7 +339,7 @@ function Card({
                   <button
                     type="button"
                     role="menuitem"
-                    className="ios-more-menu__item ios-more-menu__item--danger"
+                    className="lg-more-menu__item lg-more-menu__item--danger"
                     onClick={handleDeleteClick}
                   >
                     <Trash2 size={14} />
@@ -352,40 +352,40 @@ function Card({
         )}
       </div>
 
-      <div className="ios-calc-grid tabular">
-        <div className="ios-calc-cell">
-          <div className="ios-cell-label">{t("card.morningEvening")}</div>
-          <div className="ios-cell-value">
+      <div className="lg-calc-grid tabular">
+        <div className="lg-calc-cell">
+          <div className="lg-cell-label">{t("card.morningEvening")}</div>
+          <div className="lg-cell-value">
             {formatNumber(entry.morning)} / {formatNumber(entry.evening)}
           </div>
         </div>
 
-        <div className="ios-calc-cell">
-          <div className="ios-cell-label">{t("card.morningWinEveningWin")}</div>
-          <div className="ios-cell-value">
+        <div className="lg-calc-cell">
+          <div className="lg-cell-label">{t("card.morningWinEveningWin")}</div>
+          <div className="lg-cell-value">
             {formatNumber(entry.morningWin)} / {formatNumber(entry.eveningWin)}
           </div>
         </div>
 
-        <div className="ios-calc-cell">
-          <div className="ios-cell-label">{t("card.gameXCommission")}</div>
-          <div className="ios-cell-value">
+        <div className="lg-calc-cell">
+          <div className="lg-cell-label">{t("card.gameXCommission")}</div>
+          <div className="lg-cell-value">
             {entry.gameX}x / {entry.commission}%
           </div>
         </div>
 
-        <div className="ios-calc-cell">
-          <div className="ios-cell-label">{t("card.advance")}</div>
-          <div className="ios-cell-value">{formatNumber(entry.advance)}</div>
+        <div className="lg-calc-cell">
+          <div className="lg-cell-label">{t("card.advance")}</div>
+          <div className="lg-cell-value">{formatNumber(entry.advance)}</div>
         </div>
       </div>
 
-      <div className="ios-calc-foot">
+      <div className="lg-calc-foot">
         <div>
-          <div className="ios-cell-label">{t("card.result")}</div>
+          <div className="lg-cell-label">{t("card.result")}</div>
           <div
-            className={`ios-result-amount tabular ${
-              isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
+            className={`lg-result-amount tabular ${
+              isPos ? "lg-pos" : isNeg ? "lg-neg" : ""
             }`}
           >
             {isPos ? "+" : ""}
@@ -395,9 +395,9 @@ function Card({
 
         {entry.edited && (
           <div style={{ textAlign: "right" }}>
-            <span className="ios-edit-pill">{t("card.edit")}</span>
+            <span className="lg-edit-pill">{t("card.edit")}</span>
             {entry.editedAt && (
-              <div className="ios-edit-stamp tabular">
+              <div className="lg-edit-stamp tabular">
                 {formatEditedStamp(entry.editedAt)}
               </div>
             )}

@@ -14,8 +14,8 @@ const STICKY_NAME_TH_STYLE = {
 	position: "sticky",
 	left: 0,
 	zIndex: 2,
-	backgroundColor: "var(--ios-grouped-card, var(--ios-card, #1c1c1e))",
-	boxShadow: "1px 0 0 var(--ios-separator, rgba(255, 255, 255, 0.12))",
+	backgroundColor: "var(--lg-grouped-card, var(--lg-card, #1c1c1e))",
+	boxShadow: "1px 0 0 var(--lg-separator, rgba(255, 255, 255, 0.12))",
 };
 
 export default function CustomerListSection({
@@ -75,7 +75,7 @@ export default function CustomerListSection({
 
 	return (
 		<>
-			<div className="ios-section-label">
+			<div className="lg-section-label">
 				{t("customer.list")}{" "}
 				{filteredCustomers.length > 0
 					? `(${filteredCustomers.length})`
@@ -104,12 +104,12 @@ export default function CustomerListSection({
 					</button>
 				) : null}
 			</label>
-			<div className="ios-group">
+			<div className="lg-group">
 				{isSearchPending ? (
 					<ListLoadingSkeleton label={t("customer.filtering")} />
 				) : filteredCustomers.length === 0 ? (
-					<div className="ios-group-row">
-						<div className="ios-calc-sub" style={{ marginTop: 0 }}>
+					<div className="lg-group-row">
+						<div className="lg-calc-sub" style={{ marginTop: 0 }}>
 							{normalizedSearch
 								? t("customer.noMatch", {
 										query: debouncedSearchText.trim(),
@@ -118,7 +118,7 @@ export default function CustomerListSection({
 							{normalizedSearch ? (
 								<button
 									type="button"
-									className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
+									className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
 									onClick={resetSearch}
 								>
 									{t("customer.resetFilter")}
@@ -128,13 +128,13 @@ export default function CustomerListSection({
 					</div>
 				) : (
 					<div
-						className="ios-customer-table-wrap"
+						className="lg-customer-table-wrap"
 						style={{
 							overflowX: "auto",
 							WebkitOverflowScrolling: "touch",
 						}}
 					>
-						<table className="ios-customer-table">
+						<table className="lg-customer-table">
 							<thead>
 								<tr>
 									<th style={STICKY_NAME_TH_STYLE}>{t("customer.name")}</th>

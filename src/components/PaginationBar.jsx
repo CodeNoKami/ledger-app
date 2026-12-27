@@ -69,7 +69,7 @@ export default function PaginationBar({
 			<button
 				key={direction}
 				type="button"
-				className={`ios-pill-btn ios-pagination-button ios-pagination-edge ${
+				className={`lg-pill-btn lg-pagination-button lg-pagination-edge ${
 					tier === "tablet" ? "is-icon-only" : ""
 				}`}
 				disabled={disabled}
@@ -89,14 +89,14 @@ export default function PaginationBar({
 	return (
 		<nav
 			aria-label={ariaLabel}
-			className={`ios-group ios-pagination ios-pagination--${tier}`}
+			className={`lg-group lg-pagination lg-pagination--${tier}`}
 		>
-			<div className="ios-group-row ios-pagination-row">
-				<div className="ios-pagination-controls">
+			<div className="lg-group-row lg-pagination-row">
+				<div className="lg-pagination-controls">
 					{tier !== "mobile" ? renderPageControl("first") : null}
 					<button
 						type="button"
-						className="ios-pill-btn ios-pagination-button ios-pagination-step"
+						className="lg-pill-btn lg-pagination-button lg-pagination-step"
 						disabled={safePage <= 1}
 						onClick={() => changePage(safePage - 1)}
 						aria-label={t("pagination.previousPage")}
@@ -106,7 +106,7 @@ export default function PaginationBar({
 					</button>
 
 					<div
-						className="ios-pagination-pages"
+						className="lg-pagination-pages"
 						role="group"
 						aria-label={t("pagination.pageNumbers")}
 					>
@@ -114,7 +114,7 @@ export default function PaginationBar({
 							item === "..." ? (
 								<span
 									key={`ellipsis-${index}`}
-									className="ios-pagination-ellipsis"
+									className="lg-pagination-ellipsis"
 									aria-hidden="true"
 								>
 									…
@@ -123,7 +123,7 @@ export default function PaginationBar({
 								<button
 									key={item}
 									type="button"
-									className={`ios-pill-btn ios-pagination-page ${
+									className={`lg-pill-btn lg-pagination-page ${
 										item === safePage ? "is-active" : ""
 									} ${item === safePage && tier === "mobile" ? "is-editable" : ""}`}
 									aria-current={item === safePage ? "page" : undefined}
@@ -150,7 +150,7 @@ export default function PaginationBar({
 									{item}
 									{item === safePage && tier === "mobile" ? (
 										<Pencil
-											className="ios-pagination-page-edit-cue"
+											className="lg-pagination-page-edit-cue"
 											size={10}
 											aria-hidden="true"
 										/>
@@ -162,7 +162,7 @@ export default function PaginationBar({
 
 					<button
 						type="button"
-						className="ios-pill-btn ios-pagination-button ios-pagination-step"
+						className="lg-pill-btn lg-pagination-button lg-pagination-step"
 						disabled={safePage >= totalPages}
 						onClick={() => changePage(safePage + 1)}
 						aria-label={t("pagination.nextPage")}
@@ -173,7 +173,7 @@ export default function PaginationBar({
 					{tier !== "mobile" ? renderPageControl("last") : null}
 				</div>
 
-				<div className="ios-calc-sub tabular-nums ios-pagination-summary">
+				<div className="lg-calc-sub tabular-nums lg-pagination-summary">
 					<span>
 						{t("pagination.range", {
 							start: startItem,
@@ -185,7 +185,7 @@ export default function PaginationBar({
 
 				{tier === "laptop" || tier === "pc" ? (
 					<form
-						className="ios-pagination-jump"
+						className="lg-pagination-jump"
 						onSubmit={submitPage}
 						noValidate
 					>
@@ -203,7 +203,7 @@ export default function PaginationBar({
 							}
 							aria-label={t("pagination.goToRange", { total: totalPages })}
 						/>
-						<button type="submit" className="ios-pill-btn ios-pagination-button">
+						<button type="submit" className="lg-pill-btn lg-pagination-button">
 							{t("pagination.go")}
 						</button>
 					</form>
@@ -211,7 +211,7 @@ export default function PaginationBar({
 			</div>
 			{tier === "mobile" && isPageEditorOpen ? (
 				<div
-					className="ios-pagination-sheet-backdrop"
+					className="lg-pagination-sheet-backdrop"
 					onClick={(event) => {
 						if (event.target === event.currentTarget) {
 							setIsPageEditorOpen(false);
@@ -219,7 +219,7 @@ export default function PaginationBar({
 					}}
 				>
 					<form
-						className="ios-pagination-sheet"
+						className="lg-pagination-sheet"
 						role="dialog"
 						aria-modal="true"
 						aria-label={t("pagination.goTo")}
@@ -232,7 +232,7 @@ export default function PaginationBar({
 						<label htmlFor={`pagination-mobile-page-${ariaLabel.replace(/\s+/g, "-")}`}>
 							{t("pagination.pageNumberRange", { total: totalPages })}
 						</label>
-						<div className="ios-pagination-sheet__actions">
+						<div className="lg-pagination-sheet__actions">
 							<input
 								id={`pagination-mobile-page-${ariaLabel.replace(/\s+/g, "-")}`}
 								type="number"
@@ -245,7 +245,7 @@ export default function PaginationBar({
 								autoFocus
 								aria-label={t("pagination.pageNumber", { total: totalPages })}
 							/>
-							<button type="submit" className="ios-pill-btn ios-pill-btn--tint">
+							<button type="submit" className="lg-pill-btn lg-pill-btn--tint">
 								{t("pagination.go")}
 							</button>
 						</div>

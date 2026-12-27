@@ -340,7 +340,7 @@ export default function CustomDatePicker({
 
 	return (
 		<div
-			className={`ios-datepicker ${compact ? "is-compact" : ""} ${
+			className={`lg-datepicker ${compact ? "is-compact" : ""} ${
 				fullWidth ? "is-full-width" : ""
 			} ${open ? "is-open" : ""} ${disabled ? "is-disabled" : ""}`}
 		>
@@ -353,15 +353,15 @@ export default function CustomDatePicker({
 				aria-haspopup="dialog"
 				aria-controls={dialogId}
 				disabled={disabled}
-				className="ios-datepicker__trigger tabular"
+				className="lg-datepicker__trigger tabular"
 				onClick={() => (open ? setOpen(false) : openPicker())}
 				onKeyDown={handleTriggerKeyDown}
 			>
 				{showIcon && (
-					<Calendar size={14} className="ios-datepicker__icon" />
+					<Calendar size={14} className="lg-datepicker__icon" />
 				)}
 				<span
-					className={`ios-datepicker__text ${
+					className={`lg-datepicker__text ${
 						!validValue ? "is-placeholder" : ""
 					}`}
 				>
@@ -380,23 +380,23 @@ export default function CustomDatePicker({
 						aria-modal="false"
 						aria-label={ariaLabel}
 						style={popoverStyle}
-						className="ios-datepicker__popover"
+						className="lg-datepicker__popover"
 					>
-						<div className="ios-datepicker__head">
+						<div className="lg-datepicker__head">
 							<button
 								type="button"
-								className="ios-datepicker__nav-btn"
+								className="lg-datepicker__nav-btn"
 								aria-label="Previous month"
 								onClick={handlePrevMonth}
 							>
 								<ChevronLeft size={16} />
 							</button>
-							<div className="ios-datepicker__month-label">
+							<div className="lg-datepicker__month-label">
 								{MONTHS[viewMonth]} {viewYear}
 							</div>
 							<button
 								type="button"
-								className="ios-datepicker__nav-btn"
+								className="lg-datepicker__nav-btn"
 								aria-label="Next month"
 								onClick={handleNextMonth}
 							>
@@ -404,15 +404,15 @@ export default function CustomDatePicker({
 							</button>
 						</div>
 
-						<div className="ios-datepicker__weekdays">
+						<div className="lg-datepicker__weekdays">
 							{WEEKDAYS.map((dayName) => (
-								<div key={dayName} className="ios-datepicker__weekday">
+								<div key={dayName} className="lg-datepicker__weekday">
 									{dayName}
 								</div>
 							))}
 						</div>
 
-						<div className="ios-datepicker__grid tabular">
+						<div className="lg-datepicker__grid tabular">
 							{cells.map((cell) => {
 								const isSelected = cell.iso === validValue;
 								const isToday = cell.iso === todayIso;
@@ -430,26 +430,26 @@ export default function CustomDatePicker({
 												? `${formatSlashDate(cell.iso)} (Holiday)`
 												: formatSlashDate(cell.iso)
 										}
-										className={`ios-datepicker__day ${
+										className={`lg-datepicker__day ${
 											!cell.inMonth ? "is-outside" : ""
 										} ${isToday ? "is-today" : ""} ${
 											isSelected ? "is-selected" : ""
 										} ${isHoliday ? "is-holiday" : ""}`}
 										onClick={() => emitChange(cell.iso)}
 									>
-										<span className="ios-datepicker__day-num">
+										<span className="lg-datepicker__day-num">
 											{cell.day}
 										</span>
 										{hasEntries && (
 											<span
 												aria-hidden="true"
-												className="ios-datepicker__entry-dot"
+												className="lg-datepicker__entry-dot"
 											/>
 										)}
 										{isHoliday && (
 											<span
 												aria-hidden="true"
-												className="ios-datepicker__holiday-x"
+												className="lg-datepicker__holiday-x"
 											>
 												✕
 											</span>
@@ -466,7 +466,7 @@ export default function CustomDatePicker({
 								justifyContent: "center",
 								marginTop: "0.5rem",
 								paddingTop: "0.45rem",
-								borderTop: "0.5px solid var(--ios-separator)",
+								borderTop: "0.5px solid var(--lg-separator)",
 							}}
 						>
 							<span
@@ -475,19 +475,19 @@ export default function CustomDatePicker({
 									alignItems: "center",
 									gap: "0.3rem",
 									fontSize: "0.74rem",
-									color: "var(--ios-label-3)",
+									color: "var(--lg-label-3)",
 								}}
 							>
-								<X size={14} style={{ color: "var(--ios-red)" }} />
+								<X size={14} style={{ color: "var(--lg-red)" }} />
 								<span>= Holiday ( Day Off )</span>
 							</span>
 						</div>
 
-						<div className="ios-datepicker__foot">
+						<div className="lg-datepicker__foot">
 							{showDotsToggle ? (
 								<button
 									type="button"
-									className={`ios-datepicker__foot-btn is-dot-toggle ${
+									className={`lg-datepicker__foot-btn is-dot-toggle ${
 										showEntryDots ? "is-active" : ""
 									}`}
 									aria-label={
@@ -500,7 +500,7 @@ export default function CustomDatePicker({
 								>
 									<span
 										aria-hidden="true"
-										className="ios-datepicker__entry-dot-preview"
+										className="lg-datepicker__entry-dot-preview"
 									/>
 									<span>Dots</span>
 								</button>
@@ -510,7 +510,7 @@ export default function CustomDatePicker({
 							{allowClear ? (
 								<button
 									type="button"
-									className="ios-datepicker__foot-btn"
+									className="lg-datepicker__foot-btn"
 									onClick={() => emitChange("")}
 								>
 									Clear
@@ -520,7 +520,7 @@ export default function CustomDatePicker({
 							)}
 							<button
 								type="button"
-								className="ios-datepicker__foot-btn is-accent"
+								className="lg-datepicker__foot-btn is-accent"
 								onClick={() => {
 									const t = parseIsoParts(todayIso);
 									if (t) {

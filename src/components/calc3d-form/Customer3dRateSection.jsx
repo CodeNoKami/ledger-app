@@ -33,10 +33,10 @@ export default function Customer3dRateSection({
 
   return (
     <>
-      <div className="ios-section-label">{t("form.customerRate3d")}</div>
-      <div className="ios-group">
-        <div className="ios-field-row">
-          <label className="ios-field-label" htmlFor="form3dCustomerSelect">
+      <div className="lg-section-label">{t("form.customerRate3d")}</div>
+      <div className="lg-group">
+        <div className="lg-field-row">
+          <label className="lg-field-label" htmlFor="form3dCustomerSelect">
             {t("form.customer")}
           </label>
           <CustomSelect
@@ -51,57 +51,57 @@ export default function Customer3dRateSection({
           />
         </div>
         {customerMissing && (
-          <div className="ios-group-row" role="status">
-            <span className="ios-calc-sub">
+          <div className="lg-group-row" role="status">
+            <span className="lg-calc-sub">
               {t("form.customerMissing")}
             </span>
           </div>
         )}
 
-        <div className="ios-field-row">
-          <label className="ios-field-label" htmlFor="form3dReadOnlyCommission">
-            {t("form.commission")} <span className="ios-field-hint">{t("form.readOnly")}</span>
+        <div className="lg-field-row">
+          <label className="lg-field-label" htmlFor="form3dReadOnlyCommission">
+            {t("form.commission")} <span className="lg-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
             id="form3dReadOnlyCommission"
-            className="ios-inline-input tabular"
+            className="lg-inline-input tabular"
             readOnly
             value={`${commission3d}%`}
           />
         </div>
 
-        <div className="ios-field-row">
-          <label className="ios-field-label" htmlFor="form3dReadOnlyGameX">
-            DirectX (ဒဲ့) <span className="ios-field-hint">{t("form.readOnly")}</span>
+        <div className="lg-field-row">
+          <label className="lg-field-label" htmlFor="form3dReadOnlyGameX">
+            DirectX (ဒဲ့) <span className="lg-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
             id="form3dReadOnlyGameX"
-            className="ios-inline-input tabular"
+            className="lg-inline-input tabular"
             readOnly
             value={`${gameX3d}x`}
           />
         </div>
 
-        <div className="ios-field-row">
-          <label className="ios-field-label" htmlFor="form3dReadOnlyRoundX">
-            RoundX (တွဒ်) <span className="ios-field-hint">{t("form.readOnly")}</span>
+        <div className="lg-field-row">
+          <label className="lg-field-label" htmlFor="form3dReadOnlyRoundX">
+            RoundX (တွဒ်) <span className="lg-field-hint">{t("form.readOnly")}</span>
           </label>
           <input
             type="text"
             id="form3dReadOnlyRoundX"
-            className="ios-inline-input tabular"
+            className="lg-inline-input tabular"
             readOnly
             value={`${roundX3d}x`}
           />
         </div>
 
-        <div className="ios-field-row">
-          <label className="ios-field-label" htmlFor="form3dDateInput">
+        <div className="lg-field-row">
+          <label className="lg-field-label" htmlFor="form3dDateInput">
             {t("form.date")}{" "}
             {isEditing && (
-              <span className="ios-field-hint">{t("form.originalDateKept")}</span>
+              <span className="lg-field-hint">{t("form.originalDateKept")}</span>
             )}
           </label>
           <CustomDatePicker

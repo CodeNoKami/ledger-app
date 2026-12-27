@@ -26,40 +26,40 @@ export default function Modal({ modal, onClose }) {
 
 	return (
 		<div
-			className="ios-modal-backdrop is-open"
+			className="lg-modal-backdrop is-open"
 			id="iosModalBackdrop"
 			aria-hidden="false"
 			onClick={(e) => {
 				if (e.target === e.currentTarget) handleClose();
 			}}
 		>
-			<div className="ios-modal" role="dialog" aria-modal="true">
-				<div className="ios-modal__head">
-					<h3 className="ios-modal__title">{modal.title}</h3>
+			<div className="lg-modal" role="dialog" aria-modal="true">
+				<div className="lg-modal__head">
+					<h3 className="lg-modal__title">{modal.title}</h3>
 					{modal.subtitle && (
-						<p className="ios-modal__sub">{modal.subtitle}</p>
+						<p className="lg-modal__sub">{modal.subtitle}</p>
 					)}
 				</div>
 
-				<div className="ios-modal__body">
+				<div className="lg-modal__body">
 					{modal.previewText ? (
-						<pre className="ios-preview-box tabular">
+						<pre className="lg-preview-box tabular">
 							{modal.previewText}
 						</pre>
 					) : (
-						<p className="ios-modal__confirm-text">{modal.message}</p>
+						<p className="lg-modal__confirm-text">{modal.message}</p>
 					)}
 					{actionError ? (
-						<p role="alert" className="ios-modal__confirm-text">
+						<p role="alert" className="lg-modal__confirm-text">
 							{actionError}
 						</p>
 					) : null}
 				</div>
 
-				<div className="ios-modal__foot">
+				<div className="lg-modal__foot">
 					<button
 						type="button"
-						className="ios-modal__btn"
+						className="lg-modal__btn"
 						disabled={submitting}
 						onClick={handleClose}
 					>
@@ -67,10 +67,10 @@ export default function Modal({ modal, onClose }) {
 					</button>
 					<button
 						type="button"
-						className={`ios-modal__btn ${
+						className={`lg-modal__btn ${
 							modal.danger
-								? "ios-modal__btn--danger"
-								: "ios-modal__btn--primary"
+								? "lg-modal__btn--danger"
+								: "lg-modal__btn--primary"
 						}`}
 						disabled={submitting}
 						onClick={async () => {

@@ -1119,10 +1119,10 @@ export default function BackupSecuritySection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("security.section")}</div>
-			<div className="ios-group" aria-busy={busyBackup}>
+			<div className="lg-section-label">{t("security.section")}</div>
+			<div className="lg-group" aria-busy={busyBackup}>
 				{Capacitor.isNativePlatform() && (
-					<div className="ios-group-row">
+					<div className="lg-group-row">
 						<div
 							style={{
 								display: "flex",
@@ -1132,19 +1132,19 @@ export default function BackupSecuritySection({
 							}}
 						>
 							<span
-								className="ios-icon"
-								style={{ backgroundColor: "var(--ios-purple)" }}
+								className="lg-icon"
+								style={{ backgroundColor: "var(--lg-purple)" }}
 							>
 								<Fingerprint size={16} />
 							</span>
 							<div>
 								<div
-									className="ios-setting-title"
+									className="lg-setting-title"
 									data-setting-title="Biometric App Lock"
 								>
 									{t("security.biometric")}
 								</div>
-								<div className="ios-setting-desc">
+								<div className="lg-setting-desc">
 									{t("security.biometricDescription")}
 								</div>
 							</div>
@@ -1159,7 +1159,7 @@ export default function BackupSecuritySection({
 				)}
 
 				{Capacitor.isNativePlatform() && biometricEnabled && (
-					<div className="ios-group-row ios-group-row--col">
+					<div className="lg-group-row lg-group-row--col">
 						<div
 							style={{
 								display: "flex",
@@ -1168,19 +1168,19 @@ export default function BackupSecuritySection({
 							}}
 						>
 							<span
-								className="ios-icon"
-								style={{ backgroundColor: "var(--ios-green)" }}
+								className="lg-icon"
+								style={{ backgroundColor: "var(--lg-green)" }}
 							>
 								<Clock size={16} />
 							</span>
 							<div>
 								<div
-									className="ios-setting-title"
+									className="lg-setting-title"
 									data-setting-title="Lock After Background"
 								>
 									{t("security.backgroundLock")}
 								</div>
-								<div className="ios-setting-desc">
+								<div className="lg-setting-desc">
 									{t("security.graceDescription")}
 								</div>
 							</div>
@@ -1198,7 +1198,7 @@ export default function BackupSecuritySection({
 					</div>
 				)}
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -1208,19 +1208,19 @@ export default function BackupSecuritySection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<FileJson size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Export JSON Backup"
 							>
 								{t("security.exportBackup")}
 							</div>
-							<div className="ios-setting-desc tabular">
+							<div className="lg-setting-desc tabular">
 								{t("security.exportBackupDescription", {
 									customers: customersCount,
 									entries: entriesCount,
@@ -1231,7 +1231,7 @@ export default function BackupSecuritySection({
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--tint"
+						className="lg-pill-btn lg-pill-btn--tint"
 						disabled={busyBackup}
 						onClick={handleOpenExportModal}
 					>
@@ -1244,7 +1244,7 @@ export default function BackupSecuritySection({
 					</button>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -1254,26 +1254,26 @@ export default function BackupSecuritySection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-teal)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-teal)" }}
 						>
 							<Upload size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Import JSON Backup"
 							>
 								{t("security.importBackup")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("security.importBackupDescription")}
 							</div>
 						</div>
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn"
+						className="lg-pill-btn"
 						disabled={busyBackup}
 						onClick={handlePickBackupFile}
 					>
@@ -1293,7 +1293,7 @@ export default function BackupSecuritySection({
 					/>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -1303,26 +1303,26 @@ export default function BackupSecuritySection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-indigo)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-indigo)" }}
 						>
 							<SlidersHorizontal size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Export Settings"
 							>
 								{t("security.exportSettings")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("security.exportSettingsDescription")}
 							</div>
 						</div>
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--tint"
+						className="lg-pill-btn lg-pill-btn--tint"
 						disabled={busyBackup}
 						onClick={handleExportSettingsJson}
 					>
@@ -1335,7 +1335,7 @@ export default function BackupSecuritySection({
 					</button>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -1345,26 +1345,26 @@ export default function BackupSecuritySection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-orange)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-orange)" }}
 						>
 							<SlidersHorizontal size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Import Settings"
 							>
 								{t("security.importSettings")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("security.importSettingsDescription")}
 							</div>
 						</div>
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn"
+						className="lg-pill-btn"
 						disabled={busyBackup}
 						onClick={handlePickSettingsFile}
 					>
@@ -1384,7 +1384,7 @@ export default function BackupSecuritySection({
 					/>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -1394,11 +1394,11 @@ export default function BackupSecuritySection({
 						}}
 					>
 						<span
-							className="ios-icon"
+							className="lg-icon"
 							style={{
 								backgroundColor: driveAccount.connected
-									? "var(--ios-green)"
-									: "var(--ios-pink)",
+									? "var(--lg-green)"
+									: "var(--lg-pink)",
 								overflow: "hidden",
 								position: "relative",
 							}}
@@ -1424,12 +1424,12 @@ export default function BackupSecuritySection({
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Google Drive Account"
 							>
 								{t("security.driveAccount")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{driveAccount.connected
 									? driveAccount.displayName
 										? t("security.driveConnected", {
@@ -1451,7 +1451,7 @@ export default function BackupSecuritySection({
 					{driveAccount.connected ? (
 						<button
 							type="button"
-							className="ios-pill-btn"
+							className="lg-pill-btn"
 							disabled={busyBackup}
 							onClick={handleSignOutDrive}
 						>
@@ -1465,7 +1465,7 @@ export default function BackupSecuritySection({
 					) : (
 						<button
 							type="button"
-							className="ios-pill-btn ios-pill-btn--tint"
+							className="lg-pill-btn lg-pill-btn--tint"
 							disabled={busyBackup}
 							onClick={handleSignInDrive}
 						>
@@ -1482,7 +1482,7 @@ export default function BackupSecuritySection({
 				{driveAccount.connected && (
 					<>
 						{developerMode && (
-							<div className="ios-group-row">
+							<div className="lg-group-row">
 								<div
 									style={{
 										display: "flex",
@@ -1492,26 +1492,26 @@ export default function BackupSecuritySection({
 									}}
 								>
 									<span
-										className="ios-icon"
-										style={{ backgroundColor: "var(--ios-indigo)" }}
+										className="lg-icon"
+										style={{ backgroundColor: "var(--lg-indigo)" }}
 									>
 										<Eye size={16} />
 									</span>
 									<div>
 										<div
-											className="ios-setting-title"
+											className="lg-setting-title"
 											data-setting-title="View Google Drive Snapshot"
 										>
 											{t("security.driveSnapshot")}
 										</div>
-										<div className="ios-setting-desc">
+										<div className="lg-setting-desc">
 											{t("security.driveSnapshotDescription")}
 										</div>
 									</div>
 								</div>
 								<button
 									type="button"
-									className="ios-pill-btn"
+									className="lg-pill-btn"
 									disabled={busyBackup}
 									onClick={handleViewDriveSnapshot}
 								>
@@ -1525,7 +1525,7 @@ export default function BackupSecuritySection({
 							</div>
 						)}
 
-						<div className="ios-group-row">
+						<div className="lg-group-row">
 							<div
 								style={{
 									display: "flex",
@@ -1535,19 +1535,19 @@ export default function BackupSecuritySection({
 								}}
 							>
 								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-indigo)" }}
+									className="lg-icon"
+									style={{ backgroundColor: "var(--lg-indigo)" }}
 								>
 									<CloudUpload size={16} />
 								</span>
 								<div>
 									<div
-										className="ios-setting-title"
+										className="lg-setting-title"
 										data-setting-title="Push to Google Drive"
 									>
 										{t("security.drivePush")}
 									</div>
-									<div className="ios-setting-desc tabular">
+									<div className="lg-setting-desc tabular">
 										{lastBackupSyncAt || lastSettingsSyncAt
 											? t("security.driveSyncTimes", {
 													backup: lastBackupSyncAt
@@ -1563,7 +1563,7 @@ export default function BackupSecuritySection({
 							</div>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
+								className="lg-pill-btn lg-pill-btn--tint"
 								disabled={busyBackup}
 								onClick={handlePushToDrive}
 							>
@@ -1576,7 +1576,7 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<div className="ios-group-row">
+						<div className="lg-group-row">
 							<div
 								style={{
 									display: "flex",
@@ -1586,26 +1586,26 @@ export default function BackupSecuritySection({
 								}}
 							>
 								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-green)" }}
+									className="lg-icon"
+									style={{ backgroundColor: "var(--lg-green)" }}
 								>
 									<CloudDownload size={16} />
 								</span>
 								<div>
 									<div
-										className="ios-setting-title"
+										className="lg-setting-title"
 										data-setting-title="Pull from Google Drive"
 									>
 										{t("security.drivePull")}
 									</div>
-									<div className="ios-setting-desc">
+									<div className="lg-setting-desc">
 										{t("security.drivePullDescription")}
 									</div>
 								</div>
 							</div>
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								disabled={busyBackup}
 								onClick={handlePullFromDrive}
 							>
@@ -1623,45 +1623,45 @@ export default function BackupSecuritySection({
 
 			{pullPreviewModal && (
 				<div
-					className="ios-sheet-backdrop ios-glass-backdrop"
+					className="lg-sheet-backdrop lg-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-pull-preview-title"
 				>
-					<div className="ios-sheet-panel">
-						<div className="ios-sheet-header">
-							<div className="ios-sheet-header__content">
+					<div className="lg-sheet-panel">
+						<div className="lg-sheet-header">
+							<div className="lg-sheet-header__content">
 								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-orange)" }}
+									className="lg-icon"
+									style={{ backgroundColor: "var(--lg-orange)" }}
 								>
 									<AlertTriangle size={16} />
 								</span>
 								<div>
 									<div
 										id="drive-pull-preview-title"
-										className="ios-setting-title"
+										className="lg-setting-title"
 									>
 										{t("security.reviewDriveChanges")}
 									</div>
-									<div className="ios-setting-desc">
+									<div className="lg-setting-desc">
 										{t("security.driveChangesDetected")}
 									</div>
 								</div>
 							</div>
 						</div>
 
-						<p className="ios-setting-desc ios-sheet-copy">
+						<p className="lg-setting-desc lg-sheet-copy">
 							{t("security.drivePullReview", {
 								deletions: pullPreviewModal.destructive,
 								divergent: pullPreviewModal.divergent,
 							})}
 						</p>
 
-						<div className="ios-action-row ios-action-row--equal">
+						<div className="lg-action-row lg-action-row--equal">
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								disabled={busyBackup}
 								onClick={handleCancelPullPreview}
 							>
@@ -1669,10 +1669,10 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
+								className="lg-pill-btn lg-pill-btn--tint"
 								style={{
-									backgroundColor: "var(--ios-orange)",
-									color: "var(--ios-on-warning)",
+									backgroundColor: "var(--lg-orange)",
+									color: "var(--lg-on-warning)",
 								}}
 								disabled={busyBackup}
 								onClick={handleConfirmPullPreview}
@@ -1687,28 +1687,28 @@ export default function BackupSecuritySection({
 
 			{conflictModal && (
 				<div
-					className="ios-sheet-backdrop ios-glass-backdrop"
+					className="lg-sheet-backdrop lg-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-conflict-title"
 				>
-					<div className="ios-sheet-panel drive-conflict-modal">
-						<div className="ios-sheet-header">
-							<div className="ios-sheet-header__content">
+					<div className="lg-sheet-panel drive-conflict-modal">
+						<div className="lg-sheet-header">
+							<div className="lg-sheet-header__content">
 								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-orange)" }}
+									className="lg-icon"
+									style={{ backgroundColor: "var(--lg-orange)" }}
 								>
 									<AlertTriangle size={16} />
 								</span>
 								<div>
 									<div
 										id="drive-conflict-title"
-										className="ios-setting-title"
+										className="lg-setting-title"
 									>
 										{t("security.driveConflict")}
 									</div>
-									<div className="ios-setting-desc tabular">
+									<div className="lg-setting-desc tabular">
 										{conflictModal.remoteModifiedTime
 											? `Remote: ${new Date(
 													conflictModal.remoteModifiedTime,
@@ -1719,7 +1719,7 @@ export default function BackupSecuritySection({
 							</div>
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								onClick={handleCancelForcePush}
 								aria-label={t("security.closeConflict")}
 							>
@@ -1727,11 +1727,11 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<p className="ios-setting-desc ios-sheet-copy">
+						<p className="lg-setting-desc lg-sheet-copy">
 							{conflictModal.message}
 						</p>
 
-						<div className="ios-setting-desc tabular ios-sheet-meta">
+						<div className="lg-setting-desc tabular lg-sheet-meta">
 							{t("security.localSnapshotCounts", {
 								customers: conflictModal.counts.customers,
 								entries: conflictModal.counts.entries,
@@ -1739,10 +1739,10 @@ export default function BackupSecuritySection({
 							})}
 						</div>
 
-						<div className="ios-action-row ios-action-row--conflict drive-conflict-actions">
+						<div className="lg-action-row lg-action-row--conflict drive-conflict-actions">
 							<button
 								type="button"
-								className="ios-pill-btn drive-conflict-action"
+								className="lg-pill-btn drive-conflict-action"
 								disabled={busyBackup}
 								onClick={handleCancelForcePush}
 							>
@@ -1750,7 +1750,7 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn drive-conflict-action"
+								className="lg-pill-btn drive-conflict-action"
 								disabled={busyBackup}
 								onClick={handlePullLatestPreview}
 							>
@@ -1759,10 +1759,10 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint drive-conflict-action"
+								className="lg-pill-btn lg-pill-btn--tint drive-conflict-action"
 								style={{
-									backgroundColor: "var(--ios-orange)",
-									color: "var(--ios-on-warning)",
+									backgroundColor: "var(--lg-orange)",
+									color: "var(--lg-on-warning)",
 								}}
 								disabled={busyBackup}
 								onClick={handleConfirmForcePush}
@@ -1781,35 +1781,35 @@ export default function BackupSecuritySection({
 
 			{quarantineModal && (
 				<div
-					className="ios-sheet-backdrop ios-glass-backdrop"
+					className="lg-sheet-backdrop lg-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-quarantine-title"
 				>
-					<div className="ios-sheet-panel">
-						<div className="ios-sheet-header">
-							<div className="ios-sheet-header__content">
+					<div className="lg-sheet-panel">
+						<div className="lg-sheet-header">
+							<div className="lg-sheet-header__content">
 								<span
-									className="ios-icon"
-									style={{ backgroundColor: "var(--ios-orange)" }}
+									className="lg-icon"
+									style={{ backgroundColor: "var(--lg-orange)" }}
 								>
 									<AlertTriangle size={16} />
 								</span>
 								<div>
 									<div
 										id="drive-quarantine-title"
-										className="ios-setting-title"
+										className="lg-setting-title"
 									>
 										{t("security.driveBackupQuarantined")}
 									</div>
-									<div className="ios-setting-desc tabular">
+									<div className="lg-setting-desc tabular">
 										{quarantineModal.code} / {quarantineModal.stage}
 									</div>
 								</div>
 							</div>
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								onClick={handleCancelQuarantine}
 								aria-label={t("security.closeQuarantine")}
 							>
@@ -1817,22 +1817,22 @@ export default function BackupSecuritySection({
 							</button>
 						</div>
 
-						<p className="ios-setting-desc ios-sheet-copy">
+						<p className="lg-setting-desc lg-sheet-copy">
 							{t("security.quarantineDescription", {
 								message: quarantineModal.message,
 							})}
 						</p>
 
-						<p className="ios-setting-desc tabular ios-sheet-meta">
+						<p className="lg-setting-desc tabular lg-sheet-meta">
 							{t("security.quarantinedFile", {
 								fileName: quarantineModal.file?.name || t("security.unknown"),
 							})}
 						</p>
 
-						<div className="ios-action-row">
+						<div className="lg-action-row">
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								disabled={busyBackup}
 								onClick={handleCancelQuarantine}
 							>
@@ -1840,7 +1840,7 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
+								className="lg-pill-btn lg-pill-btn--tint"
 								style={{
 									backgroundColor: "#b91c1c",
 									color: "#ffffff",
@@ -1862,21 +1862,21 @@ export default function BackupSecuritySection({
 
 			{driveSnapshotModal && (
 				<div
-					className="ios-sheet-backdrop ios-glass-backdrop"
+					className="lg-sheet-backdrop lg-glass-backdrop"
 					role="dialog"
 					aria-modal="true"
 					aria-labelledby="drive-snapshot-title"
 				>
-					<div className="ios-sheet-panel ios-sheet-panel--wide">
-						<div className="ios-sheet-header">
+					<div className="lg-sheet-panel lg-sheet-panel--wide">
+						<div className="lg-sheet-header">
 							<div>
 								<div
 									id="drive-snapshot-title"
-									className="ios-setting-title"
+									className="lg-setting-title"
 								>
 									{t("security.driveSnapshot")}
 								</div>
-								<div className="ios-setting-desc tabular">
+								<div className="lg-setting-desc tabular">
 									{t("security.snapshotStatus", {
 										status: driveSnapshotModal.status,
 									})}
@@ -1884,7 +1884,7 @@ export default function BackupSecuritySection({
 							</div>
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								onClick={() => setDriveSnapshotModal(null)}
 								aria-label={t("security.closeSnapshot")}
 							>
@@ -1901,10 +1901,10 @@ export default function BackupSecuritySection({
 							</code>
 						</pre>
 
-						<div className="ios-action-row">
+						<div className="lg-action-row">
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								onClick={handleCopyDriveSnapshot}
 							>
 								<Copy size={14} />
@@ -1912,7 +1912,7 @@ export default function BackupSecuritySection({
 							</button>
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint"
+								className="lg-pill-btn lg-pill-btn--tint"
 								onClick={() => setDriveSnapshotModal(null)}
 							>
 								{t("security.close")}

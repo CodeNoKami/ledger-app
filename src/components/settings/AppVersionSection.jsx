@@ -102,10 +102,10 @@ export default function AppVersionSection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("appVersion.section")}</div>
-			<div className="ios-group">
+			<div className="lg-section-label">{t("appVersion.section")}</div>
+			<div className="lg-group">
 				<div
-					className="ios-group-row"
+					className="lg-group-row"
 					role="button"
 					tabIndex={0}
 					onClick={handleVersionRowTap}
@@ -125,31 +125,31 @@ export default function AppVersionSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-accent)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-accent)" }}
 						>
 							<Info size={17} strokeWidth={2.2} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="App Version & Build"
 							>
 								{appName}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("appVersion.label")}
 							</div>
 						</div>
 					</div>
 
 					<span
-						className="ios-calc-sub tabular"
+						className="lg-calc-sub tabular"
 						style={{
 							marginTop: 0,
 							fontSize: "0.88rem",
 							fontWeight: 600,
-							color: "var(--ios-label-2)",
+							color: "var(--lg-label-2)",
 						}}
 					>
 						{formattedVersion}

@@ -32,10 +32,10 @@ export default function CustomerRateSection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("form.customerRate")}</div>
-			<div className="ios-group">
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="formCustomerSelect">
+			<div className="lg-section-label">{t("form.customerRate")}</div>
+			<div className="lg-group">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="formCustomerSelect">
 						{t("form.customer")}
 					</label>
 					<CustomSelect
@@ -50,47 +50,47 @@ export default function CustomerRateSection({
 					/>
 				</div>
 				{customerMissing && (
-					<div className="ios-group-row" role="status">
-						<span className="ios-calc-sub">
+					<div className="lg-group-row" role="status">
+						<span className="lg-calc-sub">
 							{t("form.customerMissing")}
 						</span>
 					</div>
 				)}
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="formReadOnlyGameX">
-						gameX <span className="ios-field-hint">{t("form.readOnly")}</span>
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="formReadOnlyGameX">
+						gameX <span className="lg-field-hint">{t("form.readOnly")}</span>
 					</label>
 					<input
 						type="text"
 						id="formReadOnlyGameX"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						readOnly
 						value={`${gameX}x`}
 					/>
 				</div>
 
-				<div className="ios-field-row">
+				<div className="lg-field-row">
 					<label
-						className="ios-field-label"
+						className="lg-field-label"
 						htmlFor="formReadOnlyCommission"
 					>
-						{t("form.commission")} <span className="ios-field-hint">{t("form.readOnly")}</span>
+						{t("form.commission")} <span className="lg-field-hint">{t("form.readOnly")}</span>
 					</label>
 					<input
 						type="text"
 						id="formReadOnlyCommission"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						readOnly
 						value={`${commission}%`}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="formDateInput">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="formDateInput">
 						{t("form.date")}{" "}
 						{isEditing && (
-							<span className="ios-field-hint">{t("form.originalDateKept")}</span>
+							<span className="lg-field-hint">{t("form.originalDateKept")}</span>
 						)}
 					</label>
 					<CustomDatePicker

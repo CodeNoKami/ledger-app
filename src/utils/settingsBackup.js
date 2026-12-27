@@ -14,11 +14,18 @@ import {
 import { parseHolidayDateToIso, sortIsoDatesAsc } from "./holidayDates";
 import { isValidIsoDate } from "./startWeekMarker";
 import {
+	getLegacyStorageKey,
+	getStorageItemWithLegacyMigration,
+} from "./legacyStorage";
+import {
 	DEFAULT_ENTRY_EDIT_LOCK_DURATION,
 	normalizeEntryEditLockDuration,
 } from "./entryEditLock";
 
-export const PURE_IOS_SETTINGS_KEY = "pure_ios_ledger_settings_v2";
+export const PURE_LEDGER_SETTINGS_KEY = "pure_lg_ledger_settings_v2";
+const LEGACY_PURE_LEDGER_SETTINGS_KEY = getLegacyStorageKey(
+  PURE_LEDGER_SETTINGS_KEY,
+);
 export const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 export const BIOMETRIC_STORAGE_KEY = "ledger_biometric_enabled";
 export const BIOMETRIC_GRACE_STORAGE_KEY = "ledger_biometric_grace_ms";
@@ -27,7 +34,7 @@ export const START_WEEK_MARKER_STORAGE_KEY = "ledger_start_week_marker";
 export const SETTINGS_RESTORED_EVENT = "ledger-settings-restored";
 export const SETTINGS_SCHEMA_VERSION = 2;
 
-const DEFAULT_PURE_IOS_SETTINGS = {
+const DEFAULT_PURE_LEDGER_SETTINGS = {
   accent: "indigo",
   theme: "dark",
   font: DEFAULT_FONT_PRESET_KEY,
@@ -51,20 +58,20 @@ function safeParseJson(raw, fallback) {
   }
 }
 
-function normalizePureIosSettings(value) {
+function normalizeLedgerSettings(value) {
   const obj = value && typeof value === "object" ? value : {};
   return {
     accent:
       typeof obj.accent === "string" && obj.accent.trim()
         ? obj.accent.trim()
-        : DEFAULT_PURE_IOS_SETTINGS.accent,
+        : DEFAULT_PURE_LEDGER_SETTINGS.accent,
     theme:
       typeof obj.theme === "string" && obj.theme.trim()
         ? obj.theme.trim()
-        : DEFAULT_PURE_IOS_SETTINGS.theme,
+        : DEFAULT_PURE_LEDGER_SETTINGS.theme,
     font: FONT_PRESETS.some((preset) => preset.key === obj.font)
       ? obj.font
-      : DEFAULT_PURE_IOS_SETTINGS.font,
+      : DEFAULT_PURE_LEDGER_SETTINGS.font,
     entryEditLockDuration: normalizeEntryEditLockDuration(
       obj.entryEditLockDuration,
     ),
@@ -134,9 +141,9 @@ export function buildSettingsBackupFileName() {
 }
 
 export async function exportSettingsPayload() {
-  const rawPureIos = safeParseJson(
-    localStorage.getItem(PURE_IOS_SETTINGS_KEY),
-    DEFAULT_PURE_IOS_SETTINGS,
+  const rawLedgerSettings = safeParseJson(
+    getStorageItemWithLegacyMigration(PURE_LEDGER_SETTINGS_KEY),
+    DEFAULT_PURE_LEDGER_SETTINGS,
   );
   const rawHolidays = safeParseJson(
     localStorage.getItem(HOLIDAY_DATES_STORAGE_KEY),
@@ -166,7 +173,7 @@ export async function exportSettingsPayload() {
     version: SETTINGS_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     settings: {
-      [PURE_IOS_SETTINGS_KEY]: normalizePureIosSettings(rawPureIos),
+      [PURE_LEDGER_SETTINGS_KEY]: normalizeLedgerSettings(rawLedgerSettings),
       ...normalizePrinterSettings(loadPrefs()),
       [HAPTIC_STORAGE_KEY]: hapticEnabled,
       [BIOMETRIC_STORAGE_KEY]: biometricEnabled,
@@ -273,10 +280,14 @@ export async function importSettingsFromObject(
   const source = await validateSettingsPayload(rawData);
   const importedKeys = [];
 
-  if (PURE_IOS_SETTINGS_KEY in source) {
-    const normalized = normalizePureIosSettings(source[PURE_IOS_SETTINGS_KEY]);
-    localStorage.setItem(PURE_IOS_SETTINGS_KEY, JSON.stringify(normalized));
-    importedKeys.push(PURE_IOS_SETTINGS_KEY);
+  const importedSettingsKey =
+    PURE_LEDGER_SETTINGS_KEY in source
+      ? PURE_LEDGER_SETTINGS_KEY
+      : LEGACY_PURE_LEDGER_SETTINGS_KEY;
+  if (importedSettingsKey in source) {
+    const normalized = normalizeLedgerSettings(source[importedSettingsKey]);
+    localStorage.setItem(PURE_LEDGER_SETTINGS_KEY, JSON.stringify(normalized));
+    importedKeys.push(PURE_LEDGER_SETTINGS_KEY);
   }
 
   if (PRINTER_SETTING_KEYS.some((key) => key in source)) {

@@ -503,7 +503,7 @@ export default function HomeView({
 			>
 				<div
 					ref={pillRef}
-					className={`floating-bottom-bar__pill ios-glass-material ios-segmented-control ${
+					className={`floating-bottom-bar__pill lg-glass-material lg-segmented-control ${
 						isDragging ? "is-dragging" : ""
 					}`}
 					onPointerDown={handlePointerDown}

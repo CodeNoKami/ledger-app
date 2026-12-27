@@ -37,12 +37,12 @@ export default function DraftList({
 			className="draft-list"
 			aria-label={t(kind === "3d" ? "draft.list3d" : "draft.list2d")}
 		>
-			<div className="ios-group-row draft-list__header">
+			<div className="lg-group-row draft-list__header">
 				<strong>{t("draft.title", { count: drafts.length })}</strong>
 				{drafts.length > 0 && (
 					<button
 						type="button"
-						className="ios-pill-btn"
+						className="lg-pill-btn"
 						onClick={() => onClear?.(kind)}
 					>
 						{t("draft.clearAll")}
@@ -50,7 +50,7 @@ export default function DraftList({
 				)}
 			</div>
 			{drafts.length === 0 ? (
-				<div className="ios-empty">
+				<div className="lg-empty">
 					{t(kind === "3d" ? "draft.none3d" : "draft.none2d")}
 				</div>
 			) : (
@@ -80,12 +80,12 @@ export default function DraftList({
 							: calculate3dEntry(draft).result3d;
 
 					return (
-						<article className="ios-group draft-card" key={draft.id}>
-							<div className="ios-calc-head draft-card__head">
+						<article className="lg-group draft-card" key={draft.id}>
+							<div className="lg-calc-head draft-card__head">
 								<div className="draft-card__identity">
-									<h2 className="ios-calc-name">{customerName}</h2>
+									<h2 className="lg-calc-name">{customerName}</h2>
 									{(contact || date) && (
-										<div className="ios-calc-sub tabular">
+										<div className="lg-calc-sub tabular">
 											{contact}
 											{contact && date ? " - " : ""}
 											{date}
@@ -95,28 +95,28 @@ export default function DraftList({
 								<span className="draft-card__badge">{t("draft.badge")}</span>
 							</div>
 							{kind === "2d" ? (
-								<div className="ios-calc-grid tabular">
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">
+								<div className="lg-calc-grid tabular">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">
 											{t("draft.morningEvening")}
 										</div>
-										<div className="ios-cell-value">
+										<div className="lg-cell-value">
 											{formatDraftNumber(draft.morning)} /{" "}
 											{formatDraftNumber(draft.evening)}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">
 											{t("draft.morningWinEveningWin")}
 										</div>
-										<div className="ios-cell-value">
+										<div className="lg-cell-value">
 											{formatDraftNumber(draft.morningWin)} /{" "}
 											{formatDraftNumber(draft.eveningWin)}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">{t("draft.gameXCommission")}</div>
-										<div className="ios-cell-value">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">{t("draft.gameXCommission")}</div>
+										<div className="lg-cell-value">
 											{formatDraftValueWithUnit(draft.gameX, "x")} /{" "}
 											{formatDraftValueWithUnit(
 												draft.commission,
@@ -124,28 +124,28 @@ export default function DraftList({
 											)}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">{t("card.advance")}</div>
-										<div className="ios-cell-value">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">{t("card.advance")}</div>
+										<div className="lg-cell-value">
 											{formatDraftNumber(draft.advance)}
 										</div>
 									</div>
 								</div>
 							) : (
-								<div className="ios-calc-grid tabular">
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">{t("card.sale3d")}</div>
-										<div className="ios-cell-value">
+								<div className="lg-calc-grid tabular">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">{t("card.sale3d")}</div>
+										<div className="lg-cell-value">
 											{formatDraftNumber(
 												firstValue(draft.sale3d, draft.sailing3d),
 											)}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">
 											{t("draft.directWinRoundWin")}
 										</div>
-										<div className="ios-cell-value">
+										<div className="lg-cell-value">
 											{formatDraftNumber(
 												firstValue(
 													draft.directWin3d,
@@ -158,11 +158,11 @@ export default function DraftList({
 											)}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">
 											{t("draft.directXRoundX")}
 										</div>
-										<div className="ios-cell-value">
+										<div className="lg-cell-value">
 											{formatDraftValueWithUnit(
 												firstValue(draft.gameX3d, draft.directX3d),
 												"x",
@@ -171,9 +171,9 @@ export default function DraftList({
 											{formatDraftValueWithUnit(draft.roundX3d, "x")}
 										</div>
 									</div>
-									<div className="ios-calc-cell">
-										<div className="ios-cell-label">{t("draft.commission")}</div>
-										<div className="ios-cell-value">
+									<div className="lg-calc-cell">
+										<div className="lg-cell-label">{t("draft.commission")}</div>
+										<div className="lg-cell-value">
 											{formatDraftValueWithUnit(
 												draft.commission3d,
 												"%",
@@ -182,15 +182,15 @@ export default function DraftList({
 									</div>
 								</div>
 							)}
-							<div className="ios-calc-foot draft-card__bottom-row">
+							<div className="lg-calc-foot draft-card__bottom-row">
 								<div>
-									<div className="ios-cell-label">{t("draft.total")}</div>
+									<div className="lg-cell-label">{t("draft.total")}</div>
 									<div
-										className={`ios-result-amount tabular ${
+										className={`lg-result-amount tabular ${
 											result > 0
-												? "ios-pos"
+												? "lg-pos"
 												: result < 0
-												? "ios-neg"
+												? "lg-neg"
 												: ""
 										}`}
 									>
@@ -201,7 +201,7 @@ export default function DraftList({
 								<div className="draft-card__actions">
 									<button
 										type="button"
-										className="ios-pill-btn"
+										className="lg-pill-btn"
 										aria-label={t(
 											kind === "3d" ? "draft.continue3d" : "draft.continue2d",
 										)}
@@ -211,7 +211,7 @@ export default function DraftList({
 									</button>
 									<button
 										type="button"
-										className="ios-pill-btn ios-pill-btn--tint"
+										className="lg-pill-btn lg-pill-btn--tint"
 										aria-label={t(
 											kind === "3d" ? "draft.remove3d" : "draft.remove2d",
 										)}

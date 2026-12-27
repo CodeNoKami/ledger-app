@@ -182,7 +182,7 @@ export default function IosSwitch({
 
 	return (
 		<label
-			className={`ios-switch ${
+			className={`lg-switch ${
 				isDragging ? "is-dragging" : ""
 			} ${className}`.trim()}
 			aria-label={ariaLabel}
@@ -191,14 +191,14 @@ export default function IosSwitch({
 			<input
 				ref={inputRef}
 				type="checkbox"
-				className="ios-switch__input"
+				className="lg-switch__input"
 				checked={checked}
 				disabled={disabled}
 				onChange={handleInputChange}
 			/>
 			<span
 				ref={trackRef}
-				className={`ios-switch__track ${
+				className={`lg-switch__track ${
 					visualChecked ? "is-checked" : ""
 				} ${isDragging ? "is-dragging" : ""}`}
 			/>

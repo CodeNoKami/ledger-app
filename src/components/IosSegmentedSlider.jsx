@@ -326,14 +326,14 @@ export default function IosSegmentedSlider({
 			ref={trackRef}
 			role="radiogroup"
 			aria-label={ariaLabel}
-			className={`ios-seg-slider ${isDragging ? "is-dragging" : ""}`}
+			className={`lg-seg-slider ${isDragging ? "is-dragging" : ""}`}
 			onPointerDown={handlePointerDown}
 			style={style}
 		>
 			<span
 				ref={thumbRef}
 				aria-hidden="true"
-				className="ios-seg-slider__thumb"
+				className="lg-seg-slider__thumb"
 			/>
 
 			{options.map((opt, idx) => {
@@ -347,7 +347,7 @@ export default function IosSegmentedSlider({
 						type="button"
 						role="radio"
 						aria-checked={opt.value === value}
-						className={`ios-seg-slider__item tabular ${
+						className={`lg-seg-slider__item tabular ${
 							isSelected ? "is-selected" : ""
 						}`}
 						onClick={(e) => handleItemClick(e, opt.value)}

@@ -5,12 +5,12 @@ export default function LoadingIndicator({
 }) {
 	return (
 		<span
-			className={`ios-loading-indicator ios-loading-indicator--${size} ${className}`}
+			className={`lg-loading-indicator lg-loading-indicator--${size} ${className}`}
 			role="status"
 			aria-label={label}
 		>
-			<span className="ios-loading-indicator__spinner" aria-hidden="true" />
-			<span className="ios-loading-indicator__sr-only">{label}</span>
+			<span className="lg-loading-indicator__spinner" aria-hidden="true" />
+			<span className="lg-loading-indicator__sr-only">{label}</span>
 		</span>
 	);
 }

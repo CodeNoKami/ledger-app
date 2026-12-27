@@ -225,7 +225,7 @@ export default function CustomSelect({
 
 	return (
 		<div
-			className={`ios-custom-select ios-custom-select--${variant} ${
+			className={`lg-custom-select lg-custom-select--${variant} ${
 				open ? "is-open" : ""
 			} ${disabled ? "is-disabled" : ""}`}
 		>
@@ -239,23 +239,23 @@ export default function CustomSelect({
 				aria-haspopup="listbox"
 				aria-controls={listboxId}
 				disabled={disabled || !hasOptions}
-				className="ios-custom-select__trigger"
+				className="lg-custom-select__trigger"
 				onClick={() => (open ? closeMenu() : openMenu())}
 				onKeyDown={handleTriggerKeyDown}
 			>
-				<span className="ios-custom-select__value">
-					<span className="ios-custom-select__primary">
+				<span className="lg-custom-select__value">
+					<span className="lg-custom-select__primary">
 						{displayLabel}
 					</span>
 					{selectedOption?.sublabel && (
-						<span className="ios-custom-select__sub">
+						<span className="lg-custom-select__sub">
 							{selectedOption.sublabel}
 						</span>
 					)}
 				</span>
 				<ChevronDown
 					size={15}
-					className={`ios-custom-select__chevron ${
+					className={`lg-custom-select__chevron ${
 						open ? "is-rotated" : ""
 					}`}
 				/>
@@ -271,7 +271,7 @@ export default function CustomSelect({
 						role="listbox"
 						aria-label={ariaLabel}
 						style={menuStyle}
-						className="ios-custom-select__menu"
+						className="lg-custom-select__menu"
 					>
 						{normalizedOptions.map((opt, idx) => {
 							const isSelected = opt.value === String(value ?? "");
@@ -286,18 +286,18 @@ export default function CustomSelect({
 									role="option"
 									aria-selected={isSelected}
 									disabled={opt.disabled}
-									className={`ios-custom-select__option ${
+									className={`lg-custom-select__option ${
 										isSelected ? "is-selected" : ""
 									} ${isHighlighted ? "is-active" : ""}`}
 									onMouseEnter={() => setActiveIndex(idx)}
 									onClick={() => handleSelectOption(opt)}
 								>
-									<span className="ios-custom-select__option-text">
-										<span className="ios-custom-select__option-label">
+									<span className="lg-custom-select__option-text">
+										<span className="lg-custom-select__option-label">
 											{opt.label}
 										</span>
 										{opt.sublabel && (
-											<span className="ios-custom-select__option-sub">
+											<span className="lg-custom-select__option-sub">
 												{opt.sublabel}
 											</span>
 										)}
@@ -306,7 +306,7 @@ export default function CustomSelect({
 										<Check
 											size={15}
 											strokeWidth={2.5}
-											className="ios-custom-select__check"
+											className="lg-custom-select__check"
 										/>
 									)}
 								</button>

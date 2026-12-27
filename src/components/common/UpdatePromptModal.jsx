@@ -102,13 +102,13 @@ export default function UpdatePromptModal({
 
 	return createPortal(
 		<div
-			className="about-modal-backdrop ios-glass-backdrop"
+			className="about-modal-backdrop lg-glass-backdrop"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="update-prompt-title"
 		>
 			<div
-				className="about-modal-sheet ios-sheet-panel"
+				className="about-modal-sheet lg-sheet-panel"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="about-modal-grabber" aria-hidden="true" />
@@ -122,8 +122,8 @@ export default function UpdatePromptModal({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<Sparkles size={16} />
 						</span>
@@ -142,7 +142,7 @@ export default function UpdatePromptModal({
 
 				<div className="about-modal-body">
 					<div className="about-info-card">
-						<div className="ios-setting-title">
+						<div className="lg-setting-title">
 							Release v{updateInfo.latestVersion} is ready
 						</div>
 						<p className="about-info-card__desc">
@@ -161,17 +161,17 @@ export default function UpdatePromptModal({
 					</div>
 				</div>
 
-				<div className="ios-action-row ios-action-row--equal about-modal-actions">
+				<div className="lg-action-row lg-action-row--equal about-modal-actions">
 					<button
 						type="button"
-						className="ios-pill-btn about-modal-done"
+						className="lg-pill-btn about-modal-done"
 						onClick={handleCancel}
 					>
 						Cancel
 					</button>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--tint about-modal-done"
+						className="lg-pill-btn lg-pill-btn--tint about-modal-done"
 						onClick={handleUpdate}
 					>
 						<Download size={15} />

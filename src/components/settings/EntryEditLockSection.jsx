@@ -19,9 +19,9 @@ export default function EntryEditLockSection({
 	}));
 	return (
 		<>
-			<div className="ios-section-label">{t("security.entryEditSection")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-section-label">{t("security.entryEditSection")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -31,19 +31,19 @@ export default function EntryEditLockSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-orange)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-orange)" }}
 						>
 							<Lock size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Entry Edit Lock"
 							>
 								{t("security.entryEditLock")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("security.entryEditDescription")}
 							</div>
 						</div>

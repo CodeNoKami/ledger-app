@@ -318,9 +318,9 @@ export default function AboutPrivacySection({
 
   return (
     <>
-      <div className="ios-section-label">{t("ota.about")}</div>
-      <div className="ios-group">
-        <div className="ios-group-row">
+      <div className="lg-section-label">{t("ota.about")}</div>
+      <div className="lg-group">
+        <div className="lg-group-row">
           <div
             style={{
               display: "flex",
@@ -329,26 +329,26 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-blue)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-blue)" }}
             >
               <Smartphone size={16} />
             </span>
             <span
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="Application"
             >
               {t("ota.application")}
             </span>
           </div>
-          <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+          <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
             {t("ota.ledgerBuild")}
           </span>
         </div>
 
         <button
           type="button"
-          className="ios-group-row ios-group-row--btn"
+          className="lg-group-row lg-group-row--btn"
           onClick={async () => {
             await haptic("light");
             onOpenUserGuide?.();
@@ -362,13 +362,13 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-pink)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-pink)" }}
             >
               <BookOpen size={16} />
             </span>
             <span
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="User Guide"
             >
               {t("settings.setting.userGuide")}
@@ -391,7 +391,7 @@ export default function AboutPrivacySection({
 
         <button
           type="button"
-          className="ios-group-row ios-group-row--btn"
+          className="lg-group-row lg-group-row--btn"
           onClick={handleCheckForUpdates}
           disabled={checkingUpdate}
         >
@@ -404,8 +404,8 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-indigo)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-indigo)" }}
             >
               {checkingUpdate ? (
                 <LoadingIndicator label={t("ota.checkingUpdates")} />
@@ -415,7 +415,7 @@ export default function AboutPrivacySection({
             </span>
             <div>
               <div
-                className="ios-setting-title"
+                className="lg-setting-title"
                 data-setting-title="Check for Updates"
               >
                 {checkingUpdate
@@ -423,7 +423,7 @@ export default function AboutPrivacySection({
                   : t("ota.checkForUpdates")}
               </div>
               {statusNote && (
-                <div className="ios-setting-desc tabular">{statusNote}</div>
+                <div className="lg-setting-desc tabular">{statusNote}</div>
               )}
             </div>
           </div>
@@ -431,9 +431,9 @@ export default function AboutPrivacySection({
           <ChevronRight size={16} className="about-row__chevron" />
         </button>
 
-        <div className="ios-group-row ios-group-row--col">
+        <div className="lg-group-row lg-group-row--col">
           <div
-            className="ios-group-row"
+            className="lg-group-row"
             style={{ width: "100%", padding: 0, borderBottom: 0 }}
           >
             <div
@@ -446,19 +446,19 @@ export default function AboutPrivacySection({
               }}
             >
               <span
-                className="ios-icon"
-                style={{ backgroundColor: "var(--ios-green)" }}
+                className="lg-icon"
+                style={{ backgroundColor: "var(--lg-green)" }}
               >
                 <Download size={16} />
               </span>
               <div style={{ minWidth: 0 }}>
                 <div
-                  className="ios-setting-title"
+                  className="lg-setting-title"
                   data-setting-title="Current Web Bundle"
                 >
                   {t("ota.currentBundle")}
                 </div>
-                <div className="ios-setting-desc tabular">
+                <div className="lg-setting-desc tabular">
                   {otaStatus?.supported === false
                     ? t("ota.androidOnly")
                     : otaStatus?.currentVersion
@@ -477,7 +477,7 @@ export default function AboutPrivacySection({
               {updateAvailable && (
                 <button
                   type="button"
-                  className="ios-pill-btn ios-pill-btn--tint"
+                  className="lg-pill-btn lg-pill-btn--tint"
                   style={{
                     minHeight: "2rem",
                     minWidth: "auto",
@@ -492,7 +492,7 @@ export default function AboutPrivacySection({
               )}
               <button
                 type="button"
-                className="ios-pill-btn"
+                className="lg-pill-btn"
                 style={{ minHeight: "2rem", minWidth: "2rem", padding: "0" }}
                 aria-label={
                   bundleExpanded
@@ -515,7 +515,7 @@ export default function AboutPrivacySection({
 
           {otaProgress && (
             <div
-              className="ios-setting-desc"
+              className="lg-setting-desc"
               role="status"
               style={{ width: "100%" }}
             >
@@ -547,10 +547,10 @@ export default function AboutPrivacySection({
             <div
               style={{ display: "grid", gap: "0.35rem", width: "100%" }}
             >
-              <div className="ios-setting-desc tabular">
+              <div className="lg-setting-desc tabular">
                 {t("ota.lastChecked", { date: formattedLastOtaCheck })}
               </div>
-              <div className="ios-setting-desc tabular">
+              <div className="lg-setting-desc tabular">
                 {t("ota.manifestStatus")}{" "}
                 {otaCheckResult?.manifestVersion
                   ? `v${otaCheckResult.manifestVersion} · ${
@@ -570,7 +570,7 @@ export default function AboutPrivacySection({
                       ? t("ota.checkFailedStatus")
                     : t("ota.notChecked")}
               </div>
-              <div className="ios-setting-desc">
+              <div className="lg-setting-desc">
                 {t("ota.localDataUnaffected")}
               </div>
             </div>
@@ -579,7 +579,7 @@ export default function AboutPrivacySection({
 
         <button
           type="button"
-          className="ios-group-row ios-group-row--btn"
+          className="lg-group-row lg-group-row--btn"
           onClick={handleCheckForOtaUpdate}
           disabled={checkingOta || otaStatus?.supported === false}
         >
@@ -592,8 +592,8 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-indigo)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-indigo)" }}
             >
               {checkingOta ? (
                 <LoadingIndicator label={t("ota.checkingBugFix")} />
@@ -603,13 +603,13 @@ export default function AboutPrivacySection({
             </span>
             <div>
               <div
-                className="ios-setting-title"
+                className="lg-setting-title"
                 data-setting-title="Check for Bug-Fix Update"
               >
                 {checkingOta ? t("ota.checking") : t("ota.checkBugFix")}
               </div>
               {otaMessage && (
-                <div className="ios-setting-desc">{otaMessage}</div>
+                <div className="lg-setting-desc">{otaMessage}</div>
               )}
             </div>
           </div>
@@ -619,10 +619,10 @@ export default function AboutPrivacySection({
         {otaCheckResult?.status === "requires-apk-update" && (
           <button
             type="button"
-            className="ios-group-row ios-group-row--btn"
+            className="lg-group-row lg-group-row--btn"
             onClick={handleOpenApkReleases}
           >
-            <span className="ios-setting-title">{t("ota.apkReleases")}</span>
+            <span className="lg-setting-title">{t("ota.apkReleases")}</span>
             <ChevronRight size={16} className="about-row__chevron" />
           </button>
         )}
@@ -630,18 +630,18 @@ export default function AboutPrivacySection({
         {otaStatus?.supported && otaStatus.isOtaActive && (
           <button
             type="button"
-            className="ios-group-row ios-group-row--btn"
+            className="lg-group-row lg-group-row--btn"
             onClick={() => setConfirmReset(true)}
             disabled={otaOperation !== null}
           >
             <span className="about-row__left">
               <span
-                className="ios-icon"
-                style={{ backgroundColor: "var(--ios-orange)" }}
+                className="lg-icon"
+                style={{ backgroundColor: "var(--lg-orange)" }}
               >
                 <RotateCcw size={16} />
               </span>
-              <span className="ios-setting-title">{t("ota.resetToBuiltIn")}</span>
+              <span className="lg-setting-title">{t("ota.resetToBuiltIn")}</span>
             </span>
             {otaOperation === "resetting" ? (
               <LoadingIndicator label={t("ota.resetting")} />
@@ -653,14 +653,14 @@ export default function AboutPrivacySection({
 
         {getDeveloperMode() && otaDebug && (
           <pre
-            className="ios-setting-desc"
+            className="lg-setting-desc"
             style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
           >
             {otaDebug}
           </pre>
         )}
 
-        <div className="ios-group-row">
+        <div className="lg-group-row">
           <div
             style={{
               display: "flex",
@@ -669,24 +669,24 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-purple)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-purple)" }}
             >
               <Users size={16} />
             </span>
             <span
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="Saved Customers"
             >
               {t("settings.setting.savedCustomers")}
             </span>
           </div>
-          <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+          <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
             {customersCount}
           </span>
         </div>
 
-        <div className="ios-group-row">
+        <div className="lg-group-row">
           <div
             style={{
               display: "flex",
@@ -695,24 +695,24 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-teal)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-teal)" }}
             >
               <CalculatorIcon size={16} />
             </span>
             <span
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="Calculation Entries"
             >
               {t("settings.setting.calculationEntries")}
             </span>
           </div>
-          <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+          <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
             {entriesCount}
           </span>
         </div>
 
-        <div className="ios-group-row ios-group-row--col">
+        <div className="lg-group-row lg-group-row--col">
           <div
             style={{
               display: "flex",
@@ -721,22 +721,22 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-orange)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-orange)" }}
             >
               <Sigma size={16} />
             </span>
             <div
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="Calculation Formula"
             >
               {t("settings.setting.calculationFormula")}
             </div>
           </div>
-          <div className="ios-setting-desc tabular ios-formula-box">
+          <div className="lg-setting-desc tabular lg-formula-box">
             <strong
               style={{
-                color: "var(--ios-accent)",
+                color: "var(--lg-accent)",
               }}
             >
               2D
@@ -744,10 +744,10 @@ export default function AboutPrivacySection({
             Net Result = ((Morning + Evening) - Commission %) - ((Morning Win +
             Evening Win) × gameX) ± Advance
           </div>
-          <div className="ios-setting-desc tabular ios-formula-box">
+          <div className="lg-setting-desc tabular lg-formula-box">
             <strong
               style={{
-                color: "var(--ios-accent)",
+                color: "var(--lg-accent)",
               }}
             >
               3D
@@ -758,9 +758,9 @@ export default function AboutPrivacySection({
         </div>
       </div>
 
-      <div className="ios-section-label">{t("ota.privacyPolicy")}</div>
-      <div className="ios-group">
-        <div className="ios-group-row ios-group-row--col">
+      <div className="lg-section-label">{t("ota.privacyPolicy")}</div>
+      <div className="lg-group">
+        <div className="lg-group-row lg-group-row--col">
           <div
             style={{
               display: "flex",
@@ -769,24 +769,24 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-blue)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-blue)" }}
             >
               <HardDrive size={16} />
             </span>
             <div
-              className="ios-setting-title"
+              className="lg-setting-title"
               data-setting-title="Local Storage Only"
             >
               {t("settings.setting.localStorage")}
             </div>
           </div>
-          <div className="ios-setting-desc">
+          <div className="lg-setting-desc">
             {t("ota.localStorageOnly")}
           </div>
         </div>
 
-        <div className="ios-group-row ios-group-row--col">
+        <div className="lg-group-row lg-group-row--col">
           <div
             style={{
               display: "flex",
@@ -795,16 +795,16 @@ export default function AboutPrivacySection({
             }}
           >
             <span
-              className="ios-icon"
-              style={{ backgroundColor: "var(--ios-green)" }}
+              className="lg-icon"
+              style={{ backgroundColor: "var(--lg-green)" }}
             >
               <History size={16} />
             </span>
-            <div className="ios-setting-title">
+            <div className="lg-setting-title">
               {t("ota.dataControl")}
             </div>
           </div>
-          <div className="ios-setting-desc">
+          <div className="lg-setting-desc">
             {t("ota.editHistory")}
           </div>
         </div>
@@ -813,7 +813,7 @@ export default function AboutPrivacySection({
       {confirmReset &&
         createPortal(
           <div
-            className="ios-modal-backdrop is-open"
+            className="lg-modal-backdrop is-open"
             onClick={() => {
               if (otaOperation !== null) return;
               haptic("light");
@@ -821,29 +821,29 @@ export default function AboutPrivacySection({
             }}
           >
             <div
-              className="ios-modal"
+              className="lg-modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="reset-bundle-title"
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="ios-modal__head">
-                <h3 id="reset-bundle-title" className="ios-modal__title">
+              <div className="lg-modal__head">
+                <h3 id="reset-bundle-title" className="lg-modal__title">
                   {t("ota.resetQuestion")}
                 </h3>
-                <p className="ios-modal__sub">
+                <p className="lg-modal__sub">
                   {t("ota.resetDescription")}
                 </p>
               </div>
-              <div className="ios-modal__body">
-                <p className="ios-modal__confirm-text">
+              <div className="lg-modal__body">
+                <p className="lg-modal__confirm-text">
                   {t("ota.resetWarning")}
                 </p>
               </div>
-              <div className="ios-modal__foot">
+              <div className="lg-modal__foot">
                 <button
                   type="button"
-                  className="ios-modal__btn"
+                  className="lg-modal__btn"
                   disabled={otaOperation !== null}
                   onClick={() => {
                     haptic("light");
@@ -854,7 +854,7 @@ export default function AboutPrivacySection({
                 </button>
                 <button
                   type="button"
-                  className="ios-modal__btn ios-modal__btn--danger"
+                  className="lg-modal__btn lg-modal__btn--danger"
                   disabled={otaOperation !== null}
                   onClick={handleConfirmResetOta}
                 >
@@ -871,13 +871,13 @@ export default function AboutPrivacySection({
       {availableUpdate &&
         createPortal(
           <div
-            className="about-modal-backdrop ios-glass-backdrop"
+            className="about-modal-backdrop lg-glass-backdrop"
             role="dialog"
             aria-modal="true"
             aria-labelledby="manual-update-title"
           >
             <div
-              className="about-modal-sheet ios-sheet-panel"
+              className="about-modal-sheet lg-sheet-panel"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="about-modal-grabber" aria-hidden="true" />
@@ -891,8 +891,8 @@ export default function AboutPrivacySection({
                   }}
                 >
                   <span
-                    className="ios-icon"
-                    style={{ backgroundColor: "var(--ios-blue)" }}
+                    className="lg-icon"
+                    style={{ backgroundColor: "var(--lg-blue)" }}
                   >
                     <Sparkles size={16} />
                   </span>
@@ -911,7 +911,7 @@ export default function AboutPrivacySection({
 
               <div className="about-modal-body">
                 <div className="about-info-card">
-                  <div className="ios-setting-title">
+                  <div className="lg-setting-title">
                     {t("ota.releaseReady", {
                       version: availableUpdate.latestVersion,
                     })}
@@ -930,17 +930,17 @@ export default function AboutPrivacySection({
                 </div>
               </div>
 
-              <div className="ios-action-row ios-action-row--equal about-modal-actions">
+              <div className="lg-action-row lg-action-row--equal about-modal-actions">
                 <button
                   type="button"
-                  className="ios-pill-btn about-modal-done"
+                  className="lg-pill-btn about-modal-done"
                   onClick={handleCancelUpdate}
                 >
                   {t("ota.cancel")}
                 </button>
                 <button
                   type="button"
-                  className="ios-pill-btn ios-pill-btn--tint about-modal-done"
+                  className="lg-pill-btn lg-pill-btn--tint about-modal-done"
                   onClick={handleConfirmUpdate}
                 >
                   <Download size={15} />

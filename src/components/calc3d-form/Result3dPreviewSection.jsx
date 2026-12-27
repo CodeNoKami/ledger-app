@@ -14,18 +14,18 @@ export default function Result3dPreviewSection({
 
 	return (
 		<>
-			<div className="ios-section-label">
+			<div className="lg-section-label">
 				{t("form.resultPreview3d")}
 			</div>
-			<div className="ios-group">
-				<div className="ios-group-row tabular">
-					<span className="ios-calc-sub" style={{ marginTop: 0 }}>
+			<div className="lg-group">
+				<div className="lg-group-row tabular">
+					<span className="lg-calc-sub" style={{ marginTop: 0 }}>
 						{t("form.afterCommission")} {formatNumber(afterCommission3d)} − {t("form.win")}{" "}
 						{formatNumber(winTotal3d)}
 					</span>
 					<span
-						className={`ios-result-amount tabular ${
-							result3d > 0 ? "ios-pos" : result3d < 0 ? "ios-neg" : ""
+						className={`lg-result-amount tabular ${
+							result3d > 0 ? "lg-pos" : result3d < 0 ? "lg-neg" : ""
 						}`}
 					>
 						{sign}
@@ -36,25 +36,25 @@ export default function Result3dPreviewSection({
 
 			{submitFeedback && (
 				<div
-					className="ios-group"
+					className="lg-group"
 					role="alert"
 					style={{
-						backgroundColor: "var(--ios-red-soft)",
-						border: "0.5px solid var(--ios-red)",
+						backgroundColor: "var(--lg-red-soft)",
+						border: "0.5px solid var(--lg-red)",
 						marginBottom: "0.75rem",
 					}}
 				>
 					<div
-						className="ios-group-row"
+						className="lg-group-row"
 						style={{ justifyContent: "flex-start", gap: "0.5rem" }}
 					>
 						<AlertCircle
 							size={18}
-							style={{ color: "var(--ios-red)", flexShrink: 0 }}
+							style={{ color: "var(--lg-red)", flexShrink: 0 }}
 						/>
 						<span
 							style={{
-								color: "var(--ios-red)",
+								color: "var(--lg-red)",
 								fontSize: "0.84rem",
 								fontWeight: 600,
 								lineHeight: 1.4,

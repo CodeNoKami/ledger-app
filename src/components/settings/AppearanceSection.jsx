@@ -12,13 +12,13 @@ import { SETTINGS_RESTORED_EVENT } from "../../utils/settingsBackup";
 import { useI18n } from "../../i18n";
 
 const ACCENTS = [
-	{ key: "blue", labelKey: "appearance.color.blue", color: "var(--ios-blue)" },
-	{ key: "green", labelKey: "appearance.color.green", color: "var(--ios-green)" },
-	{ key: "orange", labelKey: "appearance.color.orange", color: "var(--ios-orange)" },
-	{ key: "purple", labelKey: "appearance.color.purple", color: "var(--ios-purple)" },
-	{ key: "pink", labelKey: "appearance.color.pink", color: "var(--ios-pink)" },
-	{ key: "indigo", labelKey: "appearance.color.indigo", color: "var(--ios-indigo)" },
-	{ key: "fuchsia", labelKey: "appearance.color.fuchsia", color: "var(--ios-fuchsia)" },
+	{ key: "blue", labelKey: "appearance.color.blue", color: "var(--lg-blue)" },
+	{ key: "green", labelKey: "appearance.color.green", color: "var(--lg-green)" },
+	{ key: "orange", labelKey: "appearance.color.orange", color: "var(--lg-orange)" },
+	{ key: "purple", labelKey: "appearance.color.purple", color: "var(--lg-purple)" },
+	{ key: "pink", labelKey: "appearance.color.pink", color: "var(--lg-pink)" },
+	{ key: "indigo", labelKey: "appearance.color.indigo", color: "var(--lg-indigo)" },
+	{ key: "fuchsia", labelKey: "appearance.color.fuchsia", color: "var(--lg-fuchsia)" },
 	{ key: "black", labelKey: "appearance.color.black", color: "#000000" },
 	{ key: "white", labelKey: "appearance.color.white", color: "#ffffff" },
 ];
@@ -84,9 +84,9 @@ export default function AppearanceSection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("appearance.section")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-section-label">{t("appearance.section")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -95,13 +95,13 @@ export default function AppearanceSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<Languages size={16} />
 						</span>
 						<div
-							className="ios-setting-title"
+							className="lg-setting-title"
 							data-setting-title="Language"
 						>
 							{t("appearance.language")}
@@ -125,7 +125,7 @@ export default function AppearanceSection({
 					</div>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -135,19 +135,19 @@ export default function AppearanceSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-pink)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-pink)" }}
 						>
 							<SunMoon size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Dark Mode"
 							>
 								{t("appearance.darkMode")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{isDark
 									? t("appearance.darkActive")
 									: t("appearance.lightActive")}
@@ -162,7 +162,7 @@ export default function AppearanceSection({
 					/>
 				</div>
 
-				<div className="ios-group-row ios-group-row--col">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -171,26 +171,26 @@ export default function AppearanceSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-red)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-red)" }}
 						>
 							<Palette size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Accent Color"
 							>
 								{t("appearance.accentColor")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("appearance.accentDescription")}
 							</div>
 						</div>
 					</div>
 
 					<div
-						className="ios-accent-list"
+						className="lg-accent-list"
 						role="radiogroup"
 						aria-label={t("appearance.accentColor")}
 						style={{
@@ -240,7 +240,7 @@ export default function AppearanceSection({
 												? "0 0 0 1px rgba(127, 127, 127, 0.55)"
 												: "none",
 										transition:
-											"transform 0.16s var(--ios-ease-spring), outline-offset 0.16s var(--ios-ease)",
+											"transform 0.16s var(--lg-ease-spring), outline-offset 0.16s var(--lg-ease)",
 									}}
 								/>
 							);
@@ -248,7 +248,7 @@ export default function AppearanceSection({
 					</div>
 				</div>
 
-				<div className="ios-group-row ios-group-row--col">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -257,19 +257,19 @@ export default function AppearanceSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<Type size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Font"
 							>
 								{t("appearance.font")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("appearance.fontDescription")}
 							</div>
 						</div>
@@ -286,7 +286,7 @@ export default function AppearanceSection({
 					</div>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -296,19 +296,19 @@ export default function AppearanceSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-green)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-green)" }}
 						>
 							<Vibrate size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Haptic Feedback"
 							>
 								{t("appearance.haptic")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("appearance.hapticDescription")}
 							</div>
 						</div>

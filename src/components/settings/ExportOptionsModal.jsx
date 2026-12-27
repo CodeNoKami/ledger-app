@@ -157,7 +157,7 @@ function ExportOptionsModalBody({
 
   return (
     <div
-      className="ios-modal-backdrop is-open"
+      className="lg-modal-backdrop is-open"
       onClick={() => {
         if (submitting) return;
         haptic("light");
@@ -165,22 +165,22 @@ function ExportOptionsModalBody({
       }}
     >
       <div
-        className="ios-modal"
+        className="lg-modal"
         role="dialog"
         aria-modal="true"
         aria-label={t("security.exportJsonOptions")}
         style={{ maxWidth: "400px" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="ios-modal__head">
-          <h3 className="ios-modal__title">{t("security.exportJson")}</h3>
-          <p className="ios-modal__sub">
+        <div className="lg-modal__head">
+          <h3 className="lg-modal__title">{t("security.exportJson")}</h3>
+          <p className="lg-modal__sub">
             {t("security.exportOptionsDescription")}
           </p>
         </div>
 
         <div
-          className="ios-modal__body"
+          className="lg-modal__body"
           style={{ textAlign: "left", paddingTop: "0.75rem" }}
         >
           {/* 1. No Customer On/Off */}
@@ -191,14 +191,14 @@ function ExportOptionsModalBody({
               justifyContent: "space-between",
               gap: "0.75rem",
               padding: "0.65rem 0.75rem",
-              borderRadius: "var(--ios-radius-item)",
-              background: "var(--ios-fill-3)",
-              border: "1px solid var(--ios-border)",
+              borderRadius: "var(--lg-radius-item)",
+              background: "var(--lg-fill-3)",
+              border: "1px solid var(--lg-border)",
             }}
           >
             <div>
-              <div className="ios-setting-title">{t("security.noCustomer")}</div>
-              <div className="ios-setting-desc">
+              <div className="lg-setting-title">{t("security.noCustomer")}</div>
+              <div className="lg-setting-desc">
                 {noCustomer
                   ? t("security.customerDataExcluded")
                   : t("security.customerDataIncluded")}
@@ -218,14 +218,14 @@ function ExportOptionsModalBody({
             style={{
               marginTop: "0.65rem",
               padding: "0.65rem 0.75rem",
-              borderRadius: "var(--ios-radius-item)",
-              background: "var(--ios-fill-3)",
-              border: "1px solid var(--ios-border)",
+              borderRadius: "var(--lg-radius-item)",
+              background: "var(--lg-fill-3)",
+              border: "1px solid var(--lg-border)",
             }}
           >
             <div style={{ marginBottom: "0.45rem" }}>
-              <div className="ios-setting-title">{t("security.entries3d")}</div>
-              <div className="ios-setting-desc">
+              <div className="lg-setting-title">{t("security.entries3d")}</div>
+              <div className="lg-setting-desc">
                 {mode3d === "only"
                   ? t("security.mode3dOnlyDescription")
                   : mode3d === "exclude"
@@ -272,12 +272,12 @@ function ExportOptionsModalBody({
                     alignItems: "flex-start",
                     gap: "0.6rem",
                     padding: "0.6rem 0.75rem",
-                    borderRadius: "var(--ios-radius-item)",
+                    borderRadius: "var(--lg-radius-item)",
                     background: isChecked
-                      ? "var(--ios-fill-2)"
-                      : "var(--ios-fill-3)",
+                      ? "var(--lg-fill-2)"
+                      : "var(--lg-fill-3)",
                     border: `1px solid ${
-                      isChecked ? "var(--ios-accent)" : "var(--ios-border)"
+                      isChecked ? "var(--lg-accent)" : "var(--lg-border)"
                     }`,
                     opacity: isDisabled ? 0.42 : 1,
                     cursor: isDisabled ? "not-allowed" : "pointer",
@@ -292,18 +292,18 @@ function ExportOptionsModalBody({
                     onChange={() => {}}
                     style={{
                       border: isChecked
-                        ? "1px solid var(--ios-accent)"
-                        : "1px solid var(--ios-border)",
+                        ? "1px solid var(--lg-accent)"
+                        : "1px solid var(--lg-border)",
                       marginTop: "0.2rem",
-                      accentColor: "var(--ios-accent)",
+                      accentColor: "var(--lg-accent)",
                       cursor: isDisabled ? "not-allowed" : "pointer",
                     }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ios-setting-title">
+                    <div className="lg-setting-title">
                       {t(`security.exportScope.${opt.value}`)}
                     </div>
-                    <div className="ios-setting-desc">
+                    <div className="lg-setting-desc">
                       {opt.value === "today"
                         ? t("security.exportTodayDescription", {
                             date: formatSlashDate(todayIso),
@@ -329,14 +329,14 @@ function ExportOptionsModalBody({
                 gap: "0.55rem",
                 marginTop: "0.65rem",
                 padding: "0.65rem 0.75rem",
-                borderRadius: "var(--ios-radius-item)",
-                background: "var(--ios-fill-3)",
-                border: "1px solid var(--ios-border)",
+                borderRadius: "var(--lg-radius-item)",
+                background: "var(--lg-fill-3)",
+                border: "1px solid var(--lg-border)",
               }}
             >
               <div style={{ flex: 1 }}>
                 <span
-                  className="ios-cell-label"
+                  className="lg-cell-label"
                   style={{
                     display: "block",
                     marginBottom: "0.25rem",
@@ -355,7 +355,7 @@ function ExportOptionsModalBody({
 
               <div style={{ flex: 1 }}>
                 <span
-                  className="ios-cell-label"
+                  className="lg-cell-label"
                   style={{
                     display: "block",
                     marginBottom: "0.25rem",
@@ -376,14 +376,14 @@ function ExportOptionsModalBody({
 
           {/* Selection Summary Preview */}
           <div
-            className="ios-calc-sub tabular"
+            className="lg-calc-sub tabular"
             style={{
               marginTop: "0.65rem",
               textAlign: "center",
             }}
           >
             {t("security.willExport")}{" "}
-            <strong style={{ color: "var(--ios-accent)" }}>
+            <strong style={{ color: "var(--lg-accent)" }}>
               {previewCounts.customers}
             </strong>{" "}
             {t(
@@ -394,7 +394,7 @@ function ExportOptionsModalBody({
             {previewCounts.include2d && (
               <>
                 {" · "}
-                <strong style={{ color: "var(--ios-accent)" }}>
+                <strong style={{ color: "var(--lg-accent)" }}>
                   {previewCounts.entries}
                 </strong>{" "}
                 {t(
@@ -407,7 +407,7 @@ function ExportOptionsModalBody({
             {previewCounts.include3d && (
               <>
                 {" · "}
-                <strong style={{ color: "var(--ios-accent)" }}>
+                <strong style={{ color: "var(--lg-accent)" }}>
                   {previewCounts.entries3d}
                 </strong>{" "}
                 {t(
@@ -431,11 +431,11 @@ function ExportOptionsModalBody({
             {t("security.exportWarning")}
           </p>
 
-          <div className="ios-modal__foot">
+          <div className="lg-modal__foot">
             <button
               type="button"
-              className="ios-modal__btn"
-              style={{ color: "var(--ios-red)" }}
+              className="lg-modal__btn"
+              style={{ color: "var(--lg-red)" }}
               disabled={submitting}
               onClick={() => {
                 haptic("light");
@@ -446,7 +446,7 @@ function ExportOptionsModalBody({
             </button>
           <button
             type="button"
-            className="ios-modal__btn ios-modal__btn--primary"
+            className="lg-modal__btn lg-modal__btn--primary"
             disabled={submitting}
             onClick={handleDone}
           >

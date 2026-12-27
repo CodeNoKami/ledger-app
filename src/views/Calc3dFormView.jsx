@@ -198,7 +198,7 @@ function Calc3dFormInner({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry
 					? t("form.editCalculation3d")
 					: isDraftSession
@@ -243,7 +243,7 @@ function Calc3dFormInner({
 					{!editingEntry && (
 						<button
 							type="button"
-							className="ios-pill-btn"
+							className="lg-pill-btn"
 							style={{ flex: "0 0 auto", paddingInline: "1rem" }}
 							onClick={handleSaveDraft}
 						>
@@ -253,7 +253,7 @@ function Calc3dFormInner({
 					)}
 					<button
 						type="submit"
-						className="ios-primary-cta"
+						className="lg-primary-cta"
 						style={{ flex: 1, marginTop: 0 }}
 					>
 						<Check size={18} strokeWidth={2.4} />

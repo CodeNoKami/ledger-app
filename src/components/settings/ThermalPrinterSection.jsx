@@ -20,9 +20,9 @@ export default function ThermalPrinterSection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("printer.receiptPrinting")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row">
+			<div className="lg-section-label">{t("printer.receiptPrinting")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -32,19 +32,19 @@ export default function ThermalPrinterSection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<Printer size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Receipt Printer"
 							>
 								{t("printer.receiptPrinter")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("printer.receiptPrinterDescription")}
 							</div>
 						</div>

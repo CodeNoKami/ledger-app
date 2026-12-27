@@ -7,9 +7,9 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 
 	return (
 		<>
-			<div className="ios-section-label">{t("settings.danger.section")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row">
+			<div className="lg-section-label">{t("settings.danger.section")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -19,27 +19,27 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-red)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-red)" }}
 						>
 							<AlertTriangle size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Delete All Calculation Entries"
-								style={{ color: "var(--ios-red)" }}
+								style={{ color: "var(--lg-red)" }}
 							>
 								{t("settings.danger.entriesTitle")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("settings.danger.entriesDescription")}
 							</div>
 						</div>
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--danger"
+						className="lg-pill-btn lg-pill-btn--danger"
 						onClick={async () => {
 							await haptic("warning");
 							onSelectDangerAction?.("entries");
@@ -50,7 +50,7 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 					</button>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -60,27 +60,27 @@ export default function DangerZoneSection({ onSelectDangerAction }) {
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-red)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-red)" }}
 						>
 							<Users size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Delete All Customers"
-								style={{ color: "var(--ios-red)" }}
+								style={{ color: "var(--lg-red)" }}
 							>
 								{t("settings.danger.customersTitle")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("settings.danger.customersDescription")}
 							</div>
 						</div>
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--danger"
+						className="lg-pill-btn lg-pill-btn--danger"
 						onClick={async () => {
 							await haptic("warning");
 							onSelectDangerAction?.("customers");

@@ -160,7 +160,7 @@ export default function SettingsView({
       titleKey: "settings.category.appearance",
       descriptionKey: "settings.category.appearanceDescription",
       icon: Palette,
-      color: "var(--ios-pink)",
+      color: "var(--lg-pink)",
       keywords: "theme appearance feedback အသွင်အပြင်",
       settings: [
         setting(
@@ -217,7 +217,7 @@ export default function SettingsView({
       titleKey: "settings.category.calendar",
       descriptionKey: "settings.category.calendarDescription",
       icon: CalendarDays,
-      color: "var(--ios-orange)",
+      color: "var(--lg-orange)",
       keywords: "week holiday dates schedule calendar အပတ် ပိတ်ရက် ပြက္ခဒိန်",
       settings: [
         setting(
@@ -269,7 +269,7 @@ export default function SettingsView({
       titleKey: "settings.category.security",
       descriptionKey: "settings.category.securityDescription",
       icon: ShieldCheck,
-      color: "var(--ios-green)",
+      color: "var(--lg-green)",
       keywords: "security backup biometric lock json google drive sync လုံခြုံရေး အရန်သိမ်း",
       settings: [
         setting("Biometric App Lock", "settings.setting.biometric", ["security.biometric", "security.biometricDescription"], "fingerprint face pin security ဇီဝ လက်ဗွေ လော့ခ်", "Biometric App Lock"),
@@ -308,7 +308,7 @@ export default function SettingsView({
       titleKey: "settings.category.printer",
       descriptionKey: "settings.category.printerDescription",
       icon: Printer,
-      color: "var(--ios-blue)",
+      color: "var(--lg-blue)",
       keywords: "receipt printer thermal 58mm 80mm bluetooth usb otg lan esc/pos ဘောင်ချာ ပရင်တာ",
       settings: [
         setting("Receipt Printer", "printer.receiptPrinter", ["printer.receiptPrinting", "printer.receiptPrinter", "printer.receiptPrinterDescription", "printer.enableThermal"], "thermal receipt printing enable disable ဘောင်ချာ ပုံနှိပ်", "Receipt Printer"),
@@ -332,7 +332,7 @@ export default function SettingsView({
       titleKey: "settings.category.about",
       descriptionKey: "settings.category.aboutDescription",
       icon: Info,
-      color: "var(--ios-blue)",
+      color: "var(--lg-blue)",
       keywords: "privacy update version support about ကိုယ်ရေးလုံခြုံမှု",
       settings: [
         setting("Application", "settings.setting.application", ["ota.about", "ota.application", "ota.ledgerBuild"], "app ledger technology အက်ပ်", "Application"),
@@ -354,7 +354,7 @@ export default function SettingsView({
       titleKey: "settings.category.diagnostics",
       descriptionKey: "settings.category.diagnosticsDescription",
       icon: Bug,
-      color: "var(--ios-orange)",
+      color: "var(--lg-orange)",
       keywords: "developer dev ops eruda error log errors logs diagnostics copy စစ်ဆေးချက်",
       settings: [
         setting("Developer Mode", "settings.setting.developerMode", ["diagnostics.developerMode", "diagnostics.developerDescription"], "automatic error popup logs dev ops", "Developer Mode"),
@@ -368,7 +368,7 @@ export default function SettingsView({
       titleKey: "settings.category.data",
       descriptionKey: "settings.category.dataDescription",
       icon: Trash2,
-      color: "var(--ios-red)",
+      color: "var(--lg-red)",
       danger: true,
       keywords: "delete remove clear entries customers",
       settings: [
@@ -554,7 +554,7 @@ export default function SettingsView({
     if (!activeConfig) {
       return (
         <section className="settings-not-found">
-          <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+          <h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
             {t("settings.hub.notFound")}
           </h1>
           <p className="settings-not-found__description">
@@ -562,7 +562,7 @@ export default function SettingsView({
           </p>
           <button
             type="button"
-            className="ios-primary-cta"
+            className="lg-primary-cta"
             onClick={() => navigate("/settings")}
           >
             {t("settings.hub.back")}
@@ -575,7 +575,7 @@ export default function SettingsView({
       <>
         <header className="settings-category-page__header">
           <h1
-            className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}
+            className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}
             data-setting-highlight-fallback
           >
             {t(CATEGORY_TITLE_KEYS[activeConfig.key])}
@@ -613,12 +613,12 @@ export default function SettingsView({
 
   return (
     <>
-      <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+      <h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
         {t("settings.hub.title")}
       </h1>
 
       <section
-        className="settings-overview ios-inset-grouped"
+        className="settings-overview lg-inset-grouped"
         aria-labelledby="settings-overview-title"
       >
         <div className="settings-overview__header">
@@ -648,7 +648,7 @@ export default function SettingsView({
         </div>
       </section>
 
-      <div className="ios-section-label">{t("settings.hub.categories")}</div>
+      <div className="lg-section-label">{t("settings.hub.categories")}</div>
       <label className="settings-search">
         <Search size={16} aria-hidden="true" />
         <input
@@ -659,7 +659,7 @@ export default function SettingsView({
           aria-label={t("settings.hub.search")}
         />
       </label>
-      <div className="settings-category-list ios-inset-grouped">
+      <div className="settings-category-list lg-inset-grouped">
         {searchResults.map(({ category, setting }) => {
           const Icon = category.icon;
           return (
@@ -680,7 +680,7 @@ export default function SettingsView({
               }
             >
               <span
-                className="ios-icon"
+                className="lg-icon"
                 style={{ backgroundColor: category.color }}
               >
                 <Icon size={17} />

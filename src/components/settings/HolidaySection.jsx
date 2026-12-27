@@ -162,10 +162,10 @@ export default function HolidaySection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("holiday.section")}</div>
-			<div className="ios-group">
+			<div className="lg-section-label">{t("holiday.section")}</div>
+			<div className="lg-group">
 				{/* Single Date Add via Calendar Picker */}
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -176,19 +176,19 @@ export default function HolidaySection({
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-red)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-red)" }}
 						>
 							<CalendarOff size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Add Holiday Date"
 							>
 								{t("holiday.addDate")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("holiday.markedDatePicker", {
 									count: activeHolidays.length,
 								})}
@@ -209,32 +209,32 @@ export default function HolidaySection({
 
 				{/* Bulk / DD/MM/YYYY List Input */}
 				<form
-					className="ios-group-row ios-group-row--col"
+					className="lg-group-row lg-group-row--col"
 					onSubmit={handleBulkAdd}
 				>
 					<div
-						className="ios-setting-title"
+						className="lg-setting-title"
 						data-setting-title="Quick List"
 					>
 						{t("holiday.quickList")}
 					</div>
-					<div className="ios-setting-desc">
+					<div className="lg-setting-desc">
 						{t("holiday.quickListDescription")}
 					</div>
 
 					<textarea
 						aria-label={t("holiday.listLabel")}
 						rows={3}
-						className="ios-inline-input"
+						className="lg-inline-input"
 						style={{
 							maxWidth: "100%",
 							width: "100%",
 							textAlign: "left",
 							marginTop: "0.55rem",
 							padding: "0.6rem 0.75rem",
-							borderRadius: "var(--ios-radius-item)",
-							border: "1px solid var(--ios-border)",
-							background: "var(--ios-fill-3)",
+							borderRadius: "var(--lg-radius-item)",
+							border: "1px solid var(--lg-border)",
+							background: "var(--lg-fill-3)",
 							resize: "vertical",
 						}}
 						placeholder={"1/1/2026\n5/1/2026\n31/1/2026\n7/2/2026"}
@@ -254,7 +254,7 @@ export default function HolidaySection({
 					>
 						<button
 							type="submit"
-							className="ios-pill-btn ios-pill-btn--tint"
+							className="lg-pill-btn lg-pill-btn--tint"
 						>
 							<Plus size={14} />
 							<span>{t("holiday.addList")}</span>
@@ -263,7 +263,7 @@ export default function HolidaySection({
 						{activeHolidays.length > 0 && (
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--danger"
+								className="lg-pill-btn lg-pill-btn--danger"
 								onClick={handleRequestClearAll}
 							>
 								<Trash2 size={13} />
@@ -274,7 +274,7 @@ export default function HolidaySection({
 				</form>
 
 				{/* Collapsible Saved Holiday List */}
-				<div className="ios-group-row ios-group-row--col">
+				<div className="lg-group-row lg-group-row--col">
 					<button
 						type="button"
 						aria-expanded={isExpanded}
@@ -295,7 +295,7 @@ export default function HolidaySection({
 						}}
 					>
 						<span
-							className="ios-setting-title tabular"
+							className="lg-setting-title tabular"
 							data-setting-title="Saved Holidays"
 						>
 							{t("holiday.saved", { count: filteredHolidays.length })}
@@ -307,7 +307,7 @@ export default function HolidaySection({
 								gap: "0.3rem",
 								fontSize: "0.8rem",
 								fontWeight: 600,
-								color: "var(--ios-label-3)",
+								color: "var(--lg-label-3)",
 							}}
 						>
 							<span>
@@ -319,7 +319,7 @@ export default function HolidaySection({
 									transform: isExpanded
 										? "rotate(180deg)"
 										: "rotate(0deg)",
-									transition: "transform 0.18s var(--ios-ease)",
+									transition: "transform 0.18s var(--lg-ease)",
 								}}
 							/>
 						</span>
@@ -338,7 +338,7 @@ export default function HolidaySection({
 								>
 									<button
 										type="button"
-										className={`ios-chip ${
+										className={`lg-chip ${
 											activeYearFilter === "all" ? "is-active" : ""
 										}`}
 										style={{
@@ -354,7 +354,7 @@ export default function HolidaySection({
 										<button
 											key={yr}
 											type="button"
-											className={`ios-chip tabular ${
+											className={`lg-chip tabular ${
 												activeYearFilter === yr ? "is-active" : ""
 											}`}
 											style={{
@@ -371,7 +371,7 @@ export default function HolidaySection({
 							)}
 
 							{filteredHolidays.length === 0 ? (
-								<div className="ios-setting-desc">
+								<div className="lg-setting-desc">
 									{t("holiday.none")}
 								</div>
 							) : (
@@ -385,7 +385,7 @@ export default function HolidaySection({
 									{filteredHolidays.map((iso) => (
 										<span
 											key={iso}
-											className="ios-chip tabular"
+											className="lg-chip tabular"
 											style={{
 												minHeight: "1.75rem",
 												padding: "0 0.35rem 0 0.5rem",
@@ -427,45 +427,45 @@ export default function HolidaySection({
 			{isClearConfirmOpen &&
 				createPortal(
 					<div
-						className="ios-modal-backdrop"
+						className="lg-modal-backdrop"
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="clearHolidaysTitle"
 						onClick={handleCancelClearAll}
 					>
 						<div
-							className="ios-modal"
+							className="lg-modal"
 							onClick={(e) => e.stopPropagation()}
 						>
-							<div className="ios-modal__head">
+							<div className="lg-modal__head">
 								<h3
 									id="clearHolidaysTitle"
-									className="ios-modal__title"
+									className="lg-modal__title"
 								>
 									{t("holiday.clearTitle")}
 								</h3>
-								<p className="ios-modal__sub tabular">
+								<p className="lg-modal__sub tabular">
 									{t("holiday.clearDescription", {
 										count: activeHolidays.length,
 									})}
 								</p>
 							</div>
-							<div className="ios-modal__body">
-								<p className="ios-modal__confirm-text">
+							<div className="lg-modal__body">
+								<p className="lg-modal__confirm-text">
 									{t("holiday.clearWarning")}
 								</p>
 							</div>
-							<div className="ios-modal__foot">
+							<div className="lg-modal__foot">
 								<button
 									type="button"
-									className="ios-modal__btn"
+									className="lg-modal__btn"
 									onClick={handleCancelClearAll}
 								>
 									{t("security.cancel")}
 								</button>
 								<button
 									type="button"
-									className="ios-modal__btn ios-modal__btn--danger"
+									className="lg-modal__btn lg-modal__btn--danger"
 									onClick={handleConfirmClearAll}
 								>
 									{t("holiday.clearAll")}

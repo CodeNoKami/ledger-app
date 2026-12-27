@@ -10,21 +10,21 @@ export default function Figures3dInputSection({ values = {}, onFieldChange }) {
 	const { t } = useI18n();
 	return (
 		<>
-			<div className="ios-section-label">
+			<div className="lg-section-label">
 				{t("form.figures3d")}{" "}
-				<span className="ios-field-hint">{t("form.atLeastOneRequired")}</span>
+				<span className="lg-field-hint">{t("form.atLeastOneRequired")}</span>
 			</div>
-			<div className="ios-group">
+			<div className="lg-group">
 				{THREE_D_INPUT_FIELDS.map((field) => (
-					<div className="ios-field-row" key={field.key}>
-						<label className="ios-field-label" htmlFor={field.id}>
+					<div className="lg-field-row" key={field.key}>
+						<label className="lg-field-label" htmlFor={field.id}>
 							{t(field.labelKey)}
 						</label>
 						<input
 							type="number"
 							step="any"
 							id={field.id}
-							className="ios-inline-input tabular"
+							className="lg-inline-input tabular"
 							placeholder="0"
 							value={values[field.key] ?? ""}
 							onChange={(e) =>

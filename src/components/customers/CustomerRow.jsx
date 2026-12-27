@@ -5,7 +5,7 @@ const STICKY_NAME_TD_STYLE = {
 	position: "sticky",
 	left: 0,
 	zIndex: 2,
-	backgroundColor: "var(--ios-grouped-card, var(--ios-card, #1c1c1e))",
+	backgroundColor: "var(--lg-grouped-card, var(--lg-card, #1c1c1e))",
 	boxShadow: "8px 0 10px -10px var(--sticky-table-shadow)",
 };
 
@@ -27,32 +27,32 @@ function CustomerRow({ customer, onEdit, onDelete }) {
 	const phoneText = customer.phoneNo?.trim() || "";
 
 	return (
-		<tr className="ios-customer-tr">
+		<tr className="lg-customer-tr">
 			<td
-				className="ios-customer-td ios-customer-td--name"
+				className="lg-customer-td lg-customer-td--name"
 				style={STICKY_NAME_TD_STYLE}
 			>
 				{customer.name || "-"}
 			</td>
-			<td className="ios-customer-td is-num tabular">{gameXText}</td>
-			<td className="ios-customer-td is-num tabular">{commText}</td>
-			<td className="ios-customer-td is-num tabular">{comm3dText}</td>
-			<td className="ios-customer-td is-num tabular">{gameX3dText}</td>
-			<td className="ios-customer-td is-num tabular">{roundX3dText}</td>
-			<td className="ios-customer-td">{telegramText}</td>
-			<td className="ios-customer-td tabular">{phoneText}</td>
-			<td className="ios-customer-td is-actions">
-				<div className="ios-customer-actions">
+			<td className="lg-customer-td is-num tabular">{gameXText}</td>
+			<td className="lg-customer-td is-num tabular">{commText}</td>
+			<td className="lg-customer-td is-num tabular">{comm3dText}</td>
+			<td className="lg-customer-td is-num tabular">{gameX3dText}</td>
+			<td className="lg-customer-td is-num tabular">{roundX3dText}</td>
+			<td className="lg-customer-td">{telegramText}</td>
+			<td className="lg-customer-td tabular">{phoneText}</td>
+			<td className="lg-customer-td is-actions">
+				<div className="lg-customer-actions">
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--tint"
+						className="lg-pill-btn lg-pill-btn--tint"
 						onClick={() => onEdit?.(customer.id)}
 					>
 						{t("card.edit")}
 					</button>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--danger"
+						className="lg-pill-btn lg-pill-btn--danger"
 						onClick={() => onDelete?.(customer.id)}
 					>
 						{t("card.delete")}

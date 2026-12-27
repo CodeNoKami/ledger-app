@@ -7,6 +7,10 @@ import {
 	DEFAULT_ENTRY_EDIT_LOCK_DURATION,
 	normalizeEntryEditLockDuration,
 } from "../utils/entryEditLock";
+import {
+	getStorageItemWithLegacyMigration,
+	removeStorageItemAndLegacy,
+} from "../utils/legacyStorage";
 
 const sqlite = new SQLiteConnection(CapacitorSQLite);
 const DB_NAME = "ledger_app_db";
@@ -15,11 +19,11 @@ const BATCH_CHUNK_SIZE = 500;
 const LEDGER_WRITE_DRAIN_TIMEOUT_MS = 30000;
 
 const WEB_KEYS = {
-	CUSTOMERS: "pure_ios_ledger_customers_v2",
-	ENTRIES: "pure_ios_ledger_entries_v2",
-	ENTRIES_3D: "pure_ios_ledger_entries_3d_v1",
-	DRAFTS: "pure_ios_ledger_drafts_v1",
-	SETTINGS: "pure_ios_ledger_settings_v2",
+	CUSTOMERS: "pure_lg_ledger_customers_v2",
+	ENTRIES: "pure_lg_ledger_entries_v2",
+	ENTRIES_3D: "pure_lg_ledger_entries_3d_v1",
+	DRAFTS: "pure_lg_ledger_drafts_v1",
+	SETTINGS: "pure_lg_ledger_settings_v2",
 };
 
 function nowISO() {
@@ -300,7 +304,7 @@ function isNativeSQLiteAvailable() {
 function readWeb(key, fallback) {
 	let raw;
 	try {
-		raw = localStorage.getItem(key);
+		raw = getStorageItemWithLegacyMigration(key);
 		return raw ? JSON.parse(raw) : fallback;
 	} catch (error) {
 		const quarantineKey = `${key}__quarantine_${Date.now()}`;
@@ -953,7 +957,7 @@ export async function resetLedgerDatabase() {
 				WEB_KEYS.ENTRIES,
 				WEB_KEYS.ENTRIES_3D,
 			]) {
-				localStorage.removeItem(key);
+				removeStorageItemAndLegacy(key);
 			}
 		} catch (error) {
 			recordLedgerDiagnostic("WEB_DB_RESET_FAILED", "init", error);

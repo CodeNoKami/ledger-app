@@ -363,13 +363,13 @@ export default function PrinterSettingsPage({
 			/>
 
 			<div
-				className="ios-section-label"
+				className="lg-section-label"
 				data-setting-title="Printer Connection"
 			>
 				{t("printer.connection")}
 			</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<IosSegmentedSlider
 						options={TRANSPORTS}
 						value={settings.printerTransport}
@@ -381,26 +381,26 @@ export default function PrinterSettingsPage({
 				</div>
 				{settings.printerTransport === "lan" ? (
 					<form
-						className="ios-group-row ios-group-row--col"
+						className="lg-group-row lg-group-row--col"
 						onSubmit={connectLan}
 					>
-						<label className="ios-setting-title" htmlFor="lanPrinterHost">
+						<label className="lg-setting-title" htmlFor="lanPrinterHost">
 							{t("printer.hostLabel")}
 						</label>
 						<input
 							id="lanPrinterHost"
-							className="ios-input"
+							className="lg-input"
 							autoComplete="off"
 							value={lanHost}
 							onChange={(event) => setLanHost(event.target.value)}
 							placeholder="192.168.1.100"
 						/>
-						<label className="ios-setting-title" htmlFor="lanPrinterPort">
+						<label className="lg-setting-title" htmlFor="lanPrinterPort">
 							{t("printer.tcpPort")}
 						</label>
 						<input
 							id="lanPrinterPort"
-							className="ios-input"
+							className="lg-input"
 							type="number"
 							min="1"
 							max="65535"
@@ -409,22 +409,22 @@ export default function PrinterSettingsPage({
 						/>
 						<button
 							type="submit"
-							className="ios-primary-cta"
+							className="lg-primary-cta"
 							disabled={busy || !isAndroidPrinterAvailable()}
 						>
 							{t("printer.connectLan")}
 						</button>
 						{!isAndroidPrinterAvailable() && (
-							<div className="ios-setting-desc" role="status">
+							<div className="lg-setting-desc" role="status">
 								{t("printer.lanAndroidOnly")}
 							</div>
 						)}
 					</form>
 				) : (
-					<div className="ios-group-row ios-group-row--col">
+					<div className="lg-group-row lg-group-row--col">
 						<button
 							type="button"
-							className="ios-primary-cta"
+							className="lg-primary-cta"
 							disabled={busy || !isAndroidPrinterAvailable()}
 							onClick={() => void openPicker(settings.printerTransport)}
 						>
@@ -433,7 +433,7 @@ export default function PrinterSettingsPage({
 								: t("printer.chooseUsb")}
 						</button>
 						{!isAndroidPrinterAvailable() && (
-							<div className="ios-setting-desc" role="status">
+							<div className="lg-setting-desc" role="status">
 								{t("printer.discoveryAndroidOnly")}
 							</div>
 						)}
@@ -441,17 +441,17 @@ export default function PrinterSettingsPage({
 				)}
 			</div>
 
-			<div className="ios-section-label">{t("printer.paperSlip")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-section-label">{t("printer.paperSlip")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<div>
 						<div
-							className="ios-setting-title"
+							className="lg-setting-title"
 							data-setting-title="Paper Size"
 						>
 							{t("printer.paperSize")}
 						</div>
-						<div className="ios-setting-desc">
+						<div className="lg-setting-desc">
 							{t("printer.paperSizeDescription")}
 						</div>
 					</div>
@@ -462,9 +462,9 @@ export default function PrinterSettingsPage({
 						onChange={(paperSize) => updateSettings({ paperSize })}
 					/>
 				</div>
-				<div className="ios-group-row ios-group-row--col">
+				<div className="lg-group-row lg-group-row--col">
 					<label
-						className="ios-setting-title"
+						className="lg-setting-title"
 						htmlFor="printerFooterNote"
 						data-setting-title="Print Footer Note"
 					>
@@ -472,7 +472,7 @@ export default function PrinterSettingsPage({
 					</label>
 					<textarea
 						id="printerFooterNote"
-						className="ios-inline-input"
+						className="lg-inline-input"
 						rows={2}
 						value={settings.printFooterNote}
 						onChange={(event) =>
@@ -484,24 +484,24 @@ export default function PrinterSettingsPage({
 							maxWidth: "100%",
 							textAlign: "left",
 							padding: "0.6rem 0.75rem",
-							borderRadius: "var(--ios-radius-item)",
+							borderRadius: "var(--lg-radius-item)",
 							resize: "vertical",
 						}}
 					/>
-					<div className="ios-setting-desc">
+					<div className="lg-setting-desc">
 						{t("printer.footerDescription")}
 					</div>
 				</div>
 			</div>
 
 			<div
-				className="ios-section-label"
+				className="lg-section-label"
 				data-setting-title="Connected Printer"
 			>
 				{t("printer.connectedPrinter")}
 			</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -510,18 +510,18 @@ export default function PrinterSettingsPage({
 						}}
 					>
 						<span
-							className="ios-icon"
+							className="lg-icon"
 							style={{
 								backgroundColor: connection.connected
-									? "var(--ios-green)"
-									: "var(--ios-orange)",
+									? "var(--lg-green)"
+									: "var(--lg-orange)",
 							}}
 						>
 							<Printer size={16} />
 						</span>
 						<div style={{ flex: 1 }}>
 							<div
-								className="ios-setting-desc"
+								className="lg-setting-desc"
 								style={{
 									marginBottom: "0.15rem",
 									fontSize: "0.68rem",
@@ -536,7 +536,7 @@ export default function PrinterSettingsPage({
 										? t("printer.savedPrinter")
 										: t("printer.lastPrinter")}
 							</div>
-							<div className="ios-setting-title">
+							<div className="lg-setting-title">
 								{activePrinter?.name || t("printer.noPrinter")}
 							</div>
 							<div
@@ -554,9 +554,9 @@ export default function PrinterSettingsPage({
 										alignItems: "center",
 										padding: "0.12rem 0.45rem",
 										borderRadius: "999px",
-										border: "1px solid var(--ios-border)",
-										background: "var(--ios-fill-2)",
-										color: "var(--ios-label-2)",
+										border: "1px solid var(--lg-border)",
+										background: "var(--lg-fill-2)",
+										color: "var(--lg-label-2)",
 										fontSize: "0.72rem",
 									}}
 								>
@@ -571,31 +571,31 @@ export default function PrinterSettingsPage({
 										borderRadius: "999px",
 										border: `1px solid color-mix(in srgb, ${
 											connection.connected
-												? "var(--ios-green)"
-												: "var(--ios-orange)"
+												? "var(--lg-green)"
+												: "var(--lg-orange)"
 										} 48%, transparent)`,
 										background: `color-mix(in srgb, ${
 											connection.connected
-												? "var(--ios-green)"
-												: "var(--ios-orange)"
+												? "var(--lg-green)"
+												: "var(--lg-orange)"
 										} 18%, transparent)`,
 										color: connection.connected
-											? "var(--ios-green)"
-											: "var(--ios-orange)",
+											? "var(--lg-green)"
+											: "var(--lg-orange)",
 										fontSize: "0.72rem",
 										fontWeight: 700,
 									}}
 								>
 									{t(connection.connected ? "printer.connected" : "printer.notConnected")}
 								</span>
-								<span className="ios-setting-desc tabular">
+								<span className="lg-setting-desc tabular">
 									{settings.paperSize}
 								</span>
 							</div>
 						</div>
 					</div>
 					{activePrinter && (
-						<div className="ios-setting-desc printer-settings-page__metadata">
+						<div className="lg-setting-desc printer-settings-page__metadata">
 							{activeTransport === "bluetooth" &&
 								`MAC address: ${
 									activePrinter.address ||
@@ -626,11 +626,11 @@ export default function PrinterSettingsPage({
 					>
 						<button
 							type="button"
-							className="ios-primary-cta"
+							className="lg-primary-cta"
 							style={{
-								background: "var(--ios-accent-soft)",
-								color: "var(--ios-accent)",
-								border: "1px solid color-mix(in srgb, var(--ios-accent) 28%, transparent)",
+								background: "var(--lg-accent-soft)",
+								color: "var(--lg-accent)",
+								border: "1px solid color-mix(in srgb, var(--lg-accent) 28%, transparent)",
 								opacity: busy || !savedPrinter ? 0.5 : 1,
 								cursor:
 									busy || !savedPrinter ? "not-allowed" : "pointer",
@@ -642,11 +642,11 @@ export default function PrinterSettingsPage({
 						</button>
 						<button
 							type="button"
-							className="ios-primary-cta"
+							className="lg-primary-cta"
 							style={{
-								background: "var(--ios-red-soft)",
-								color: "var(--ios-red)",
-								border: "1px solid color-mix(in srgb, var(--ios-red) 28%, transparent)",
+								background: "var(--lg-red-soft)",
+								color: "var(--lg-red)",
+								border: "1px solid color-mix(in srgb, var(--lg-red) 28%, transparent)",
 								opacity: busy || !connection.connected ? 0.5 : 1,
 								cursor:
 									busy || !connection.connected
@@ -661,12 +661,12 @@ export default function PrinterSettingsPage({
 						{settings.thermalPrinterEnabled && (
 							<button
 								type="button"
-								className="ios-primary-cta"
+								className="lg-primary-cta"
 								style={
 									busy || !connection.connected
 										? {
-												background: "var(--ios-fill-3)",
-												color: "var(--ios-label-3)",
+												background: "var(--lg-fill-3)",
+												color: "var(--lg-label-3)",
 												opacity: 0.5,
 												cursor: "not-allowed",
 										  }
@@ -683,21 +683,21 @@ export default function PrinterSettingsPage({
 			</div>
 
 			{error && (
-				<p className="ios-setting-desc" role="alert">
+				<p className="lg-setting-desc" role="alert">
 					{error}
 				</p>
 			)}
 
 			<div
-				className="ios-section-label"
+				className="lg-section-label"
 				data-setting-title="Receipt Preview"
 			>
 				{t("printer.slipPreview")}
 			</div>
-			<div className="ios-group">
+			<div className="lg-group">
 				<button
 					type="button"
-					className="ios-group-row ios-group-row--btn"
+					className="lg-group-row lg-group-row--btn"
 					aria-label={
 						t(previewExpanded ? "printer.collapsePreview" : "printer.expandPreview")
 					}
@@ -714,8 +714,8 @@ export default function PrinterSettingsPage({
 					}}
 				>
 					<span>
-						<span className="ios-setting-title">{t("printer.receiptPreview")}</span>
-						<span className="ios-setting-desc" style={{ display: "block" }}>
+						<span className="lg-setting-title">{t("printer.receiptPreview")}</span>
+						<span className="lg-setting-desc" style={{ display: "block" }}>
 							{settings.paperSize} {t("printer.paper")}
 						</span>
 					</span>
@@ -734,7 +734,7 @@ export default function PrinterSettingsPage({
 					hidden={!previewExpanded}
 				>
 					{previewExpanded && (
-						<div className="ios-group-row ios-group-row--col">
+						<div className="lg-group-row lg-group-row--col">
 							<div className="printer-slip-preview-scroll">
 								<iframe
 									title={`${settings.paperSize} thermal receipt preview`}
@@ -757,8 +757,8 @@ export default function PrinterSettingsPage({
 										height: "23rem",
 										margin: "0 auto",
 										boxSizing: "border-box",
-										border: "1px solid var(--ios-border)",
-										borderRadius: "var(--ios-radius-item)",
+										border: "1px solid var(--lg-border)",
+										borderRadius: "var(--lg-radius-item)",
 										background: "#fff",
 									}}
 								/>
@@ -770,49 +770,49 @@ export default function PrinterSettingsPage({
 
 			{picker && (
 				<div
-					className="ios-modal-backdrop is-open"
+					className="lg-modal-backdrop is-open"
 					role="presentation"
 					onClick={(event) => {
 						if (event.target === event.currentTarget) closePicker();
 					}}
 				>
 					<div
-						className="ios-modal"
+						className="lg-modal"
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="printerPickerTitle"
 					>
-						<div className="ios-modal__head">
-							<h2 id="printerPickerTitle" className="ios-modal__title">
+						<div className="lg-modal__head">
+							<h2 id="printerPickerTitle" className="lg-modal__title">
 								{t(
 									picker.transport === "bluetooth"
 										? "printer.bluetoothPrinters"
 										: "printer.usbPrinters",
 								)}
 							</h2>
-							<p className="ios-modal__sub">
+							<p className="lg-modal__sub">
 								{picker.transport === "bluetooth"
 									? t("printer.chooseEscPos")
 									: t("printer.usbAdapterHint")}
 							</p>
 						</div>
-						<div className="ios-modal__body">
+						<div className="lg-modal__body">
 							{picker.loading ? (
-								<p className="ios-modal__confirm-text">
+								<p className="lg-modal__confirm-text">
 									{t("printer.searching")}
 								</p>
 							) : picker.error ? (
-								<p className="ios-modal__confirm-text" role="alert">
+								<p className="lg-modal__confirm-text" role="alert">
 									{picker.error}
 								</p>
 							) : picker.devices.length === 0 ? (
-								<p className="ios-modal__confirm-text">
+								<p className="lg-modal__confirm-text">
 									{picker.transport === "bluetooth"
 										? t("printer.noBluetooth")
 										: t("printer.noUsb")}
 								</p>
 							) : (
-								<div className="ios-group">
+								<div className="lg-group">
 									{picker.devices.map((device) => (
 										<button
 											key={`${device.transport}-${
@@ -820,14 +820,14 @@ export default function PrinterSettingsPage({
 												`${device.vendorId}-${device.productId}`
 											}`}
 											type="button"
-											className="ios-group-row ios-group-row--btn"
+											className="lg-group-row lg-group-row--btn"
 											disabled={busy}
 											onClick={() => connectSelectedDevice(device)}
 										>
 											<span
-												className="ios-icon"
+												className="lg-icon"
 												style={{
-													backgroundColor: "var(--ios-blue)",
+													backgroundColor: "var(--lg-blue)",
 												}}
 											>
 												{picker.transport === "bluetooth" ? (
@@ -837,10 +837,10 @@ export default function PrinterSettingsPage({
 												)}
 											</span>
 											<span style={{ flex: 1, textAlign: "left" }}>
-												<span className="ios-setting-title">
+												<span className="lg-setting-title">
 													{device.name}
 												</span>
-												<span className="ios-setting-desc">
+												<span className="lg-setting-desc">
 													{picker.transport === "bluetooth"
 														? device.address
 														: `vendorId ${device.vendorId} · productId ${device.productId}`}
@@ -851,15 +851,15 @@ export default function PrinterSettingsPage({
 								</div>
 							)}
 							{busy && (
-								<p className="ios-modal__confirm-text" role="status">
+								<p className="lg-modal__confirm-text" role="status">
 									{t("printer.connecting")}
 								</p>
 							)}
 						</div>
-						<div className="ios-modal__foot">
+						<div className="lg-modal__foot">
 							<button
 								type="button"
-								className="ios-modal__btn"
+								className="lg-modal__btn"
 								onClick={closePicker}
 							>
 								{t("printer.close")}
@@ -867,7 +867,7 @@ export default function PrinterSettingsPage({
 							{!picker.loading && (
 								<button
 									type="button"
-									className="ios-modal__btn ios-modal__btn--primary"
+									className="lg-modal__btn lg-modal__btn--primary"
 									onClick={() => openPicker(picker.transport)}
 								>
 									{t("printer.searchAgain")}

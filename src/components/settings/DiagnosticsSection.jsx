@@ -101,9 +101,9 @@ export default function DiagnosticsSection({ onToast }) {
 
 	return (
 		<>
-			<div className="ios-section-label">{t("diagnostics.section")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row">
+			<div className="lg-section-label">{t("diagnostics.section")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -113,19 +113,19 @@ export default function DiagnosticsSection({ onToast }) {
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-orange)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-orange)" }}
 						>
 							<Bug size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Developer Mode"
 							>
 								{t("diagnostics.developerMode")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("diagnostics.developerDescription")}
 							</div>
 						</div>
@@ -137,7 +137,7 @@ export default function DiagnosticsSection({ onToast }) {
 					/>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -147,19 +147,19 @@ export default function DiagnosticsSection({ onToast }) {
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<Terminal size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="Eruda Console"
 							>
 								{t("diagnostics.eruda")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{t("diagnostics.erudaDescription")}
 							</div>
 						</div>
@@ -171,7 +171,7 @@ export default function DiagnosticsSection({ onToast }) {
 					/>
 				</div>
 
-				<div className="ios-group-row ios-group-row--col">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -180,19 +180,19 @@ export default function DiagnosticsSection({ onToast }) {
 						}}
 					>
 						<span
-							className="ios-icon"
-							style={{ backgroundColor: "var(--ios-blue)" }}
+							className="lg-icon"
+							style={{ backgroundColor: "var(--lg-blue)" }}
 						>
 							<FileText size={16} />
 						</span>
 						<div>
 							<div
-								className="ios-setting-title"
+								className="lg-setting-title"
 								data-setting-title="View / Copy Last Error"
 							>
 								{t("diagnostics.lastError")}
 							</div>
-							<div className="ios-setting-desc">
+							<div className="lg-setting-desc">
 								{lastError
 									? t("diagnostics.capturedAt", {
 											date: new Date(lastError.timestamp).toLocaleString(),
@@ -203,7 +203,7 @@ export default function DiagnosticsSection({ onToast }) {
 					</div>
 					<button
 						type="button"
-						className="ios-pill-btn ios-pill-btn--tint"
+						className="lg-pill-btn lg-pill-btn--tint"
 						onClick={() => {
 							setLastError(getLatestDiagnostic());
 							setIsViewingError(true);
@@ -217,7 +217,7 @@ export default function DiagnosticsSection({ onToast }) {
 
 			{isViewingError && (
 				<div
-					className="ios-modal-backdrop is-open"
+					className="lg-modal-backdrop is-open"
 					role="presentation"
 					onClick={(event) => {
 						if (event.target === event.currentTarget) {
@@ -226,31 +226,31 @@ export default function DiagnosticsSection({ onToast }) {
 					}}
 				>
 					<section
-						className="ios-modal ios-modal--diagnostics"
+						className="lg-modal lg-modal--diagnostics"
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="diagnostic-error-title"
 					>
 						<button
 							type="button"
-							className="ios-modal__floating-action"
+							className="lg-modal__floating-action"
 							aria-label={t("diagnostics.clearLog")}
 							onClick={handleClearError}
 						>
 							<Trash2 size={15} aria-hidden="true" />
 							<span>{t("diagnostics.clear")}</span>
 						</button>
-						<header className="ios-modal__head">
+						<header className="lg-modal__head">
 							<h2
-								className="ios-modal__title"
+								className="lg-modal__title"
 								id="diagnostic-error-title"
 							>
 								{t("diagnostics.lastError")}
 							</h2>
 						</header>
-						<div className="ios-modal__body">
+						<div className="lg-modal__body">
 							<pre
-								className="ios-preview-box"
+								className="lg-preview-box"
 								style={{
 									maxHeight: "45vh",
 									overflow: "auto",
@@ -263,10 +263,10 @@ export default function DiagnosticsSection({ onToast }) {
 									: t("diagnostics.none")}
 							</pre>
 						</div>
-						<footer className="ios-modal__foot">
+						<footer className="lg-modal__foot">
 							<button
 								type="button"
-								className="ios-modal__btn ios-modal__btn--primary"
+								className="lg-modal__btn lg-modal__btn--primary"
 								disabled={!lastError}
 								onClick={handleCopyError}
 							>
@@ -275,7 +275,7 @@ export default function DiagnosticsSection({ onToast }) {
 							</button>
 							<button
 								type="button"
-								className="ios-modal__btn"
+								className="lg-modal__btn"
 								onClick={() => setIsViewingError(false)}
 							>
 								{t("diagnostics.dismiss")}

@@ -19,15 +19,15 @@ export default function Topbar({
 
 	return (
 		<header
-			className={`ios-topbar ios-glass-material ${
+			className={`lg-topbar lg-glass-material ${
 				isScrolled ? "is-scrolled" : ""
 			}`}
 			id="topbar"
 		>
 			<button
 				type="button"
-				className={`ios-pill-btn ${
-					isHome ? "ios-pill-btn--static" : ""
+				className={`lg-pill-btn ${
+					isHome ? "lg-pill-btn--static" : ""
 				}`}
 				aria-label={isHome ? undefined : t("nav.back")}
 				onClick={
@@ -39,20 +39,20 @@ export default function Topbar({
 				{!isHome && <ChevronLeft size={16} strokeWidth={2.2} />}
 				{isHome && (
 					<span
-						className="ios-topbar__brand"
+						className="lg-topbar__brand"
 						dangerouslySetInnerHTML={{ __html: ledgerLogoSvg }}
 					/>
 				)}
 			</button>
 
-			<div className="ios-topbar__title ios-navigation-title--inline">
+			<div className="lg-topbar__title lg-navigation-title--inline">
 				{titleText}
 			</div>
 
-			<div className="ios-topbar__right">
+			<div className="lg-topbar__right">
 				<button
 					type="button"
-					className={`ios-pill-btn ${path === "/customers" ? "is-active" : ""}`}
+					className={`lg-pill-btn ${path === "/customers" ? "is-active" : ""}`}
 					aria-label={t("nav.customers")}
 					onClick={() =>
 						onNavigate(path === "/customers" ? "/" : "/customers")
@@ -67,7 +67,7 @@ export default function Topbar({
 
 				<button
 					type="button"
-					className={`ios-pill-btn ${
+					className={`lg-pill-btn ${
 						path.startsWith("/settings") ? "is-active" : ""
 					}`}
 					aria-label={t("nav.settings")}

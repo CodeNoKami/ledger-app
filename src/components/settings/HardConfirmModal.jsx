@@ -39,26 +39,26 @@ function HardConfirmModalBody({
 
 	return (
 		<div
-			className="ios-modal-backdrop is-open"
+			className="lg-modal-backdrop is-open"
 			onClick={() => {
 				if (submitting) return;
 				haptic("light");
 				onClose?.();
 			}}
 		>
-			<div className="ios-modal" onClick={(e) => e.stopPropagation()}>
-				<div className="ios-modal__head">
-					<h3 className="ios-modal__title">{title}</h3>
-					<p className="ios-modal__sub">{description}</p>
+			<div className="lg-modal" onClick={(e) => e.stopPropagation()}>
+				<div className="lg-modal__head">
+					<h3 className="lg-modal__title">{title}</h3>
+					<p className="lg-modal__sub">{description}</p>
 				</div>
 
-				<div className="ios-modal__body">
-					<p className="ios-modal__confirm-text">
+				<div className="lg-modal__body">
+					<p className="lg-modal__confirm-text">
 						{t("confirm.typeToConfirm", { word: confirmWord })}
 					</p>
 					<input
 						type="text"
-						className="ios-inline-input"
+						className="lg-inline-input"
 						style={{
 							maxWidth: "100%",
 							width: "100%",
@@ -72,16 +72,16 @@ function HardConfirmModalBody({
 						autoFocus
 					/>
 					{actionError ? (
-						<p role="alert" className="ios-modal__confirm-text">
+						<p role="alert" className="lg-modal__confirm-text">
 							{actionError}
 						</p>
 					) : null}
 				</div>
 
-				<div className="ios-modal__foot">
+				<div className="lg-modal__foot">
 					<button
 						type="button"
-						className="ios-modal__btn"
+						className="lg-modal__btn"
 						disabled={submitting}
 						onClick={() => {
 							haptic("light");
@@ -92,7 +92,7 @@ function HardConfirmModalBody({
 					</button>
 					<button
 						type="button"
-						className="ios-modal__btn ios-modal__btn--danger"
+						className="lg-modal__btn lg-modal__btn--danger"
 						disabled={!isMatched || submitting}
 						style={{ opacity: isMatched && !submitting ? 1 : 0.4 }}
 						onClick={handleConfirm}

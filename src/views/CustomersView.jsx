@@ -18,7 +18,7 @@ export default function CustomersView({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{t("page.customers")}
 			</h1>
 

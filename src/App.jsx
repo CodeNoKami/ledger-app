@@ -502,13 +502,13 @@ function LedgerShell() {
 
     const syncFontMode = async () => {
       const isOnline = typeof navigator !== "undefined" && navigator.onLine;
-      root.setAttribute("data-ios-font", font);
+      root.setAttribute("data-lg-font", font);
 
       if (!isOnline) {
         root.classList.remove("font-online");
         root.classList.add("font-offline");
-        root.style.removeProperty("--ios-font");
-        root.style.removeProperty("--ios-font-rounded");
+        root.style.removeProperty("--lg-font");
+        root.style.removeProperty("--lg-font-rounded");
         return;
       }
 
@@ -524,8 +524,8 @@ function LedgerShell() {
       }
 
       if (!active) return;
-      root.style.setProperty("--ios-font", preset.fontFamily);
-      root.style.setProperty("--ios-font-rounded", preset.fontFamily);
+      root.style.setProperty("--lg-font", preset.fontFamily);
+      root.style.setProperty("--lg-font-rounded", preset.fontFamily);
       root.classList.remove("font-offline");
       root.classList.add("font-online");
     };
@@ -570,8 +570,8 @@ function LedgerShell() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-ios-theme", theme);
-    document.documentElement.setAttribute("data-ios-accent", accent);
+    document.documentElement.setAttribute("data-lg-theme", theme);
+    document.documentElement.setAttribute("data-lg-accent", accent);
     try {
       savePrefs({
         theme,
@@ -1505,7 +1505,7 @@ function LedgerShell() {
       />
 
       <main
-        className="ios-container ios-safe-area"
+        className="lg-container lg-safe-area"
         id="appRoot"
         ref={appRootRef}
       >
@@ -1730,7 +1730,7 @@ function LedgerShell() {
       />
       {developerMode && activeErrorLog && (
         <div
-          className="ios-modal-backdrop is-open"
+          className="lg-modal-backdrop is-open"
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
@@ -1739,14 +1739,14 @@ function LedgerShell() {
           }}
         >
           <section
-            className="ios-modal ios-modal--diagnostics"
+            className="lg-modal lg-modal--diagnostics"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="ledger-error-title"
           >
             <button
               type="button"
-              className="ios-modal__floating-action"
+              className="lg-modal__floating-action"
               aria-label="Clear diagnostic error log"
               onClick={() => {
                 try {
@@ -1762,22 +1762,22 @@ function LedgerShell() {
               <Trash2 size={15} aria-hidden="true" />
               <span>Clear</span>
             </button>
-            <header className="ios-modal__head">
-              <h2 className="ios-modal__title" id="ledger-error-title">
+            <header className="lg-modal__head">
+              <h2 className="lg-modal__title" id="ledger-error-title">
                 {activeErrorLog.source === "db-recovery"
                   ? "Ledger recovery error"
                   : "Application error"}
               </h2>
             </header>
-            <div className="ios-modal__body">
-              <pre className="ios-preview-box ios-preview-box--wrapped">
+            <div className="lg-modal__body">
+              <pre className="lg-preview-box lg-preview-box--wrapped">
                 {JSON.stringify(activeErrorLog, null, 2)}
               </pre>
             </div>
-            <footer className="ios-modal__foot ios-modal__foot--wrap">
+            <footer className="lg-modal__foot lg-modal__foot--wrap">
               <button
                 type="button"
-                className="ios-modal__btn"
+                className="lg-modal__btn"
                 onClick={async () => {
                   try {
                     await copyDiagnosticError(activeErrorLog);
@@ -1791,7 +1791,7 @@ function LedgerShell() {
               </button>
               <button
                 type="button"
-                className="ios-modal__btn"
+                className="lg-modal__btn"
                 aria-label="Dismiss error details"
                 onClick={() => setActiveErrorLog(null)}
               >
@@ -1801,7 +1801,7 @@ function LedgerShell() {
                 <>
                   <button
                     type="button"
-                    className="ios-modal__btn"
+                    className="lg-modal__btn"
                     disabled={resettingLedger}
                     onClick={forceRetryLedgerLoad}
                   >
@@ -1809,7 +1809,7 @@ function LedgerShell() {
                   </button>
                   <button
                     type="button"
-                    className="ios-modal__btn ios-modal__btn--primary"
+                    className="lg-modal__btn lg-modal__btn--primary"
                     disabled={resettingLedger}
                     onClick={() => backupFileInputRef.current?.click()}
                   >
@@ -1832,18 +1832,18 @@ function LedgerShell() {
       <Toast message={toastMsg} />
 
       {undoAction && (
-        <div className="ios-undo-toast" role="status" aria-live="polite">
-          <span className="ios-undo-toast__message">
+        <div className="lg-undo-toast" role="status" aria-live="polite">
+          <span className="lg-undo-toast__message">
             {toastMsg || t("undo.deleted")}
           </span>
           <button
             type="button"
-            className="ios-pill-btn ios-pill-btn--tint"
+            className="lg-pill-btn lg-pill-btn--tint"
             onClick={handleUndoDelete}
           >
             <span>{t("undo.action")}</span>
             <span
-              className="ios-undo-countdown"
+              className="lg-undo-countdown"
               aria-label={t("undo.secondsRemaining", { count: undoSeconds })}
             >
               {undoSeconds}s

@@ -172,7 +172,7 @@ export default function YearlySummaryView({ entries = [], entries3d = [] }) {
 						{t("yearly.eyebrow")}
 					</p>
 					<h1
-						className="ios-large-title ios-navigation-title--large"
+						className="lg-large-title lg-navigation-title--large"
 						id="yearly-summary-title"
 					>
 						{t("yearly.title")}

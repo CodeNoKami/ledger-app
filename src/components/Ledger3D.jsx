@@ -168,16 +168,16 @@ export default function Ledger3D({
 	return (
 		<>
 			<h1
-				className={`ios-large-title ios-navigation-title--large ${
+				className={`lg-large-title lg-navigation-title--large ${
 					isScrolled ? "is-scrolled" : ""
 				}`}
 			>
 				{t("page.calculations3d")}
 			</h1>
 
-			<div className="ios-group">
-				<div className="ios-group-row ios-date-filter-row">
-					<div className="ios-date-filter-picker">
+			<div className="lg-group">
+				<div className="lg-group-row lg-date-filter-row">
+					<div className="lg-date-filter-picker">
 						<CustomDatePicker
 							id="filter3dDateInput"
 							ariaLabel={t("ledger.filterDate")}
@@ -191,17 +191,17 @@ export default function Ledger3D({
 						/>
 					</div>
 
-					<div className="ios-date-filter-actions">
+					<div className="lg-date-filter-actions">
 						<button
 							type="button"
-							className={`ios-chip ${!activeShowAll ? "is-active" : ""}`}
+							className={`lg-chip ${!activeShowAll ? "is-active" : ""}`}
 							onClick={handleToday}
 						>
 							{t("ledger.today")}
 						</button>
 						<button
 							type="button"
-							className={`ios-chip ${activeShowAll ? "is-active" : ""}`}
+							className={`lg-chip ${activeShowAll ? "is-active" : ""}`}
 							onClick={handleToggleAll}
 						>
 							<ListFilter size={13} />
@@ -210,7 +210,7 @@ export default function Ledger3D({
 					</div>
 				</div>
 
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<div
 						style={{
 							display: "flex",
@@ -219,10 +219,10 @@ export default function Ledger3D({
 							flex: 1,
 						}}
 					>
-						<Search size={15} style={{ color: "var(--ios-label-3)" }} />
+						<Search size={15} style={{ color: "var(--lg-label-3)" }} />
 						<input
 							type="text"
-							className="ios-inline-input"
+							className="lg-inline-input"
 							style={{
 								maxWidth: "100%",
 								width: "100%",
@@ -235,7 +235,7 @@ export default function Ledger3D({
 						{searchQuery && (
 							<button
 								type="button"
-								className="ios-search-close"
+								className="lg-search-close"
 								aria-label={t("ledger.clearSearch3d")}
 								onClick={() => setSearchQuery("")}
 							>
@@ -245,22 +245,22 @@ export default function Ledger3D({
 					</div>
 				</div>
 
-				<div className="ios-group-row">
-					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+				<div className="lg-group-row">
+					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
 						{summaryStats.count}{" "}
 						{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
 						{activeShowAll
 							? t("ledger.allDates")
 							: ` · ${formatSlashDate(activeDate)}`}
 					</div>
-					<div className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
 						{t("ledger.net")}{" "}
 						<strong
 							className={
 								summaryStats.netTotal > 0
-									? "ios-pos"
+									? "lg-pos"
 									: summaryStats.netTotal < 0
-									? "ios-neg"
+									? "lg-neg"
 									: ""
 							}
 						>
@@ -269,7 +269,7 @@ export default function Ledger3D({
 						</strong>
 					</div>
 				</div>
-				<div className="ios-group-row">
+				<div className="lg-group-row">
 					<IosSegmentedSlider
 						options={[
 							{ value: "entries", label: t("ledger.entriesTab") },
@@ -297,8 +297,8 @@ export default function Ledger3D({
 			) : isSearchPending ? (
 				<ListLoadingSkeleton label={t("ledger.filtering3d")} />
 			) : paginatedEntries.length === 0 ? (
-				<div className="ios-group">
-					<div className="ios-empty">
+				<div className="lg-group">
+					<div className="lg-empty">
 						{debouncedSearchQuery.trim()
 							? t("ledger.noMatch3d", {
 									query: debouncedSearchQuery.trim(),
@@ -311,7 +311,7 @@ export default function Ledger3D({
 						{hasActiveFilters ? (
 							<button
 								type="button"
-								className="ios-pill-btn ios-pill-btn--tint ios-filter-reset"
+								className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
 								onClick={resetFilters}
 							>
 								{t("ledger.resetFilter")}
@@ -346,7 +346,7 @@ export default function Ledger3D({
 
 			<button
 				type="button"
-				className={`ios-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
+				className={`lg-fab ${isKeyboardOpen ? "is-keyboard-open" : ""}`}
 				aria-label={t("page.newCalculation3d")}
 				aria-hidden={isKeyboardOpen}
 				onClick={onCreate3d}

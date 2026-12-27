@@ -74,110 +74,110 @@ export default function CustomerFormSection({
 
 	return (
 		<form onSubmit={handleSubmit}>
-			<div className="ios-section-label">
+			<div className="lg-section-label">
 				{t(editingCust ? "customer.edit" : "customer.add")}
 			</div>
-			<div className="ios-group">
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custName">
+			<div className="lg-group">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custName">
 						{t("customer.name")}
 					</label>
 					<input
 						type="text"
 						id="custName"
-						className="ios-inline-input"
+						className="lg-inline-input"
 						placeholder={t("customer.name")}
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custGameX">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custGameX">
 						{t("customer.gameX2d")}
 					</label>
 					<input
 						type="number"
 						step="any"
 						id="custGameX"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						placeholder="80"
 						value={gameX}
 						onChange={(e) => setGameX(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custCommission">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custCommission">
 						{t("customer.commission2d")}
 					</label>
 					<input
 						type="number"
 						step="any"
 						id="custCommission"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						placeholder="10"
 						value={commission}
 						onChange={(e) => setCommission(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custCommission3d">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custCommission3d">
 						{t("customer.commission3d")}
 					</label>
 					<input
 						type="number"
 						step="any"
 						id="custCommission3d"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						placeholder="24"
 						value={commission3d}
 						onChange={(e) => setCommission3d(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custGameX3d">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custGameX3d">
 						{t("customer.directX3d")}
 					</label>
 					<input
 						type="number"
 						step="any"
 						id="custGameX3d"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						placeholder="550"
 						value={gameX3d}
 						onChange={(e) => setGameX3d(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custRoundX3d">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custRoundX3d">
 						{t("customer.roundX3d")}
 					</label>
 					<input
 						type="number"
 						step="any"
 						id="custRoundX3d"
-						className="ios-inline-input tabular"
+						className="lg-inline-input tabular"
 						placeholder="10"
 						value={roundX3d}
 						onChange={(e) => setRoundX3d(e.target.value)}
 					/>
 				</div>
 
-				<div className="ios-field-row">
-					<label className="ios-field-label" htmlFor="custTelegram">
+				<div className="lg-field-row">
+					<label className="lg-field-label" htmlFor="custTelegram">
 						{t("customer.telegram")}
-						<span className="ios-field-hint">
+						<span className="lg-field-hint">
 							{t("customer.usernameRequired")}
 						</span>
 					</label>
 					<input
 						type="text"
 						id="custTelegram"
-						className="ios-inline-input"
+						className="lg-inline-input"
 						placeholder="@username"
 						value={telegram}
 						onChange={(e) => setTelegram(e.target.value)}
@@ -185,17 +185,17 @@ export default function CustomerFormSection({
 				</div>
 
 				{!hasUsername && (
-					<div className="ios-field-row">
-						<label className="ios-field-label" htmlFor="custPhoneNo">
+					<div className="lg-field-row">
+						<label className="lg-field-label" htmlFor="custPhoneNo">
 							{t("customer.phoneNo")}
-							<span className="ios-field-hint">
+							<span className="lg-field-hint">
 								{t("customer.phoneRequired")}
 							</span>
 						</label>
 						<input
 							type="tel"
 							id="custPhoneNo"
-							className="ios-inline-input tabular"
+							className="lg-inline-input tabular"
 							placeholder="09xxxxxxxxx"
 							value={phoneNo}
 							onChange={(e) => setPhoneNo(e.target.value)}
@@ -205,7 +205,7 @@ export default function CustomerFormSection({
 			</div>
 
 			<div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
-				<button type="submit" className="ios-primary-cta">
+				<button type="submit" className="lg-primary-cta">
 					<span>
 						{t(editingCust ? "customer.saveChanges" : "customer.add")}
 					</span>
@@ -213,7 +213,7 @@ export default function CustomerFormSection({
 				{editingCust && (
 					<button
 						type="button"
-						className="ios-pill-btn"
+						className="lg-pill-btn"
 						style={{ minHeight: "2.75rem", padding: "0 1rem" }}
 						onClick={() => onSetEditingId?.(null)}
 					>

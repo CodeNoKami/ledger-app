@@ -61,9 +61,9 @@ export default function CompoundScheduleSection({
 
 	return (
 		<>
-			<div className="ios-section-label">{t("calendar.section")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row ios-group-row--col">
+			<div className="lg-section-label">{t("calendar.section")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row lg-group-row--col">
 					<div
 						style={{
 							display: "flex",
@@ -83,19 +83,19 @@ export default function CompoundScheduleSection({
 							}}
 						>
 							<span
-								className="ios-icon"
-								style={{ backgroundColor: "var(--ios-orange)" }}
+								className="lg-icon"
+								style={{ backgroundColor: "var(--lg-orange)" }}
 							>
 								<CalendarRange size={16} />
 							</span>
 							<div>
 								<div
-									className="ios-setting-title"
+									className="lg-setting-title"
 									data-setting-title="Start Week Marker"
 								>
 									{t("calendar.startWeek")}
 								</div>
-								<div className="ios-setting-desc">
+								<div className="lg-setting-desc">
 									{markerDate
 										? t("calendar.startWeekSet", {
 												date: formatSlashDate(markerDate),
@@ -108,7 +108,7 @@ export default function CompoundScheduleSection({
 						{markerDate && (
 							<button
 								type="button"
-								className="ios-pill-btn"
+								className="lg-pill-btn"
 								onClick={handleClearMarker}
 								aria-label={t("calendar.clearStartWeek")}
 							>

@@ -193,7 +193,7 @@ function CalcFormInner({
 
 	return (
 		<>
-			<h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+			<h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
 				{editingEntry
 					? t("form.editCalculation")
 					: isDraftSession
@@ -237,7 +237,7 @@ function CalcFormInner({
 					{!editingEntry && (
 						<button
 							type="button"
-							className="ios-pill-btn"
+							className="lg-pill-btn"
 							style={{ flex: "0 0 auto", paddingInline: "1rem" }}
 							onClick={handleSaveDraft}
 						>
@@ -245,7 +245,7 @@ function CalcFormInner({
 							<span>{t("form.saveToDraft")}</span>
 						</button>
 					)}
-					<button type="submit" className="ios-primary-cta" style={{ flex: 1, marginTop: 0 }}>
+					<button type="submit" className="lg-primary-cta" style={{ flex: 1, marginTop: 0 }}>
 						<Check size={18} strokeWidth={2.4} />
 						<span>{t("form.done")}</span>
 					</button>

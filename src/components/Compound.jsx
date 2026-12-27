@@ -360,17 +360,17 @@ export default function Compound({
 
   return (
     <>
-      <h1 className={`ios-large-title ios-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
+      <h1 className={`lg-large-title lg-navigation-title--large ${isScrolled ? "is-scrolled" : ""}`}>
         {t("nav.tab.compound")}
       </h1>
 
       {/* Date Range & Customer Filter */}
-      <div className="ios-group">
-        <div className="ios-group-row" style={{ gap: "0.65rem" }}>
+      <div className="lg-group">
+        <div className="lg-group-row" style={{ gap: "0.65rem" }}>
           <div style={{ flex: 1 }}>
             <label
               htmlFor="compoundStartDate"
-              className="ios-cell-label"
+              className="lg-cell-label"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -395,7 +395,7 @@ export default function Compound({
           <div style={{ flex: 1 }}>
             <label
               htmlFor="compoundEndDate"
-              className="ios-cell-label"
+              className="lg-cell-label"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -418,7 +418,7 @@ export default function Compound({
           </div>
         </div>
 
-        <div className="ios-group-row ios-group-row--col">
+        <div className="lg-group-row lg-group-row--col">
           <div
             style={{
               display: "flex",
@@ -430,7 +430,7 @@ export default function Compound({
             }}
           >
             <span
-              className="ios-cell-label"
+              className="lg-cell-label"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -440,14 +440,14 @@ export default function Compound({
               <Users size={13} />
               <span>{t("compound.customerFilter")}</span>
             </span>
-            <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+            <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
               {customerOptions.length}{" "}
               {t(customerOptions.length === 1 ? "compound.customer" : "compound.customers")}
             </span>
           </div>
 
           {customerOptions.length === 0 ? (
-            <div className="ios-calc-sub">{t("compound.noCustomers")}</div>
+            <div className="lg-calc-sub">{t("compound.noCustomers")}</div>
           ) : (
             <>
               <CustomSelect
@@ -476,7 +476,7 @@ export default function Compound({
                     <button
                       key={c.id}
                       type="button"
-                      className={`ios-chip ${active ? "is-active" : ""}`}
+                      className={`lg-chip ${active ? "is-active" : ""}`}
                       onClick={() => setSelectedCustomerId(String(c.id))}
                     >
                       {c.name}
@@ -491,10 +491,10 @@ export default function Compound({
 
       {/* Weekly Summary Box */}
       <article
-        className="ios-group"
-        style={{ border: "1px solid var(--ios-border)" }}
+        className="lg-group"
+        style={{ border: "1px solid var(--lg-border)" }}
       >
-        <div className="ios-calc-head">
+        <div className="lg-calc-head">
           <div>
             <div
               style={{
@@ -507,7 +507,7 @@ export default function Compound({
               }}
             >
               <h2
-                className="ios-calc-name"
+                className="lg-calc-name"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -515,8 +515,8 @@ export default function Compound({
                 }}
               >
                 <span
-                  className="ios-icon"
-                  style={{ backgroundColor: "var(--ios-orange)" }}
+                  className="lg-icon"
+                  style={{ backgroundColor: "var(--lg-orange)" }}
                 >
                   <Sigma size={16} />
                 </span>
@@ -525,73 +525,73 @@ export default function Compound({
                   {selectedCustomer ? selectedCustomer.name : t("compound.weeklySummary")}
                 </span>
               </h2>
-              <span className="ios-calc-sub tabular" style={{ marginTop: 0 }}>
+              <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
                 {t("compound.summary")}
               </span>
             </div>
-            <div className="ios-calc-sub tabular">
+            <div className="lg-calc-sub tabular">
               {startDate ? formatSlashDate(startDate) : "—"} –{" "}
               {endDate ? formatSlashDate(endDate) : "—"}
-              <span className="ios-calc-meta-separator"> </span>
+              <span className="lg-calc-meta-separator"> </span>
               {weeklySummary.count}{" "}
               {t(weeklySummary.count === 1 ? "compound.card" : "compound.cards")}
             </div>
           </div>
         </div>
 
-        <div className="ios-calc-grid tabular">
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.totalMSellESell")}</div>
-            <div className="ios-cell-value">
+        <div className="lg-calc-grid tabular">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.totalMSellESell")}</div>
+            <div className="lg-cell-value">
               {formatNumber(weeklySummary.morning)} /{" "}
               {formatNumber(weeklySummary.evening)}
             </div>
           </div>
 
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.totalMWinEWin")}</div>
-            <div className="ios-cell-value">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.totalMWinEWin")}</div>
+            <div className="lg-cell-value">
               {formatNumber(weeklySummary.morningWin)} /{" "}
               {formatNumber(weeklySummary.eveningWin)}
             </div>
           </div>
 
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.totalAdvance")}</div>
-            <div className="ios-cell-value">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.totalAdvance")}</div>
+            <div className="lg-cell-value">
               {formatNumber(weeklySummary.advance)}
             </div>
           </div>
 
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.netSign")}</div>
-            <div className="ios-cell-value">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.netSign")}</div>
+            <div className="lg-cell-value">
               {weeklySummary.sign}
               {formatNumber(Math.abs(weeklySummary.netTotal))}
             </div>
           </div>
 
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.afterCommission")}</div>
-            <div className="ios-cell-value">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.afterCommission")}</div>
+            <div className="lg-cell-value">
               {formatNumber(weeklySummary.afterCommission)}
             </div>
           </div>
 
-          <div className="ios-calc-cell">
-            <div className="ios-cell-label">{t("compound.weeklyWin")}</div>
-            <div className="ios-cell-value">
+          <div className="lg-calc-cell">
+            <div className="lg-cell-label">{t("compound.weeklyWin")}</div>
+            <div className="lg-cell-value">
               {formatNumber(weeklySummary.prizePool)}
             </div>
           </div>
         </div>
 
-        <div className="ios-calc-foot">
+        <div className="lg-calc-foot">
           <div>
-            <div className="ios-cell-label">{t("compound.weeklyTotal")}</div>
+            <div className="lg-cell-label">{t("compound.weeklyTotal")}</div>
             <div
-              className={`ios-result-amount tabular ${
-                isPos ? "ios-pos" : isNeg ? "ios-neg" : ""
+              className={`lg-result-amount tabular ${
+                isPos ? "lg-pos" : isNeg ? "lg-neg" : ""
               }`}
             >
               {isPos ? "+" : ""}
@@ -599,10 +599,10 @@ export default function Compound({
             </div>
           </div>
 
-          <div className="ios-calc-actions">
+          <div className="lg-calc-actions">
             <button
               type="button"
-              className={`ios-pill-btn ios-pill-btn--tint ios-copy-btn ${
+              className={`lg-pill-btn lg-pill-btn--tint lg-copy-btn ${
                 copied ? "is-copied" : ""
               }`}
               onClick={handleCopySummary}
@@ -611,7 +611,7 @@ export default function Compound({
               }
             >
               <span
-                className="ios-copy-icon-wrap"
+                className="lg-copy-icon-wrap"
                 key={copied ? "check" : "copy"}
               >
                 {copied ? (
@@ -624,7 +624,7 @@ export default function Compound({
             </button>
             <button
               type="button"
-              className="ios-pill-btn"
+              className="lg-pill-btn"
               onClick={handleShareSummary}
               aria-label={t("compound.shareSummary")}
             >
@@ -637,8 +637,8 @@ export default function Compound({
 
       {/* Filtered Customer Cards */}
       {paginatedEntries.length === 0 ? (
-        <div className="ios-group">
-          <div className="ios-empty">
+        <div className="lg-group">
+          <div className="lg-empty">
             {t("compound.noEntries", {
               customer: selectedCustomer ? selectedCustomer.name : t("compound.customer"),
             })}

@@ -10,18 +10,18 @@ export default function ResultPreviewSection({
 	const { t } = useI18n();
 	return (
 		<>
-			<div className="ios-section-label">{t("form.resultPreview")}</div>
-			<div className="ios-group">
-				<div className="ios-group-row tabular">
-					<span className="ios-calc-sub" style={{ marginTop: 0 }}>
+			<div className="lg-section-label">{t("form.resultPreview")}</div>
+			<div className="lg-group">
+				<div className="lg-group-row tabular">
+					<span className="lg-calc-sub" style={{ marginTop: 0 }}>
 						(2) {step2.toLocaleString()} − (1) {step1.toLocaleString()}
 					</span>
 					<span
-						className={`ios-result-amount tabular ${
+						className={`lg-result-amount tabular ${
 							shownResult > 0
-								? "ios-pos"
+								? "lg-pos"
 								: shownResult < 0
-								? "ios-neg"
+								? "lg-neg"
 								: ""
 						}`}
 					>
@@ -32,25 +32,25 @@ export default function ResultPreviewSection({
 
 			{submitFeedback && (
 				<div
-					className="ios-group"
+					className="lg-group"
 					role="alert"
 					style={{
-						backgroundColor: "var(--ios-red-soft)",
-						border: "0.5px solid var(--ios-red)",
+						backgroundColor: "var(--lg-red-soft)",
+						border: "0.5px solid var(--lg-red)",
 						marginBottom: "0.75rem",
 					}}
 				>
 					<div
-						className="ios-group-row"
+						className="lg-group-row"
 						style={{ justifyContent: "flex-start", gap: "0.5rem" }}
 					>
 						<AlertCircle
 							size={18}
-							style={{ color: "var(--ios-red)", flexShrink: 0 }}
+							style={{ color: "var(--lg-red)", flexShrink: 0 }}
 						/>
 						<span
 							style={{
-								color: "var(--ios-red)",
+								color: "var(--lg-red)",
 								fontSize: "0.84rem",
 								fontWeight: 600,
 								lineHeight: 1.4,
