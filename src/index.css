@@ -1574,6 +1574,93 @@
     white-space: pre;
   }
 
+  .drive-snapshot-json--viewer {
+    display: flex;
+    flex-direction: column;
+    font-variant-numeric: tabular-nums;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .drive-snapshot-json__row {
+    display: grid;
+    grid-template-columns: 2.6rem 1.6rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.65rem;
+    line-height: 1.45;
+    white-space: pre;
+  }
+
+  .drive-snapshot-json__lineno {
+    text-align: right;
+    color: var(--lg-label-3);
+    opacity: 0.65;
+    user-select: none;
+    -webkit-user-select: none;
+    padding-right: 0.25rem;
+  }
+
+  .drive-snapshot-json__fold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+
+  .drive-snapshot-json__fold-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--lg-label-2);
+    font-size: 0.92rem;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color 120ms var(--lg-ease),
+      border-color 120ms var(--lg-ease),
+      color 120ms var(--lg-ease);
+  }
+
+  .drive-snapshot-json__fold-btn:hover {
+    border-color: var(--lg-border);
+    background: var(--lg-fill-3);
+    color: var(--lg-label);
+  }
+
+  .drive-snapshot-json__fold-btn:active {
+    background: var(--lg-fill-2);
+    transform: scale(0.95);
+  }
+
+  .drive-snapshot-json__fold-btn:focus-visible {
+    outline: 2px solid var(--lg-accent);
+    outline-offset: 1px;
+  }
+
+  .drive-snapshot-json__code {
+    min-width: 0;
+  }
+
+  .drive-snapshot-json__ellipsis {
+    margin-inline: 0.3rem;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--lg-border);
+    border-radius: 5px;
+    background: var(--lg-fill-3);
+    color: var(--lg-label-2);
+    font-family: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
   .drive-snapshot-json__key {
     color: #8ab4f8;
   }
