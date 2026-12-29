@@ -137,7 +137,8 @@ ledger-app/
 │   │   │   └── CustomerRow.jsx
 │   │   ├── icon/
 │   │   │   ├── Icon2D.jsx
-│   │   │   └── Icon3D.jsx
+│   │   │   ├── Icon3D.jsx
+│   │   │   └── LedgerLogo.jsx
 │   │   ├── settings/
 │   │   │   ├── AboutPrivacySection.jsx
 │   │   │   ├── AppearanceSection.jsx
