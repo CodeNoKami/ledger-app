@@ -3,614 +3,621 @@
    ================================ */
 
 @layer components {
-	.lg-copy-btn.is-copied {
-		color: var(--lg-green, #30d158);
-	}
+  .lg-copy-btn.is-copied {
+    color: var(--lg-green, #30d158);
+  }
 
-	.lg-copy-icon-wrap {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		animation: lg-copy-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
+  .lg-copy-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    animation: lg-copy-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-	/* ================================
+  /* ================================
    Custom Select (iOS Style)
    ================================ */
-	.lg-custom-select {
-		position: relative;
-		min-width: 0;
-	}
+  .lg-custom-select {
+    position: relative;
+    min-width: 0;
+  }
 
-	.lg-custom-select--block {
-		width: 100%;
-	}
+  .lg-custom-select--block {
+    width: 100%;
+  }
 
-	.lg-custom-select--inline {
-		width: auto;
-		max-width: 65%;
-		flex-shrink: 0;
-	}
+  .lg-custom-select--inline {
+    width: auto;
+    max-width: 65%;
+    flex-shrink: 0;
+  }
 
-	.lg-custom-select.is-disabled {
-		opacity: 0.55;
-		pointer-events: none;
-	}
+  .lg-custom-select.is-disabled {
+    opacity: 0.55;
+    pointer-events: none;
+  }
 
-	.lg-custom-select__trigger {
-		width: 100%;
-		border-radius: var(--lg-radius-item, 12px);
-		border: 1px solid var(--lg-border);
-		background: var(--lg-fill-3);
-		color: var(--lg-label);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.45rem;
-		text-align: left;
-		font-family: inherit;
-		font-size: 0.92rem;
-		cursor: pointer;
-		transition: border-color var(--lg-motion-fast) var(--lg-ease),
-			background-color var(--lg-motion-fast) var(--lg-ease),
-			transform var(--lg-motion-fast) var(--lg-ease-spring);
-	}
+  .lg-custom-select__trigger {
+    width: 100%;
+    border-radius: var(--lg-radius-item, 12px);
+    border: 2px solid var(--lg-border);
+    background: var(--lg-fill-3);
+    color: var(--lg-label);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition:
+      border-color var(--lg-motion-fast) var(--lg-ease),
+      background-color var(--lg-motion-fast) var(--lg-ease),
+      transform var(--lg-motion-fast) var(--lg-ease-spring);
+  }
 
-	.lg-custom-select__trigger:active {
-		transform: scale(0.985);
-	}
+  .lg-custom-select__trigger:active {
+    transform: scale(0.985);
+  }
 
-	.lg-custom-select--block .lg-custom-select__trigger {
-		min-height: var(--lg-touch-target-min, 44px);
-		padding: 0.48rem 0.75rem;
-	}
+  .lg-custom-select--block .lg-custom-select__trigger {
+    min-height: var(--lg-touch-target-min, 44px);
+    padding: 0.48rem 0.75rem;
+  }
 
-	.lg-custom-select--inline .lg-custom-select__trigger {
-		min-height: var(--lg-touch-target-min, 44px);
-		padding: 0.35rem 0.65rem;
-		justify-content: flex-end;
-	}
+  .lg-custom-select--inline .lg-custom-select__trigger {
+    min-height: var(--lg-touch-target-min, 44px);
+    padding: 0.35rem 0.65rem;
+    justify-content: flex-end;
+  }
 
-	.lg-custom-select__trigger:focus-visible,
-	.lg-custom-select.is-open .lg-custom-select__trigger {
-		outline: none;
-		border-color: var(--lg-accent);
-		background: var(--lg-fill-2);
-	}
+  .lg-custom-select__trigger:focus-visible,
+  .lg-custom-select.is-open .lg-custom-select__trigger {
+    outline: none;
+    border-color: var(--lg-accent);
+    background: var(--lg-fill-2);
+  }
 
-	.lg-custom-select__value {
-		display: flex;
-		align-items: baseline;
-		gap: 0.38rem;
-		min-width: 0;
-		flex: 1;
-		overflow: hidden;
-	}
+  .lg-custom-select__value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.38rem;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
 
-	.lg-custom-select--inline .lg-custom-select__value {
-		justify-content: flex-end;
-	}
+  .lg-custom-select--inline .lg-custom-select__value {
+    justify-content: flex-end;
+  }
 
-	.lg-custom-select__primary {
-		font-weight: 500;
-		color: var(--lg-label);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+  .lg-custom-select__primary {
+    font-weight: 500;
+    color: var(--lg-label);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-	.lg-custom-select__sub {
-		font-size: 0.8rem;
-		color: var(--lg-label-3);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+  .lg-custom-select__sub {
+    font-size: 0.8rem;
+    color: var(--lg-label-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-	.lg-custom-select__chevron {
-		flex-shrink: 0;
-		color: var(--lg-label-3);
-		transition: transform 0.18s var(--lg-ease);
-	}
+  .lg-custom-select__chevron {
+    flex-shrink: 0;
+    color: var(--lg-label-3);
+    transition: transform 0.18s var(--lg-ease);
+  }
 
-	.lg-custom-select__chevron.is-rotated {
-		transform: rotate(180deg);
-	}
+  .lg-custom-select__chevron.is-rotated {
+    transform: rotate(180deg);
+  }
 
-	/* Portal Floating Menu */
-	.lg-custom-select__menu {
-		overflow-y: auto;
-		padding: 0.35rem;
-		border-radius: var(--lg-radius-item);
-		border: 1px solid var(--lg-border);
-		background: var(--lg-card);
-		-webkit-backdrop-filter: blur(30px) saturate(1.8);
-		backdrop-filter: blur(30px) saturate(1.8);
-		color: var(--lg-label);
-		box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-		z-index: 999;
-		transform-origin: top right;
-		animation: lg-popover-in var(--lg-motion-base) var(--lg-ease-spring)
-			both;
-	}
+  /* Portal Floating Menu */
+  .lg-custom-select__menu {
+    overflow-y: auto;
+    padding: 0.35rem;
+    border-radius: var(--lg-radius-item);
+    border: 2px solid var(--lg-border);
+    background: var(--lg-card);
+    -webkit-backdrop-filter: blur(30px) saturate(1.8);
+    backdrop-filter: blur(30px) saturate(1.8);
+    color: var(--lg-label);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    z-index: 999;
+    transform-origin: top right;
+    animation: lg-popover-in var(--lg-motion-base) var(--lg-ease-spring) both;
+  }
 
-	:root[data-lg-theme="light"] .lg-custom-select__menu {
-		box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-	}
+  :root[data-lg-theme="light"] .lg-custom-select__menu {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+  }
 
-	.lg-custom-select__option {
-		width: 100%;
-		padding: 0.55rem 0.7rem;
-		border: none;
-		border-radius: var(--lg-radius-item, 12px);
-		background: transparent;
-		background-clip: padding-box;
-		color: var(--lg-label);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		text-align: left;
-		font-family: inherit;
-		font-size: 0.9rem;
-		cursor: pointer;
-		transition: background-color 0.14s var(--lg-ease),
-			color 0.14s var(--lg-ease);
-	}
+  .lg-custom-select__option {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: none;
+    border-radius: var(--lg-radius-item, 12px);
+    background: transparent;
+    background-clip: padding-box;
+    color: var(--lg-label);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition:
+      background-color 0.14s var(--lg-ease),
+      color 0.14s var(--lg-ease);
+  }
 
-	.lg-custom-select__option:hover,
-	.lg-custom-select__option.is-active {
-		background: var(--lg-fill-3);
-	}
+  .lg-custom-select__option:hover,
+  .lg-custom-select__option.is-active {
+    background: var(--lg-fill-3);
+  }
 
-	.lg-custom-select__option.is-selected {
-		background: var(--lg-accent-soft);
-		color: var(--lg-accent);
-		font-weight: 600;
-	}
+  .lg-custom-select__option.is-selected {
+    background: var(--lg-accent-soft);
+    color: var(--lg-accent);
+    font-weight: 600;
+  }
 
-	.lg-custom-select__option-text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		flex: 1;
-	}
+  .lg-custom-select__option-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
 
-	.lg-custom-select__option-label {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+  .lg-custom-select__option-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-	.lg-custom-select__option-sub {
-		font-size: 0.76rem;
-		color: var(--lg-label-3);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+  .lg-custom-select__option-sub {
+    font-size: 0.76rem;
+    color: var(--lg-label-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-	.lg-custom-select__check {
-		flex-shrink: 0;
-		color: var(--lg-accent);
-	}
+  .lg-custom-select__check {
+    flex-shrink: 0;
+    color: var(--lg-accent);
+  }
 
-	/* ================================
+  /* ================================
    Custom Date Picker (iOS Style)
    ================================ */
-	.lg-datepicker {
-		position: relative;
-		display: inline-block;
-		max-width: 100%;
-		min-width: 0;
-	}
+  .lg-datepicker {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    min-width: 0;
+  }
 
-	.lg-datepicker.is-full-width {
-		display: block;
-		width: 100%;
-	}
+  .lg-datepicker.is-full-width {
+    display: block;
+    width: 100%;
+  }
 
-	.lg-datepicker.is-disabled {
-		opacity: 0.45;
-		pointer-events: none;
-	}
+  .lg-datepicker.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
 
-	.lg-datepicker__trigger {
-		display: inline-flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.42rem;
-		min-height: var(--lg-touch-target-min, 44px);
-		padding: 0.38rem 0.78rem;
-		border-radius: var(--lg-radius-pill);
-		border: 1px solid var(--lg-border);
-		background: var(--lg-fill-3);
-		color: var(--lg-label);
-		font-family: inherit;
-		font-size: 0.84rem;
-		font-weight: 500;
-		line-height: 1.2;
-		cursor: pointer;
-		white-space: nowrap;
-		transition: border-color var(--lg-motion-fast) var(--lg-ease),
-			background-color var(--lg-motion-fast) var(--lg-ease),
-			transform var(--lg-motion-fast) var(--lg-ease-spring);
-	}
+  .lg-datepicker__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.42rem;
+    min-height: var(--lg-touch-target-min, 44px);
+    padding: 0.38rem 0.78rem;
+    border-radius: var(--lg-radius-pill);
+    border: 2px solid var(--lg-border);
+    background: var(--lg-fill-3);
+    color: var(--lg-label);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      border-color var(--lg-motion-fast) var(--lg-ease),
+      background-color var(--lg-motion-fast) var(--lg-ease),
+      transform var(--lg-motion-fast) var(--lg-ease-spring);
+  }
 
-	.lg-datepicker.is-full-width .lg-datepicker__trigger {
-		width: 100%;
-		min-height: 2.5rem;
-		padding: 0.5rem 0.85rem;
-		border-radius: var(--lg-radius-item);
-		font-size: 0.9rem;
-	}
+  .lg-datepicker.is-full-width .lg-datepicker__trigger {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: var(--lg-radius-item);
+    font-size: 0.9rem;
+  }
 
-	.lg-datepicker.is-compact .lg-datepicker__trigger {
-		min-height: var(--lg-touch-target-min, 44px);
-		padding: 0.34rem 0.7rem;
-		font-size: 0.82rem;
-	}
+  .lg-datepicker.is-compact .lg-datepicker__trigger {
+    min-height: var(--lg-touch-target-min, 44px);
+    padding: 0.34rem 0.7rem;
+    font-size: 0.82rem;
+  }
 
-	.lg-datepicker__trigger:active {
-		transform: scale(0.97);
-	}
+  .lg-datepicker__trigger:active {
+    transform: scale(0.97);
+  }
 
-	.lg-datepicker__trigger:focus-visible,
-	.lg-datepicker.is-open .lg-datepicker__trigger {
-		outline: none;
-		border-color: var(--lg-accent);
-		background: var(--lg-fill-2);
-	}
+  .lg-datepicker__trigger:focus-visible,
+  .lg-datepicker.is-open .lg-datepicker__trigger {
+    outline: none;
+    border-color: var(--lg-accent);
+    background: var(--lg-fill-2);
+  }
 
-	.lg-datepicker__icon {
-		flex-shrink: 0;
-		color: var(--lg-label-3);
-	}
+  .lg-datepicker__icon {
+    flex-shrink: 0;
+    color: var(--lg-label-3);
+  }
 
-	.lg-datepicker__text {
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+  .lg-datepicker__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-	.lg-datepicker__text.is-placeholder {
-		color: var(--lg-label-3);
-	}
+  .lg-datepicker__text.is-placeholder {
+    color: var(--lg-label-3);
+  }
 
-	/* Portal Calendar Popover */
-	.lg-datepicker__popover {
-		padding: 0.75rem;
-		border-radius: var(--lg-radius-modal);
-		border: 1px solid var(--lg-border);
-		background: var(--lg-card);
-		color: var(--lg-label);
-		max-height: calc(100vh - 24px);
-		max-height: calc(100dvh - 24px);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		-webkit-overflow-scrolling: touch;
-		-webkit-backdrop-filter: blur(30px) saturate(1.8);
-		backdrop-filter: blur(30px) saturate(1.8);
-		box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
-		z-index: 9999;
-		transform-origin: top center;
-		animation: lg-popover-in var(--lg-motion-base) var(--lg-ease-spring)
-			both;
-	}
+  /* Portal Calendar Popover */
+  .lg-datepicker__popover {
+    padding: 0.75rem;
+    border-radius: var(--lg-radius-modal);
+    border: 2px solid var(--lg-border);
+    background: var(--lg-card);
+    color: var(--lg-label);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    -webkit-backdrop-filter: blur(30px) saturate(1.8);
+    backdrop-filter: blur(30px) saturate(1.8);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+    z-index: 9999;
+    transform-origin: top center;
+    animation: lg-popover-in var(--lg-motion-base) var(--lg-ease-spring) both;
+  }
 
-	:root[data-lg-theme="light"] .lg-datepicker__popover {
-		box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
-	}
+  :root[data-lg-theme="light"] .lg-datepicker__popover {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  }
 
-	.lg-datepicker__head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.4rem;
-		margin-bottom: 0.6rem;
-	}
+  .lg-datepicker__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+  }
 
-	.lg-datepicker__month-label {
-		font-size: 0.92rem;
-		font-weight: 600;
-		color: var(--lg-label);
-	}
+  .lg-datepicker__month-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--lg-label);
+  }
 
-	.lg-datepicker__nav-btn {
-		width: var(--lg-touch-target-min, 44px);
-		height: var(--lg-touch-target-min, 44px);
-		border-radius: var(--lg-radius-pill);
-		border: none;
-		background: var(--lg-fill-3);
-		color: var(--lg-label);
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
-		transition: background-color 0.14s var(--lg-ease),
-			transform 0.14s var(--lg-ease-spring);
-	}
+  .lg-datepicker__nav-btn {
+    width: var(--lg-touch-target-min, 44px);
+    height: var(--lg-touch-target-min, 44px);
+    border-radius: var(--lg-radius-pill);
+    border: none;
+    background: var(--lg-fill-3);
+    color: var(--lg-label);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color 0.14s var(--lg-ease),
+      transform 0.14s var(--lg-ease-spring);
+  }
 
-	.lg-datepicker__nav-btn:hover {
-		background: var(--lg-fill-2);
-	}
+  .lg-datepicker__nav-btn:hover {
+    background: var(--lg-fill-2);
+  }
 
-	.lg-datepicker__nav-btn:active {
-		transform: scale(0.92);
-	}
+  .lg-datepicker__nav-btn:active {
+    transform: scale(0.92);
+  }
 
-	.lg-datepicker__weekdays {
-		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 0.15rem;
-		margin-bottom: 0.3rem;
-	}
+  .lg-datepicker__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.15rem;
+    margin-bottom: 0.3rem;
+  }
 
-	.lg-datepicker__weekday {
-		text-align: center;
-		font-size: 0.7rem;
-		font-weight: 600;
-		color: var(--lg-label-3);
-		padding: 0.2rem 0;
-	}
+  .lg-datepicker__weekday {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--lg-label-3);
+    padding: 0.2rem 0;
+  }
 
-	.lg-datepicker__grid {
-		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 0.2rem;
-	}
+  .lg-datepicker__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
 
-	.lg-datepicker__day {
-		position: relative;
-		height: 2.15rem;
-		min-height: var(--lg-touch-target-min, 44px);
-		border-radius: var(--lg-radius-pill);
-		border: none;
-		background: transparent;
-		color: var(--lg-label);
-		font-family: inherit;
-		font-size: 0.85rem;
-		font-weight: 500;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		cursor: pointer;
-		transition: background-color 0.14s var(--lg-ease),
-			color 0.14s var(--lg-ease), transform 0.14s var(--lg-ease-spring);
-	}
+  .lg-datepicker__day {
+    position: relative;
+    height: 2.15rem;
+    min-height: var(--lg-touch-target-min, 44px);
+    border-radius: var(--lg-radius-pill);
+    border: none;
+    background: transparent;
+    color: var(--lg-label);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition:
+      background-color 0.14s var(--lg-ease),
+      color 0.14s var(--lg-ease),
+      transform 0.14s var(--lg-ease-spring);
+  }
 
-	.lg-datepicker__day:hover {
-		background: var(--lg-fill-3);
-	}
+  .lg-datepicker__day:hover {
+    background: var(--lg-fill-3);
+  }
 
-	.lg-datepicker__day:active {
-		transform: scale(0.9);
-	}
+  .lg-datepicker__day:active {
+    transform: scale(0.9);
+  }
 
-	.lg-datepicker__day.is-outside {
-		color: var(--lg-label-4);
-	}
+  .lg-datepicker__day.is-outside {
+    color: var(--lg-label-4);
+  }
 
-	.lg-datepicker__day.is-today {
-		border: 1px solid var(--lg-accent);
-		color: var(--lg-accent);
-		font-weight: 600;
-	}
+  .lg-datepicker__day.is-today {
+    border: 2px solid var(--lg-accent);
+    color: var(--lg-accent);
+    font-weight: 600;
+  }
 
-	.lg-datepicker__day.is-selected {
-		background: var(--lg-accent);
-		color: var(--lg-on-accent);
-		border-color: var(--lg-accent);
-		font-weight: 600;
-	}
+  .lg-datepicker__day.is-selected {
+    background: var(--lg-accent);
+    color: var(--lg-on-accent);
+    border-color: var(--lg-accent);
+    font-weight: 600;
+  }
 
-	.lg-datepicker__day-num {
-		position: relative;
-		z-index: 1;
-	}
+  .lg-datepicker__day-num {
+    position: relative;
+    z-index: 1;
+  }
 
-	.lg-datepicker__entry-dot,
-	.lg-datepicker__entry-dot-preview {
-		width: 4px;
-		height: 4px;
-		border-radius: 50%;
-		background: var(--lg-accent);
-		pointer-events: none;
-	}
+  .lg-datepicker__entry-dot,
+  .lg-datepicker__entry-dot-preview {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--lg-accent);
+    pointer-events: none;
+  }
 
-	.lg-datepicker__entry-dot {
-		position: absolute;
-		bottom: 4px;
-		left: 50%;
-		z-index: 3;
-		transform: translateX(-50%);
-	}
+  .lg-datepicker__entry-dot {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    z-index: 3;
+    transform: translateX(-50%);
+  }
 
-	.lg-datepicker__day.is-selected .lg-datepicker__entry-dot {
-		background: var(--lg-on-accent);
-	}
+  .lg-datepicker__day.is-selected .lg-datepicker__entry-dot {
+    background: var(--lg-on-accent);
+  }
 
-	.lg-datepicker__holiday-x {
-		position: absolute;
-		inset: 0;
-		z-index: 2;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: 1.05rem;
-		font-weight: 700;
-		line-height: 1;
-		color: var(--lg-red);
-		pointer-events: none;
-	}
+  .lg-datepicker__holiday-x {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--lg-red);
+    pointer-events: none;
+  }
 
-	.lg-datepicker__day.is-selected .lg-datepicker__holiday-x {
-		color: #ffffff;
-	}
+  .lg-datepicker__day.is-selected .lg-datepicker__holiday-x {
+    color: #ffffff;
+  }
 
-	.lg-datepicker__foot {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		margin-top: 0.65rem;
-		padding-top: 0.55rem;
-		border-top: 0.5px solid var(--lg-separator);
-	}
+  .lg-datepicker__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 0.5px solid var(--lg-separator);
+  }
 
-	.lg-datepicker__foot-btn {
-		border: none;
-		border-radius: var(--lg-radius-pill);
-		background: var(--lg-fill-3);
-		color: var(--lg-label-2);
-		font-family: inherit;
-		font-size: 0.78rem;
-		font-weight: 600;
-		padding: 0.32rem 0.72rem;
-		cursor: pointer;
-		transition: background-color 0.14s var(--lg-ease);
-	}
+  .lg-datepicker__foot-btn {
+    border: none;
+    border-radius: var(--lg-radius-pill);
+    background: var(--lg-fill-3);
+    color: var(--lg-label-2);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.32rem 0.72rem;
+    cursor: pointer;
+    transition: background-color 0.14s var(--lg-ease);
+  }
 
-	.lg-datepicker__foot-btn.is-dot-toggle {
-		display: inline-flex;
+  .lg-datepicker__foot-btn.is-dot-toggle {
+    display: inline-flex;
 
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: center;
-		gap: 0.3rem;
-		padding-inline: 0.55rem;
-		white-space: nowrap;
-	}
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding-inline: 0.55rem;
+    white-space: nowrap;
+  }
 
-	.lg-datepicker__foot-btn.is-dot-toggle.is-active {
-		background: var(--lg-accent-soft);
-		color: var(--lg-accent-readable, var(--lg-accent));
-	}
+  .lg-datepicker__foot-btn.is-dot-toggle.is-active {
+    background: var(--lg-accent-soft);
+    color: var(--lg-accent-readable, var(--lg-accent));
+  }
 
-	.lg-datepicker__foot-btn.is-dot-toggle:not(.is-active)
-		.lg-datepicker__entry-dot-preview {
-		background: var(--lg-label-3);
-	}
+  .lg-datepicker__foot-btn.is-dot-toggle:not(.is-active)
+    .lg-datepicker__entry-dot-preview {
+    background: var(--lg-label-3);
+  }
 
-	.lg-datepicker__foot-btn:hover {
-		background: var(--lg-fill-2);
-	}
+  .lg-datepicker__foot-btn:hover {
+    background: var(--lg-fill-2);
+  }
 
-	.lg-datepicker__foot-btn.is-accent {
-		background: var(--lg-accent-soft);
-		color: var(--lg-accent);
-	}
+  .lg-datepicker__foot-btn.is-accent {
+    background: var(--lg-accent-soft);
+    color: var(--lg-accent);
+  }
 
-	.lg-seg-slider {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		width: fit-content;
-		max-width: 100%;
-		overflow-x: auto;
-		scrollbar-width: none;
-		padding: 0.22rem;
-		border-radius: var(--lg-radius-pill);
-		background: var(--lg-fill-3);
-		border: 0.5px solid var(--lg-separator);
-		-webkit-overflow-scrolling: touch;
-		touch-action: pan-y;
-		user-select: none;
-		-webkit-user-select: none;
-	}
+  .lg-seg-slider {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.22rem;
+    border-radius: var(--lg-radius-pill);
+    background: var(--lg-fill-3);
+    border: 2px solid var(--lg-separator);
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
-	.lg-seg-slider::-webkit-scrollbar {
-		display: none;
-	}
+  .lg-seg-slider::-webkit-scrollbar {
+    display: none;
+  }
 
-	.lg-seg-slider.is-dragging {
-		cursor: grabbing;
-	}
+  .lg-seg-slider.is-dragging {
+    cursor: grabbing;
+  }
 
-	.lg-seg-slider__thumb {
-		position: absolute;
-		top: 0.22rem;
-		bottom: 0.22rem;
-		left: 0;
-		z-index: 0;
-		width: 0;
-		border-radius: var(--lg-radius-pill);
-		background: var(--lg-accent);
-		pointer-events: none;
-		will-change: transform, width;
-		transition: transform 0.28s var(--lg-ease-spring),
-			width 0.24s var(--lg-ease-spring), opacity 0.16s var(--lg-ease);
-	}
+  .lg-seg-slider__thumb {
+    position: absolute;
+    top: 0.22rem;
+    bottom: 0.22rem;
+    left: 0;
+    z-index: 0;
+    width: 0;
+    border-radius: var(--lg-radius-pill);
+    background: var(--lg-accent);
+    pointer-events: none;
+    will-change: transform, width;
+    transition:
+      transform 0.28s var(--lg-ease-spring),
+      width 0.24s var(--lg-ease-spring),
+      opacity 0.16s var(--lg-ease);
+  }
 
-	.lg-seg-slider.is-dragging .lg-seg-slider__thumb {
-		transition: none;
-	}
+  .lg-seg-slider.is-dragging .lg-seg-slider__thumb {
+    transition: none;
+  }
 
-	.lg-seg-slider__item {
-		position: relative;
-		z-index: 1;
-		flex-shrink: 0;
-		min-height: var(--lg-touch-target-min, 44px);
-		padding: 0 0.88rem;
-		border: none;
-		border-radius: var(--lg-radius-pill);
-		background: transparent;
-		color: var(--lg-label-2);
-		font-family: inherit;
-		font-size: 0.85rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
-		white-space: nowrap;
-		cursor: pointer;
-		touch-action: manipulation;
-		transform: translateZ(0);
-		transition: color 0.18s var(--lg-ease),
-			transform 0.15s var(--lg-ease-spring);
-	}
+  .lg-seg-slider__item {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    min-height: var(--lg-touch-target-min, 44px);
+    padding: 0 0.88rem;
+    border: none;
+    border-radius: var(--lg-radius-pill);
+    background: transparent;
+    color: var(--lg-label-2);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transform: translateZ(0);
+    transition:
+      color 0.18s var(--lg-ease),
+      transform 0.15s var(--lg-ease-spring);
+  }
 
-	.lg-seg-slider__item:active {
-		transform: scale(0.95) translateZ(0);
-	}
+  .lg-seg-slider__item:active {
+    transform: scale(0.95) translateZ(0);
+  }
 
-	.lg-seg-slider__item.is-selected {
-		color: var(--lg-on-accent);
-	}
+  .lg-seg-slider__item.is-selected {
+    color: var(--lg-on-accent);
+  }
 
-	@keyframes lg-copy-pop {
-		0% {
-			opacity: 0.25;
-			transform: scale(0.72);
-		}
+  @keyframes lg-copy-pop {
+    0% {
+      opacity: 0.25;
+      transform: scale(0.72);
+    }
 
-		65% {
-			opacity: 1;
-			transform: scale(1.14);
-		}
-		100% {
-			opacity: 1;
-			transform: scale(1);
-		}
-	}
+    65% {
+      opacity: 1;
+      transform: scale(1.14);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 
-	@keyframes lg-popover-in {
-		from {
-			opacity: 0;
-			transform: translate3d(0, -4px, 0) scale(0.96);
-		}
-		to {
-			opacity: 1;
-			transform: translate3d(0, 0, 0) scale(1);
-		}
-	}
+  @keyframes lg-popover-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -4px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
 
-	@media (prefers-reduced-motion: reduce) {
-		.lg-copy-icon-wrap {
-			animation: none;
-		}
+  @media (prefers-reduced-motion: reduce) {
+    .lg-copy-icon-wrap {
+      animation: none;
+    }
 
-		.lg-custom-select__menu,
-		.lg-datepicker__popover {
-			animation: none;
-		}
-	}
+    .lg-custom-select__menu,
+    .lg-datepicker__popover {
+      animation: none;
+    }
+  }
 }

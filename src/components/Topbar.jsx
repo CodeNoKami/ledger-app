@@ -19,19 +19,21 @@ export default function Topbar({
       }`}
       id="topbar"
     >
-      <button
-        type="button"
-        className={`lg-pill-btn ${isHome ? "lg-pill-btn--static" : ""}`}
-        aria-label={isHome ? undefined : t("nav.back")}
-        onClick={isHome ? undefined : onBack}
-      >
-        {!isHome && <ChevronLeft size={16} strokeWidth={2.2} />}
-        {isHome && (
-          <span className="lg-topbar__brand">
-            <LedgerLogo size={30} useAccent />
-          </span>
-        )}
-      </button>
+      {isHome && (
+        <span className="lg-topbar__brand">
+          <LedgerLogo size={45} useAccent />
+        </span>
+      )}
+      {!isHome && (
+        <button
+          type="button"
+          className={`lg-pill-btn ${isHome ? "lg-pill-btn--static" : ""}`}
+          aria-label={isHome ? undefined : t("nav.back")}
+          onClick={isHome ? undefined : onBack}
+        >
+          <ChevronLeft size={16} strokeWidth={2.2} />
+        </button>
+      )}
 
       <div className="lg-topbar__title lg-navigation-title--inline">
         {titleText}

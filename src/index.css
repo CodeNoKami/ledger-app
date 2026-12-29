@@ -176,7 +176,7 @@
     min-height: calc(var(--topbar-height) + var(--safe-top));
     padding: var(--safe-top) clamp(0.75rem, 3vw, 1.25rem) 0;
     background: var(--lg-bg-elevated, var(--lg-card));
-    border-bottom: 1px solid var(--lg-border);
+    border-bottom: 2px solid var(--lg-border);
     transform: translateZ(0);
     backface-visibility: hidden;
     transition:
@@ -320,7 +320,7 @@
     min-width: 1rem;
     padding: 0.56rem 0.56rem;
     border-radius: var(--lg-radius-pill);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     background: var(--lg-btn-bg);
     color: var(--lg-label);
     font-family: inherit;
@@ -375,7 +375,7 @@
    ================================ */
   .lg-group {
     background: var(--lg-card);
-    border: 1.5px solid var(--lg-border) !important;
+    border: 2px solid var(--lg-border) !important;
     border-radius: var(--lg-radius-card);
     overflow: hidden;
     margin-bottom: 0.95rem;
@@ -392,7 +392,7 @@
     flex-wrap: wrap;
     gap: 0.65rem;
     padding: 0.8rem 1rem;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-group-row:last-child {
@@ -410,14 +410,14 @@
 
   .draft-list__header {
     margin-bottom: 0.75rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-card);
     background: var(--lg-surface-card, var(--lg-card));
     box-shadow: var(--lg-shadow-card);
   }
 
   .lg-group.draft-card {
-    border: 1.5px dashed var(--lg-border);
+    border: 2px dashed var(--lg-border);
     background: var(--lg-card);
   }
 
@@ -432,7 +432,7 @@
     flex-shrink: 0;
     min-height: 1.5rem;
     padding: 0.15rem 0.6rem;
-    border: 1px solid var(--lg-accent);
+    border: 2px solid var(--lg-accent);
     border-radius: var(--lg-radius-pill);
     background: transparent;
     color: var(--lg-accent-readable, var(--lg-accent));
@@ -521,7 +521,7 @@
     padding: 0.35rem;
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
@@ -537,7 +537,7 @@
     gap: 0.55rem;
     width: 100%;
     padding: 0.55rem 0.7rem;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     border-radius: 9px;
     background: var(--lg-card-2, var(--lg-fill-3));
     color: var(--lg-label);
@@ -610,7 +610,7 @@
   .lg-date-control {
     background: var(--lg-fill-3);
     color: var(--lg-label);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-pill);
     padding: 0.38rem 0.75rem;
     min-height: 2rem;
@@ -634,7 +634,7 @@
     justify-content: space-between;
     gap: 0.65rem;
     padding: 0.9rem 1rem 0.7rem;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-calc-name {
@@ -657,7 +657,7 @@
     max-width: 100%;
     align-items: center;
     padding: 0.2rem 0.55rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-pill);
     background: var(--lg-fill-3);
     color: var(--lg-accent-readable, var(--lg-accent));
@@ -687,17 +687,17 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-calc-cell {
     padding: 0.68rem 1rem;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
     min-width: 0;
   }
 
   .lg-calc-cell:nth-child(odd) {
-    border-right: 1px solid var(--lg-separator);
+    border-right: 2px solid var(--lg-separator);
   }
 
   .lg-calc-cell:nth-last-child(-n + 2) {
@@ -803,7 +803,7 @@
     width: 4.5rem;
     min-height: 2.375rem;
     padding: 0 0.45rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-card);
     color: var(--lg-label);
@@ -860,7 +860,7 @@
   .lg-pagination-sheet {
     width: min(100%, 24rem);
     padding: 1.1rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: 1.1rem;
     background: var(--lg-card);
     color: var(--lg-label);
@@ -900,7 +900,7 @@
     gap: 0.65rem;
     min-height: 8rem;
     padding: 1rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-card);
     background: var(--lg-card);
   }
@@ -1008,7 +1008,7 @@
     gap: 0.75rem;
     min-height: 3rem;
     padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-field-row:last-child {
@@ -1087,7 +1087,7 @@
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--lg-radius-control);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     background: var(--lg-card);
     color: var(--lg-label);
     font-family: inherit;
@@ -1108,7 +1108,7 @@
     justify-content: space-between;
     gap: 0.65rem;
     padding: 0.8rem 1rem;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-customer-row:last-child {
@@ -1143,7 +1143,7 @@
 
   .lg-formula-box {
     background: var(--lg-fill-3) !important;
-    border: 1px solid var(--lg-border) !important;
+    border: 2px solid var(--lg-border) !important;
     padding: 0.8rem 1rem;
     border-radius: var(--lg-radius-item);
   }
@@ -1240,7 +1240,7 @@
     padding: 0.35rem;
     border-radius: var(--lg-radius-pill);
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     box-shadow: var(--lg-elevation-2);
     transform: translate3d(0, 0, 0);
     backface-visibility: hidden;
@@ -1350,7 +1350,7 @@
     pointer-events: auto;
     gap: 0.25rem;
     padding: 0.4rem 0.65rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-pill);
     background: var(--lg-card);
     color: var(--lg-label-2);
@@ -1478,7 +1478,7 @@
     display: flex;
     flex-direction: column;
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-modal);
     overflow: hidden;
     touch-action: auto;
@@ -1503,7 +1503,7 @@
     gap: 0.35rem;
     min-height: var(--lg-touch-target-min);
     padding: 0.35rem 0.7rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-pill);
     background: var(--lg-card);
     color: var(--lg-red);
@@ -1550,7 +1550,7 @@
   .lg-preview-box {
     margin: 0;
     padding: 0.75rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-fill-3);
     color: var(--lg-label);
@@ -1567,7 +1567,7 @@
     margin: 0.85rem 0 0;
     padding: 0.75rem;
     overflow: auto;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 2px solid rgba(255, 255, 255, 0.14);
     border-radius: 0.75rem;
     background: #17191d;
     color: #e8eaed;
@@ -1618,7 +1618,7 @@
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     border-radius: 5px;
     background: transparent;
     color: var(--lg-label-2);
@@ -1655,7 +1655,7 @@
   .drive-snapshot-json__ellipsis {
     margin-inline: 0.3rem;
     padding: 0.1rem 0.45rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: 5px;
     background: var(--lg-fill-3);
     color: var(--lg-label-2);
@@ -1712,7 +1712,7 @@
   .lg-modal__foot {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--lg-separator);
+    border-top: 2px solid var(--lg-separator);
   }
 
   .lg-modal__btn {
@@ -1741,7 +1741,7 @@
   }
 
   .lg-modal__btn:first-child {
-    border-right: 1px solid var(--lg-separator);
+    border-right: 2px solid var(--lg-separator);
     font-weight: 500;
   }
 
@@ -1773,7 +1773,7 @@
     padding: 0.55rem 1rem;
     border-radius: var(--lg-radius-pill);
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     box-shadow: var(--lg-elevation-2);
     color: var(--lg-label);
     font-size: 0.84rem;
@@ -1858,7 +1858,7 @@
     display: grid;
     place-items: center;
     background: var(--lg-fill-3);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     color: var(--lg-accent);
   }
 
@@ -1882,7 +1882,7 @@
 
   .settings-overview {
     padding: 1rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-card);
     background: var(--lg-card);
     box-shadow: var(--lg-shadow-card);
@@ -1913,7 +1913,7 @@
     padding: 0.25rem 0.55rem;
     border-radius: var(--lg-radius-pill);
     background: var(--lg-fill-3);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     color: var(--lg-accent);
     font-size: 0.72rem;
     font-weight: 700;
@@ -1929,7 +1929,7 @@
   .settings-overview__metric {
     min-width: 0;
     padding: 0.72rem 0.55rem;
-    border: 1px solid var(--lg-separator);
+    border: 2px solid var(--lg-separator);
     border-radius: var(--lg-radius-item);
     background: var(--lg-fill-3);
     text-align: center;
@@ -1956,7 +1956,7 @@
 
   .settings-category-list {
     overflow: hidden;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-card);
     background: var(--lg-card);
     background-clip: padding-box;
@@ -1971,7 +1971,7 @@
     min-height: var(--lg-touch-target-min);
     padding: 0.85rem 0.95rem;
     border: none;
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
     background: transparent;
     color: var(--lg-label);
     text-align: left;
@@ -2027,7 +2027,7 @@
     gap: 0.55rem;
     margin: 0 0 0.75rem;
     padding: 0.62rem 0.78rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
     color: var(--lg-label-3);
@@ -2051,7 +2051,7 @@
   .settings-search__empty {
     margin-top: 0.75rem;
     padding: 1.1rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
     color: var(--lg-label-3);
@@ -2155,7 +2155,7 @@
     min-height: 2.6rem;
     flex: 1;
     padding: 0 0.75rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-card);
     color: var(--lg-label-3);
@@ -2195,7 +2195,7 @@
   .user-guide__toggle-all {
     min-height: 2.6rem;
     padding: 0 0.8rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-card);
     color: var(--lg-accent);
@@ -2217,14 +2217,14 @@
     gap: 0.45rem;
     margin: 0 0 0.25rem;
     padding: 0.85rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
   }
 
   .user-guide__contents button {
     min-height: 2rem;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     padding: 0.35rem 0.6rem;
     border-radius: var(--lg-radius-pill);
     background: var(--lg-fill-3);
@@ -2262,7 +2262,7 @@
 
   .user-guide__section {
     scroll-margin-top: 5.5rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
     overflow: hidden;
@@ -2374,7 +2374,7 @@
 
   .user-guide__note {
     padding: 0.65rem 0.75rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-left: 3px solid var(--lg-accent);
     border-radius: var(--lg-radius-control);
     background: var(--lg-fill-3);
@@ -2412,7 +2412,7 @@
     display: grid;
     gap: 0.12rem;
     padding: 0.4rem 0.58rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-fill-3);
   }
@@ -2460,7 +2460,7 @@
     align-items: center;
     gap: 0.65rem;
     padding: 0.55rem 0.65rem 0.55rem 0.95rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-pill);
     background: var(--lg-card);
     color: var(--lg-label);
@@ -2490,7 +2490,7 @@
   .lg-undo-toast .lg-undo-countdown {
     min-width: 1.55rem;
     padding-left: 0.25rem;
-    border-left: 1px solid var(--lg-separator);
+    border-left: 2px solid var(--lg-separator);
     color: var(--lg-label-2);
   }
 
@@ -2660,8 +2660,8 @@
     letter-spacing: 0.02em;
     color: var(--lg-label-2);
     background: var(--lg-card, #ffffff);
-    border-bottom: 1px solid var(--lg-separator, rgba(120, 120, 128, 0.2));
-    border-right: 1px solid var(--lg-separator, rgba(120, 120, 128, 0.2));
+    border-bottom: 2px solid var(--lg-separator, rgba(120, 120, 128, 0.2));
+    border-right: 2px solid var(--lg-separator, rgba(120, 120, 128, 0.2));
     white-space: nowrap;
   }
 
@@ -2680,8 +2680,8 @@
   .lg-customer-td {
     padding: 0.7rem 0.75rem;
     color: var(--lg-label, inherit);
-    border-bottom: 1px solid var(--lg-separator, rgba(120, 120, 128, 0.16));
-    border-right: 1px solid var(--lg-separator, rgba(120, 120, 128, 0.16));
+    border-bottom: 2px solid var(--lg-separator, rgba(120, 120, 128, 0.16));
+    border-right: 2px solid var(--lg-separator, rgba(120, 120, 128, 0.16));
     vertical-align: middle;
     white-space: nowrap;
   }
@@ -2719,7 +2719,7 @@
     gap: 0.55rem;
     margin: 0 0 0.75rem;
     padding: 0.62rem 0.78rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-card);
     color: var(--lg-label-3);
@@ -2764,7 +2764,7 @@
     cursor: pointer;
     touch-action: manipulation;
     transition: background-color 0.15s var(--lg-ease);
-    border-bottom: 1px solid var(--lg-separator);
+    border-bottom: 2px solid var(--lg-separator);
   }
 
   .lg-group-row--btn:active {
@@ -2790,7 +2790,7 @@
     padding: 0.18rem 0.52rem;
     border-radius: var(--lg-radius-pill);
     background: var(--lg-fill-3);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     color: var(--lg-label-2);
     font-size: 0.76rem;
     font-weight: 600;
@@ -2822,7 +2822,7 @@
     padding: 0.65rem 1.15rem 1.15rem;
     border-radius: var(--lg-radius-modal);
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     box-shadow: var(--lg-shadow-modal);
     animation: aboutSheetIn 0.28s var(--lg-ease-spring) forwards;
   }
@@ -2863,7 +2863,7 @@
     justify-content: center;
     width: var(--lg-touch-target-min);
     height: var(--lg-touch-target-min);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: 9999px;
     background: var(--lg-fill-3);
     color: var(--lg-label-2);
@@ -2909,7 +2909,7 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.85rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-fill-3);
   }
@@ -2934,7 +2934,7 @@
 
   .about-info-card {
     padding: 0.85rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-item);
     background: var(--lg-fill-3);
   }
@@ -2957,7 +2957,7 @@
     flex-direction: column;
     gap: 0.15rem;
     padding: 0.7rem 0.8rem;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-fill-3);
   }
@@ -3047,7 +3047,7 @@
 
     .lg-calc-cell {
       border-bottom: none;
-      border-right: 1px solid var(--lg-separator);
+      border-right: 2px solid var(--lg-separator);
     }
 
     .lg-calc-cell:last-child {

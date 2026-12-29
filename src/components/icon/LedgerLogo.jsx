@@ -1,11 +1,12 @@
-import React from "react";
-
 export default function LedgerLogo({
   size = 40,
   className = "",
   useAccent = false,
+  style,
   ...props
 }) {
+  const numericSize = typeof size === "number" ? `${size}px` : size;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -15,6 +16,15 @@ export default function LedgerLogo({
       role="img"
       aria-label="Ledger"
       className={className}
+      style={{
+        width: numericSize,
+        height: numericSize,
+        minWidth: numericSize,
+        minHeight: numericSize,
+        flexShrink: 0,
+        display: "block",
+        ...style,
+      }}
       {...props}
     >
       <rect

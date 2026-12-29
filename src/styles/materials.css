@@ -1,6 +1,6 @@
 @layer utilities {
   .lg-glass-material {
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     background: var(--lg-surface-elevated, var(--lg-card));
     box-shadow: var(--lg-elevation-2);
     -webkit-backdrop-filter: none;
@@ -9,7 +9,7 @@
 
   .lg-topbar.lg-glass-material {
     border: 0;
-    border-bottom: 1px solid var(--lg-border);
+    border-bottom: 2px solid var(--lg-border);
     box-shadow: none;
   }
 
@@ -19,19 +19,19 @@
 
   .lg-glass-material--clear {
     background: var(--lg-card);
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
   .lg-topbar .lg-pill-btn:not(.lg-pill-btn--tint):not(.is-active) {
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     background: var(--lg-btn-bg);
     box-shadow: none;
   }
 
   .lg-topbar .lg-pill-btn--tint {
-    border: 1px solid var(--lg-accent);
+    border: 2px solid var(--lg-accent);
     background: var(--lg-fill-3);
     color: var(--lg-accent-readable, var(--lg-accent));
   }

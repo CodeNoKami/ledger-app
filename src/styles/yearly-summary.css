@@ -40,7 +40,7 @@
     height: var(--lg-touch-target-min);
     flex: 0 0 var(--lg-touch-target-min);
     place-items: center;
-    border: 1px solid var(--lg-border);
+    border: 2px solid var(--lg-border);
     border-radius: var(--lg-radius-control);
     background: var(--lg-card);
     color: var(--lg-label);
@@ -71,7 +71,7 @@
     --voucher-rule: var(--lg-border);
     overflow: visible;
     padding: 1.3rem 1rem calc(1.4rem + var(--safe-bottom));
-    border: 1px solid var(--voucher-rule);
+    border: 2px solid var(--voucher-rule);
     border-radius: 14px;
     background: var(--lg-card);
     box-shadow: var(--lg-shadow-card);
@@ -120,8 +120,8 @@
 
   .yearly-voucher__columns {
     min-height: 2rem;
-    border-top: 1px solid var(--voucher-rule);
-    border-bottom: 1px dashed var(--voucher-rule);
+    border-top: 2px solid var(--voucher-rule);
+    border-bottom: 2px dashed var(--voucher-rule);
     color: var(--lg-label-3);
     font-size: 0.66rem;
     font-weight: 700;
@@ -152,7 +152,7 @@
   }
 
   .yearly-voucher__month {
-    border-bottom: 1px dashed var(--lg-separator);
+    border-bottom: 2px dashed var(--lg-separator);
   }
 
   .yearly-voucher__month-toggle {
@@ -204,11 +204,11 @@
   .yearly-voucher__days {
     margin-left: 0.2rem;
     padding-left: 0.5rem;
-    border-left: 1px dashed var(--voucher-rule);
+    border-left: 2px dashed var(--voucher-rule);
   }
 
   .yearly-voucher__day:not(:last-child) {
-    border-bottom: 1px dashed var(--lg-separator);
+    border-bottom: 2px dashed var(--lg-separator);
   }
 
   .yearly-voucher__day time {
@@ -305,7 +305,7 @@
   .yearly-voucher__net {
     margin-top: 0.45rem;
     padding-top: 0.55rem;
-    border-top: 1px dashed var(--voucher-rule);
+    border-top: 2px dashed var(--voucher-rule);
     color: var(--lg-label);
     font-size: 1.04rem;
     font-weight: 750;
