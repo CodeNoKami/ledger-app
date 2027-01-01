@@ -40,6 +40,7 @@ import {
   initializeDevOpsUnlocked,
 } from "../utils/developerDiagnostics";
 import { useI18n } from "../i18n";
+import { getSafeInternalRoute } from "../utils/navigation";
 import en from "../i18n/en";
 import mm from "../i18n/mm";
 
@@ -669,15 +670,16 @@ export default function SettingsView({
               className={`settings-category-row ${
                 category.danger ? "settings-category-row--danger" : ""
               }`}
-              onClick={() =>
-                navigate(
+              onClick={() => {
+                const targetRoute = getSafeInternalRoute(
                   `/settings/${category.key}${
                     setting?.highlight
                       ? `?highlight=${encodeURIComponent(setting.highlight)}`
                       : ""
                   }`,
-                )
-              }
+                );
+                if (targetRoute) navigate(targetRoute);
+              }}
             >
               <span
                 className="lg-icon"

@@ -73,6 +73,8 @@ import {
 import { syncStatusBar } from "./utils/statusBar";
 import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
 import { vibrateWithUserGesture } from "./utils/haptics";
+import { getSafeInternalRoute } from "./utils/navigation";
+import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import {
   captureDiagnosticError,
   clearDiagnosticHistory,
@@ -761,8 +763,10 @@ function LedgerShell() {
 
   const navigateTo = useCallback(
     (targetRoute) => {
+      const safeRoute = getSafeInternalRoute(targetRoute);
+      if (!safeRoute) return;
       haptic("light");
-      navigate(targetRoute);
+      navigate(safeRoute);
     },
     [haptic, navigate],
   );
@@ -831,10 +835,7 @@ function LedgerShell() {
 
       const returnTo = location.state?.returnTo;
       const safeReturnTo =
-        typeof returnTo === "string" &&
-        returnTo.startsWith("/") &&
-        !returnTo.startsWith("//") &&
-        returnTo !== path
+        returnTo != null && getSafeInternalRoute(returnTo) && returnTo !== path
           ? returnTo
           : null;
       const fallback = path.startsWith("/settings/")
@@ -848,7 +849,8 @@ function LedgerShell() {
         setActiveDraft2d(null);
         setActiveDraft3d(null);
       }
-      navigate(target, { replace: true });
+      const safeTarget = getSafeInternalRoute(target);
+      if (safeTarget) navigate(safeTarget, { replace: true });
       return;
     }
 
@@ -1510,20 +1512,21 @@ function LedgerShell() {
         id="appRoot"
         ref={appRootRef}
       >
-        <Suspense
-          fallback={
-            <div
-              style={{
-                display: "grid",
-                minHeight: "40vh",
-                placeItems: "center",
-              }}
-            >
-              <LoadingIndicator label="Loading page" size="medium" />
-            </div>
-          }
-        >
-          <Routes>
+        <RouteErrorBoundary key={location.key}>
+          <Suspense
+            fallback={
+              <div
+                style={{
+                  display: "grid",
+                  minHeight: "40vh",
+                  placeItems: "center",
+                }}
+              >
+                <LoadingIndicator label="Loading page" size="medium" />
+              </div>
+            }
+          >
+            <Routes>
             <Route path="/" element={renderHomeView()} />
 
             <Route
@@ -1713,8 +1716,9 @@ function LedgerShell() {
             />
 
             <Route path="*" element={renderHomeView()} />
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       {Capacitor.isNativePlatform() && (
