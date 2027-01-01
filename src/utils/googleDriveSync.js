@@ -2,6 +2,8 @@ import {
 	getCustomers,
 	getEntries,
 	get3dEntries,
+	getSettlements,
+	getPurgeTombstones,
 	loadPrefs,
 	savePrefs,
 	restoreLedgerDataBatch,
@@ -28,6 +30,12 @@ const BACKUP_FILE_NAME = "ledger_backup_v1.json";
 const SETTINGS_FILE_NAME = "ledger_settings_v1.json";
 const MANIFEST_FILE_NAME = "ledger_sync_manifest_v1.json";
 const DELTA_FILE_PREFIX = "ledger_delta_v1_";
+const DRIVE_PURGE_ENTITY_TYPES = new Set([
+	"customers",
+	"entries",
+	"entries3d",
+	"settlements",
+]);
 const MAX_REMOTE_MANIFEST_BYTES = 1024 * 1024;
 const MAX_REMOTE_SNAPSHOT_BYTES = 32 * 1024 * 1024;
 const MAX_REMOTE_DELTA_BYTES = 8 * 1024 * 1024;
@@ -246,6 +254,43 @@ function assertUniqueDriveRecordIds(records, label, file) {
 	}
 }
 
+function assertPurgeTombstoneArray(list, label, file, code, stage) {
+	if (!Array.isArray(list)) {
+		throw new DriveSnapshotCorruptionError({
+			code,
+			stage,
+			message: `Google Drive ${label} is not an array`,
+			file,
+		});
+	}
+
+	const seen = new Set();
+	for (const item of list) {
+		const entityType = String(item?.entityType ?? item?.entity_type ?? "");
+		const entityId = String(item?.entityId ?? item?.entity_id ?? "");
+		const purgedAt = String(item?.purgedAt ?? item?.purged_at ?? "");
+		const key = `${entityType}:${entityId}`;
+		if (
+			!item ||
+			typeof item !== "object" ||
+			Array.isArray(item) ||
+			!DRIVE_PURGE_ENTITY_TYPES.has(entityType) ||
+			!entityId.trim() ||
+			!Number.isFinite(Date.parse(purgedAt)) ||
+			seen.has(key)
+		) {
+			throw new DriveSnapshotCorruptionError({
+				code,
+				stage,
+				message: `Google Drive ${label} contains an invalid or duplicate tombstone`,
+				file,
+			});
+		}
+		seen.add(key);
+	}
+	return list;
+}
+
 function assertDriveSnapshotShape(parsed, file) {
 	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
 		throw new DriveSnapshotCorruptionError({
@@ -260,7 +305,7 @@ function assertDriveSnapshotShape(parsed, file) {
 		parsed.version !== undefined &&
 		parsed.version !== null &&
 		(!Number.isInteger(Number(parsed.version)) ||
-			![1, 2, 3].includes(Number(parsed.version)))
+			![1, 2, 3, 4].includes(Number(parsed.version)))
 	) {
 		throw new DriveSnapshotCorruptionError({
 			code: "DRIVE_SNAPSHOT_INVALID",
@@ -277,6 +322,17 @@ function assertDriveSnapshotShape(parsed, file) {
 	const customers = data.customers;
 	const entries = data.entries;
 	const entries3d = data.entries3d;
+	const settlements = Array.isArray(data.settlements) ? data.settlements : [];
+	const hasPurgeTombstones = data.purgeTombstones !== undefined;
+	const purgeTombstones = hasPurgeTombstones
+		? assertPurgeTombstoneArray(
+				data.purgeTombstones,
+				"purge tombstones",
+				file,
+				"DRIVE_SNAPSHOT_INVALID",
+				"snapshot_shape",
+		  )
+		: [];
 
 	assertDriveRecordArray(
 		customers,
@@ -287,6 +343,9 @@ function assertDriveSnapshotShape(parsed, file) {
 	);
 	assertDriveRecordArray(entries, "2D entry list", file, "DRIVE_SNAPSHOT_INVALID", "snapshot_shape");
 	assertDriveRecordArray(entries3d, "3D entry list", file, "DRIVE_SNAPSHOT_INVALID", "snapshot_shape");
+	if (data.settlements !== undefined) {
+		assertDriveRecordArray(data.settlements, "settlement list", file, "DRIVE_SNAPSHOT_INVALID", "snapshot_shape");
+	}
 
 	const meta = parsed.meta && typeof parsed.meta === "object" ? parsed.meta : {};
 	const counts = meta.counts && typeof meta.counts === "object" ? meta.counts : null;
@@ -303,6 +362,12 @@ function assertDriveSnapshotShape(parsed, file) {
 			["customers", customers],
 			["entries", entries],
 			["entries3d", entries3d],
+			...(Object.prototype.hasOwnProperty.call(counts, "settlements")
+				? [["settlements", settlements]]
+				: []),
+			...(Object.prototype.hasOwnProperty.call(counts, "purgeTombstones")
+				? [["purgeTombstones", purgeTombstones]]
+				: []),
 		]) {
 			const count = Number(counts[type]);
 			if (
@@ -322,6 +387,9 @@ function assertDriveSnapshotShape(parsed, file) {
 	assertUniqueDriveRecordIds(customers, "customer list", file);
 	assertUniqueDriveRecordIds(entries, "2D entry list", file);
 	assertUniqueDriveRecordIds(entries3d, "3D entry list", file);
+	if (data.settlements !== undefined) {
+		assertUniqueDriveRecordIds(settlements, "settlement list", file);
+	}
 
 	const deletedCounts =
 		meta.deletedCounts && typeof meta.deletedCounts === "object"
@@ -335,7 +403,9 @@ function assertDriveSnapshotShape(parsed, file) {
 		if (
 			deletedCounts.customers !== actualDeleted(customers) ||
 			deletedCounts.entries !== actualDeleted(entries) ||
-			deletedCounts.entries3d !== actualDeleted(entries3d)
+			deletedCounts.entries3d !== actualDeleted(entries3d) ||
+			(Object.prototype.hasOwnProperty.call(deletedCounts, "settlements") &&
+				deletedCounts.settlements !== actualDeleted(settlements))
 		) {
 			throw new DriveSnapshotCorruptionError({
 				code: "DRIVE_SNAPSHOT_INVALID",
@@ -350,6 +420,10 @@ function assertDriveSnapshotShape(parsed, file) {
 		customers,
 		entries,
 		entries3d,
+		settlements,
+		purgeTombstones,
+		hasPurgeTombstones,
+		hasSettlements: Array.isArray(data.settlements),
 		hasCustomers:
 			meta.hasCustomers !== undefined ? Boolean(meta.hasCustomers) : true,
 		hasEntries: meta.hasEntries !== undefined ? Boolean(meta.hasEntries) : true,
@@ -390,6 +464,17 @@ function assertDriveDeltaShape(parsed, file) {
 	const customers = data.customers;
 	const entries = data.entries;
 	const entries3d = data.entries3d;
+	const settlements = Array.isArray(data.settlements) ? data.settlements : [];
+	const hasPurgeTombstones = data.purgeTombstones !== undefined;
+	const purgeTombstones = hasPurgeTombstones
+		? assertPurgeTombstoneArray(
+				data.purgeTombstones,
+				"purge tombstones",
+				file,
+				"DRIVE_DELTA_INVALID",
+				"delta_shape",
+		  )
+		: [];
 
 	assertDriveRecordArray(
 		customers,
@@ -400,8 +485,19 @@ function assertDriveDeltaShape(parsed, file) {
 	);
 	assertDriveRecordArray(entries, "2D entry list", file, "DRIVE_DELTA_INVALID", "delta_shape");
 	assertDriveRecordArray(entries3d, "3D entry list", file, "DRIVE_DELTA_INVALID", "delta_shape");
+	if (data.settlements !== undefined) {
+		assertDriveRecordArray(data.settlements, "settlement list", file, "DRIVE_DELTA_INVALID", "delta_shape");
+	}
 
-	return { customers, entries, entries3d };
+	return {
+		customers,
+		entries,
+		entries3d,
+		settlements,
+		purgeTombstones,
+		hasPurgeTombstones,
+		hasSettlements: Array.isArray(data.settlements),
+	};
 }
 
 function getDeviceId(accountKey) {
@@ -440,6 +536,91 @@ function comparableSyncVersion(value) {
 	if (Number.isFinite(numeric)) return numeric;
 	const timestamp = Date.parse(value);
 	return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function purgeTombstoneKey(tombstone) {
+	return `${tombstone.entityType}:${tombstone.entityId}`;
+}
+
+function normalizeDrivePurgeTombstone(tombstone, syncVersion = null) {
+	return {
+		entityType: String(
+			tombstone.entityType ?? tombstone.entity_type ?? "",
+		),
+		entityId: String(tombstone.entityId ?? tombstone.entity_id ?? ""),
+		purgedAt: String(tombstone.purgedAt ?? tombstone.purged_at ?? ""),
+		syncVersion:
+			tombstone.syncVersion ??
+			tombstone.sync_version ??
+			syncVersion ??
+			null,
+	};
+}
+
+function purgeTombstoneWins(next, previous) {
+	if (!previous) return true;
+	const nextVersion = comparableSyncVersion(next.syncVersion);
+	const previousVersion = comparableSyncVersion(previous.syncVersion);
+	if (
+		nextVersion !== null &&
+		previousVersion !== null &&
+		nextVersion !== previousVersion
+	) {
+		return nextVersion > previousVersion;
+	}
+	return (
+		(Date.parse(next.purgedAt) || 0) >=
+		(Date.parse(previous.purgedAt) || 0)
+	);
+}
+
+function purgeTombstoneDeletesRecord(tombstone, record) {
+	const purgeVersion = comparableSyncVersion(tombstone.syncVersion);
+	const recordVersion = comparableSyncVersion(
+		record.syncVersion ?? record.sync_version,
+	);
+	if (
+		purgeVersion !== null &&
+		recordVersion !== null &&
+		purgeVersion !== recordVersion
+	) {
+		return purgeVersion > recordVersion;
+	}
+	const recordTime =
+		Date.parse(
+			record.updatedAt ||
+				record.updated_at ||
+				record.deletedAt ||
+				record.deleted_at ||
+				0,
+		) || 0;
+	return (Date.parse(tombstone.purgedAt) || 0) >= recordTime;
+}
+
+function mergeDrivePurgeTombstones(baseRecords, deltaRecords, sourceSyncVersion) {
+	const byKey = new Map();
+	for (const rawTombstone of baseRecords) {
+		const normalized = normalizeDrivePurgeTombstone(
+			rawTombstone,
+			sourceSyncVersion,
+		);
+		byKey.set(purgeTombstoneKey(normalized), normalized);
+	}
+
+	for (const { records, syncVersion } of deltaRecords) {
+		for (const rawTombstone of records) {
+			const normalized = normalizeDrivePurgeTombstone(
+				rawTombstone,
+				syncVersion,
+			);
+			const key = purgeTombstoneKey(normalized);
+			const previous = byKey.get(key);
+			if (purgeTombstoneWins(normalized, previous)) {
+				byKey.set(key, normalized);
+			}
+		}
+	}
+	return Array.from(byKey.values());
 }
 
 function mergeDriveRecords(baseRecords, deltaRecords, sourceSyncVersion) {
@@ -518,16 +699,24 @@ function mergeDriveRecords(baseRecords, deltaRecords, sourceSyncVersion) {
 function mergeDriveSnapshotAndDeltas(parsedData, deltas) {
 	try {
 		const merged = {};
-		for (const type of ["customers", "entries", "entries3d"]) {
+		for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 			merged[type] = mergeDriveRecords(
 				parsedData?.[type] || [],
 				deltas.map((delta) => ({
-					records: delta[type],
+					records: delta[type] || [],
 					syncVersion: delta.serverModifiedTime,
 				})),
 				parsedData?.serverModifiedTime,
 			);
 		}
+		merged.purgeTombstones = mergeDrivePurgeTombstones(
+			parsedData?.purgeTombstones || [],
+			deltas.map((delta) => ({
+				records: delta.purgeTombstones || [],
+				syncVersion: delta.serverModifiedTime,
+			})),
+			parsedData?.serverModifiedTime,
+		);
 		return merged;
 	} catch (cause) {
 		throw new DriveSnapshotCorruptionError({
@@ -544,10 +733,16 @@ function mergeDriveSnapshotAndDeltas(parsedData, deltas) {
 
 function buildVersionMap(data) {
 	const versions = {};
-	for (const type of ["customers", "entries", "entries3d"]) {
+	for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 		for (const item of data[type] || []) {
 			versions[`${type}:${item.id}`] = recordVersion(item);
 		}
+	}
+	for (const tombstone of data.purgeTombstones || []) {
+		versions[`purgeTombstones:${purgeTombstoneKey(tombstone)}`] = {
+			purgedAt: tombstone.purgedAt,
+			syncVersion: tombstone.syncVersion ?? null,
+		};
 	}
 	return versions;
 }
@@ -560,21 +755,40 @@ function sameVersion(left, right) {
 	);
 }
 
+function samePurgeTombstoneVersion(left, right) {
+	return (
+		left?.purgedAt === right?.purgedAt &&
+		left?.syncVersion === right?.syncVersion
+	);
+}
+
 async function buildPullPreviewSummary(parsedData) {
-	const [localCustomers, localEntries, localEntries3d] = await Promise.all([
+	const [
+		localCustomers,
+		localEntries,
+		localEntries3d,
+		localSettlements,
+		localPurgeTombstones,
+	] = await Promise.all([
 		getCustomers({ includeDeleted: true }),
 		getEntries({ includeDeleted: true }),
 		get3dEntries({ includeDeleted: true }),
+		getSettlements({ includeDeleted: true }),
+		getPurgeTombstones(),
 	]);
 	const localData = {
 		customers: localCustomers,
 		entries: localEntries,
 		entries3d: localEntries3d,
+		settlements: localSettlements,
+		purgeTombstones: localPurgeTombstones,
 	};
 	const remoteData = {
 		customers: parsedData?.customers || [],
 		entries: parsedData?.entries || [],
 		entries3d: parsedData?.entries3d || [],
+		settlements: parsedData?.settlements || [],
+		purgeTombstones: parsedData?.purgeTombstones || [],
 	};
 
 	const summary = {
@@ -582,8 +796,9 @@ async function buildPullPreviewSummary(parsedData) {
 		divergent: 0,
 		remoteDeleted: 0,
 		remoteChanged: 0,
+		remotePurged: 0,
 	};
-	for (const type of ["customers", "entries", "entries3d"]) {
+	for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 		const localById = new Map(
 			localData[type].map((item) => [item.id, item]),
 		);
@@ -609,6 +824,28 @@ async function buildPullPreviewSummary(parsedData) {
 			}
 		}
 	}
+	const localPurgesByKey = new Map(
+		localData.purgeTombstones.map((item) => [
+			purgeTombstoneKey(item),
+			item,
+		]),
+	);
+	for (const tombstone of remoteData.purgeTombstones) {
+		const previousPurge = localPurgesByKey.get(
+			purgeTombstoneKey(tombstone),
+		);
+		if (!purgeTombstoneWins(tombstone, previousPurge)) continue;
+		const localRecord = localData[tombstone.entityType].find(
+			(item) => String(item.id) === tombstone.entityId,
+		);
+		if (
+			localRecord &&
+			purgeTombstoneDeletesRecord(tombstone, localRecord)
+		) {
+			summary.destructive++;
+			summary.remotePurged++;
+		}
+	}
 
 	return {
 		...summary,
@@ -618,10 +855,21 @@ async function buildPullPreviewSummary(parsedData) {
 }
 
 function buildDeltaData(currentData, previousVersions) {
-	const result = { customers: [], entries: [], entries3d: [] };
+	const result = {
+		customers: [],
+		entries: [],
+		entries3d: [],
+		settlements: [],
+		purgeTombstones: [],
+	};
 	const currentIds = new Set();
+	const purgedEntityKeys = new Set(
+		(currentData.purgeTombstones || []).map(
+			(item) => `${item.entityType}:${item.entityId}`,
+		),
+	);
 
-	for (const type of ["customers", "entries", "entries3d"]) {
+	for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 		const current = currentData[type] || [];
 		for (const item of current) {
 			currentIds.add(`${type}:${item.id}`);
@@ -638,6 +886,7 @@ function buildDeltaData(currentData, previousVersions) {
 		for (const key of Object.keys(previousVersions)) {
 			if (!key.startsWith(`${type}:`) || currentIds.has(key)) continue;
 			const id = key.slice(type.length + 1);
+			if (purgedEntityKeys.has(`${type}:${id}`)) continue;
 			const previous = previousVersions[key] || {};
 			const hadDeletion = Boolean(previous.deletedAt);
 			const deletedAt = hadDeletion
@@ -655,6 +904,18 @@ function buildDeltaData(currentData, previousVersions) {
 			result[type].push(tombstone);
 		}
 		currentIds.clear();
+	}
+
+	for (const tombstone of currentData.purgeTombstones || []) {
+		const key = `purgeTombstones:${purgeTombstoneKey(tombstone)}`;
+		if (
+			!samePurgeTombstoneVersion(
+				previousVersions[key],
+				tombstone,
+			)
+		) {
+			result.purgeTombstones.push(tombstone);
+		}
 	}
 
 	return result;
@@ -879,45 +1140,56 @@ async function uploadMultipartJson(
 }
 
 export async function buildBackupSnapshot(overrideData = null) {
-	const [customers, entries, entries3d] = overrideData
+	const [customers, entries, entries3d, settlements] = overrideData
 		? [
 				Array.isArray(overrideData.customers) ? overrideData.customers : [],
 				Array.isArray(overrideData.entries) ? overrideData.entries : [],
 				Array.isArray(overrideData.entries3d) ? overrideData.entries3d : [],
+				Array.isArray(overrideData.settlements) ? overrideData.settlements : [],
 		  ]
 		: await Promise.all([
 				getCustomers({ includeDeleted: true }),
 				getEntries({ includeDeleted: true }),
 				get3dEntries({ includeDeleted: true }),
+				getSettlements({ includeDeleted: true }),
 		  ]);
+	const purgeTombstones = Array.isArray(overrideData?.purgeTombstones)
+		? overrideData.purgeTombstones
+		: await getPurgeTombstones();
 
 	const exportedAt = new Date().toISOString();
-	// Snapshot JSON contains PII and soft-delete tombstones. It is stored only
-	// in appDataFolder; SHA-256 detects accidental corruption but is not
-	// authentication/encryption. A per-install encryption key would need a
-	// separate recovery strategy before encrypted backups can be introduced.
+	// Drive snapshots contain PII and deletion tombstones. They are stored only
+	// in appDataFolder; SHA-256 detects corruption but is not encryption or
+	// authentication.
 	const bodyWithoutHash = {
-		version: 3,
+		version: 4,
 		exportedAt,
 		meta: {
 			hasCustomers: true,
 			hasEntries: true,
 			hasEntries3d: true,
+			hasSettlements: true,
+			hasPurgeTombstones: true,
 			counts: {
 				customers: customers.length,
 				entries: entries.length,
 				entries3d: entries3d.length,
+				settlements: settlements.length,
+				purgeTombstones: purgeTombstones.length,
 			},
 			deletedCounts: {
 				customers: countDeleted(customers),
 				entries: countDeleted(entries),
 				entries3d: countDeleted(entries3d),
+				settlements: countDeleted(settlements),
 			},
 		},
 		data: {
 			customers,
 			entries,
 			entries3d,
+			settlements,
+			purgeTombstones,
 		},
 	};
 
@@ -1012,7 +1284,9 @@ export async function pushBackupToDrive(arg1 = {}, arg2 = null) {
 		const changedCount =
 			deltaData.customers.length +
 			deltaData.entries.length +
-			deltaData.entries3d.length;
+			deltaData.entries3d.length +
+			deltaData.settlements.length +
+			deltaData.purgeTombstones.length;
 		if (changedCount === 0) {
 			return {
 				status: "pushed",
@@ -1273,11 +1547,19 @@ async function pullBackupFromDriveInternal(
 		const deltaCustomers = validatedDelta.customers;
 		const deltaEntries = validatedDelta.entries;
 		const deltaEntries3d = validatedDelta.entries3d;
+		const deltaSettlements = validatedDelta.settlements;
+		const deltaPurgeTombstones = validatedDelta.purgeTombstones;
 		const computedDeltaHash = await computeSha256Hex(
 			JSON.stringify({
 				customers: deltaCustomers,
 				entries: deltaEntries,
 				entries3d: deltaEntries3d,
+				...(validatedDelta.hasSettlements
+					? { settlements: deltaSettlements }
+					: {}),
+				...(validatedDelta.hasPurgeTombstones
+					? { purgeTombstones: deltaPurgeTombstones }
+					: {}),
 			}),
 		);
 		if (
@@ -1302,6 +1584,10 @@ async function pullBackupFromDriveInternal(
 			customers: deltaCustomers,
 			entries: deltaEntries,
 			entries3d: deltaEntries3d,
+			settlements: deltaSettlements,
+			purgeTombstones: deltaPurgeTombstones,
+			hasSettlements: validatedDelta.hasSettlements,
+			hasPurgeTombstones: validatedDelta.hasPurgeTombstones,
 		});
 	}
 
@@ -1340,8 +1626,18 @@ async function pullBackupFromDriveInternal(
 		const customers = validated.customers;
 		const entries = validated.entries;
 		const entries3d = validated.entries3d;
+		const settlements = validated.settlements;
+		const purgeTombstones = validated.purgeTombstones;
 		const computed = await computeSha256Hex(
-			JSON.stringify({ customers, entries, entries3d }),
+			JSON.stringify({
+				customers,
+				entries,
+				entries3d,
+				...(validated.hasSettlements ? { settlements } : {}),
+				...(validated.hasPurgeTombstones
+					? { purgeTombstones }
+					: {}),
+			}),
 		);
 		if (parsed?.sha256 && computed && computed !== parsed.sha256) {
 			throw new DriveSnapshotCorruptionError({
@@ -1422,6 +1718,8 @@ async function pullBackupFromDriveInternal(
 						customers: parsedData.customers,
 						entries: parsedData.entries,
 						entries3d: parsedData.entries3d,
+						settlements: parsedData.settlements,
+						purgeTombstones: parsedData.purgeTombstones,
 						hasCustomers:
 							parsedData.hasCustomers ||
 							deltas.some((delta) => delta.customers.length > 0),
@@ -1431,6 +1729,9 @@ async function pullBackupFromDriveInternal(
 						hasEntries3d:
 							parsedData.hasEntries3d ||
 							deltas.some((delta) => delta.entries3d.length > 0),
+						hasSettlements:
+							parsedData.hasSettlements ||
+							deltas.some((delta) => delta.hasSettlements && delta.settlements.length > 0),
 						mode,
 						incomingSyncVersion: null,
 					},

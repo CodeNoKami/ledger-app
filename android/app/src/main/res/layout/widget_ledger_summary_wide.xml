@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#25282C"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ledger · Today"
+            android:textColor="#F5F2EB"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_net_2d"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2D  —"
+            android:textColor="#F5F2EB"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_net_3d"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3D  —"
+            android:textColor="#F5F2EB"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_unpaid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Unpaid  —"
+            android:textColor="#F5F2EB"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/widget_refresh"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Refresh ledger summary"
+        android:src="@android:drawable/ic_popup_sync"
+        android:tint="#F5F2EB" />
+
+    <TextView
+        android:id="@+id/widget_updated"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+</LinearLayout>

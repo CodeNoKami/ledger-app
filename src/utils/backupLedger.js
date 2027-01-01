@@ -3,7 +3,7 @@ import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { getTodayISO } from "./ledgerCalc";
 
-export const BACKUP_SCHEMA_VERSION = 3;
+export const BACKUP_SCHEMA_VERSION = 4;
 
 function normalizeCustomer(c = {}, idx = 0) {
 	const telegram = String(c.telegram ?? c.handle ?? "").trim();
@@ -81,6 +81,23 @@ function normalize3dEntry(e = {}, idx = 0) {
 			e.updatedAt || e.updated_at || e.editedAt || new Date().toISOString(),
 		deletedAt: e.deletedAt ?? e.deleted_at ?? null,
 		syncVersion: e.syncVersion ?? e.sync_version ?? null,
+	};
+}
+
+function normalizeSettlement(item = {}, idx = 0) {
+	const now = new Date().toISOString();
+	const entryId = item.entryId ?? item.entry_id;
+	return {
+		id: String(item.id || `settlement-${Date.now()}-${idx}`),
+		customerId: item.customerId ? String(item.customerId) : "",
+		entryId: entryId ? String(entryId) : null,
+		amount: Number(item.amount) || 0,
+		method: String(item.method || "cash"),
+		note: String(item.note || ""),
+		settledAt: item.settledAt || item.settled_at || now,
+		updatedAt: item.updatedAt || item.updated_at || now,
+		deletedAt: item.deletedAt ?? item.deleted_at ?? null,
+		syncVersion: item.syncVersion ?? item.sync_version ?? null,
 	};
 }
 
@@ -179,6 +196,7 @@ export async function createLedgerBackupPayload({
 	customers = [],
 	entries = [],
 	entries3d = [],
+	settlements = [],
 	noCustomer = false,
 	mode3d = "include",
 	exportOption = "all",
@@ -197,6 +215,7 @@ export async function createLedgerBackupPayload({
 	const hasEntryScope = effectiveOption !== "customers-only";
 	const include2dEntries = hasEntryScope && normalized3d !== "only";
 	const include3dEntries = hasEntryScope && normalized3d !== "exclude";
+	const includeSettlements = hasEntryScope;
 
 	const normalizedCustomers = includeCustomers
 		? (Array.isArray(customers) ? customers : [])
@@ -230,6 +249,18 @@ export async function createLedgerBackupPayload({
 	const normalized3dEntries = filtered3dEntries
 		.filter((e) => e && typeof e === "object")
 		.map((e, idx) => normalize3dEntry(e, idx));
+	const filteredSettlements = includeSettlements
+		? filterEntriesForExport(
+				(Array.isArray(settlements) ? settlements : []).map((item) => ({
+					...item,
+					originalDate: item?.settledAt || item?.settled_at || "",
+				})),
+				{ exportOption: effectiveOption, todayDate, startDate, endDate },
+		  )
+		: [];
+	const normalizedSettlements = filteredSettlements.map((item, idx) =>
+		normalizeSettlement(item, idx),
+	);
 
 	const payload = {
 		app: "ledger",
@@ -241,6 +272,7 @@ export async function createLedgerBackupPayload({
 			includeCustomers,
 			includeEntries: include2dEntries,
 			include3dEntries,
+			includeSettlements,
 			option: effectiveOption,
 			...(effectiveOption === "today"
 				? { date: String(todayDate || getTodayISO()).slice(0, 10) }
@@ -256,6 +288,7 @@ export async function createLedgerBackupPayload({
 			customers: normalizedCustomers.length,
 			entries: normalizedEntries.length,
 			entries3d: normalized3dEntries.length,
+			settlements: normalizedSettlements.length,
 		},
 	};
 
@@ -267,6 +300,9 @@ export async function createLedgerBackupPayload({
 	}
 	if (include3dEntries) {
 		payload.entries3d = normalized3dEntries;
+	}
+	if (includeSettlements) {
+		payload.settlements = normalizedSettlements;
 	}
 
 	payload.checksum = await computePayloadChecksum(payload);
@@ -292,6 +328,7 @@ export async function exportBackupJsonFile({
 	customers = [],
 	entries = [],
 	entries3d = [],
+	settlements = [],
 	noCustomer = false,
 	mode3d = "include",
 	exportOption = "all",
@@ -310,6 +347,7 @@ export async function exportBackupJsonFile({
 		customers,
 		entries,
 		entries3d,
+		settlements,
 		noCustomer,
 		mode3d: normalized3d,
 		exportOption: effectiveOption,
@@ -385,7 +423,7 @@ export async function parseAndValidateBackupJson(rawText) {
 	const version = Number(parsed.schemaVersion);
 	if (
 		!Number.isInteger(version) ||
-		(version !== 2 && version !== BACKUP_SCHEMA_VERSION)
+		(version !== 2 && version !== 3 && version !== BACKUP_SCHEMA_VERSION)
 	) {
 		throw new Error(
 			`Unsupported backup schema version: ${
@@ -426,7 +464,7 @@ export async function parseAndValidateBackupJson(rawText) {
 	const hasCustomers = Array.isArray(parsed.customers);
 	const hasEntries = Array.isArray(parsed.entries);
 	const hasEntries3d = Array.isArray(parsed.entries3d);
-	for (const type of ["customers", "entries", "entries3d"]) {
+	for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 		if (parsed[type] !== undefined && !Array.isArray(parsed[type])) {
 			throw new Error(`Backup ${type} data is not an array`);
 		}
@@ -435,14 +473,15 @@ export async function parseAndValidateBackupJson(rawText) {
 		customers: hasCustomers ? parsed.customers.length : 0,
 		entries: hasEntries ? parsed.entries.length : 0,
 		entries3d: hasEntries3d ? parsed.entries3d.length : 0,
+		settlements: Array.isArray(parsed.settlements) ? parsed.settlements.length : 0,
 	};
 
-	for (const type of ["customers", "entries", "entries3d"]) {
+	for (const type of ["customers", "entries", "entries3d", "settlements"]) {
 		const hasCount = Object.prototype.hasOwnProperty.call(
 			parsed.counts,
 			type,
 		);
-		if (version === BACKUP_SCHEMA_VERSION && !hasCount) {
+		if (version === BACKUP_SCHEMA_VERSION && type !== "settlements" && !hasCount) {
 			throw new Error(`Backup metadata is missing the ${type} count`);
 		}
 		if (hasCount) {
@@ -459,7 +498,7 @@ export async function parseAndValidateBackupJson(rawText) {
 		}
 	}
 
-	if (!hasCustomers && !hasEntries && !hasEntries3d) {
+	if (!hasCustomers && !hasEntries && !hasEntries3d && !Array.isArray(parsed.settlements)) {
 		throw new Error("Backup must contain customers or entries data");
 	}
 
@@ -467,6 +506,7 @@ export async function parseAndValidateBackupJson(rawText) {
 		["customers", parsed.customers, hasCustomers],
 		["2D entry", parsed.entries, hasEntries],
 		["3D entry", parsed.entries3d, hasEntries3d],
+		["settlement", parsed.settlements, Array.isArray(parsed.settlements)],
 	]) {
 		if (
 			hasRecords &&
@@ -512,6 +552,10 @@ export async function parseAndValidateBackupJson(rawText) {
 		? parsed.entries3d
 				.map((e, idx) => normalize3dEntry(e, idx))
 		: [];
+	const hasSettlements = Array.isArray(parsed.settlements);
+	const settlements = hasSettlements
+		? parsed.settlements.map((item, idx) => normalizeSettlement(item, idx))
+		: [];
 
 	if (
 		hasCustomers &&
@@ -531,6 +575,7 @@ export async function parseAndValidateBackupJson(rawText) {
 	assertUniqueBackupIds(customers, "customer");
 	assertUniqueBackupIds(entries, "2D entry");
 	assertUniqueBackupIds(entries3d, "3D entry");
+	assertUniqueBackupIds(settlements, "settlement");
 
 	return {
 		app: parsed.app,
@@ -539,13 +584,16 @@ export async function parseAndValidateBackupJson(rawText) {
 		hasCustomers,
 		hasEntries,
 		hasEntries3d,
+		hasSettlements,
 		counts: {
 			customers: customers.length,
 			entries: entries.length,
 			entries3d: entries3d.length,
+			settlements: settlements.length,
 		},
 		customers,
 		entries,
 		entries3d,
+		settlements,
 	};
 }

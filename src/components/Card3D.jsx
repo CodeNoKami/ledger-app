@@ -26,11 +26,15 @@ import { printThermalReceipt } from "../utils/thermalReceipt";
 import { getEntryEditLockStatus } from "../utils/entryEditLock";
 import { useOverlayStack } from "../utils/overlayStack";
 import { useI18n } from "../i18n";
+import EntryPaymentSection from "./EntryPaymentSection";
 
 const COPY_FEEDBACK_MS = 1500;
 
 function Card3D({
 	entry,
+	settlements = [],
+	onRecordPayment,
+	onDeletePayment,
 	onCopySuccess,
 	onEdit,
 	onDelete,
@@ -414,6 +418,14 @@ function Card3D({
 					</div>
 				)}
 			</div>
+
+			<EntryPaymentSection
+				entryId={entry.id}
+				customerId={entry.customerId}
+				settlements={settlements}
+				onRecordPayment={onRecordPayment}
+				onDeletePayment={onDeletePayment}
+			/>
 		</article>
 	);
 }

@@ -9,7 +9,6 @@ import ListLoadingSkeleton from "../ListLoadingSkeleton";
 import { useI18n } from "../../i18n";
 
 const CUSTOMER_PAGE_SIZE = 10;
-
 const STICKY_NAME_TH_STYLE = {
 	position: "sticky",
 	left: 0,
@@ -32,9 +31,9 @@ export default function CustomerListSection({
 	const normalizedSearch = debouncedSearchText.trim().toLowerCase();
 	const sortedCustomers = useMemo(() => sortCustomers(customers), [customers]);
 	const filteredCustomers = useMemo(() => {
-		if (!normalizedSearch) return sortedCustomers;
-		return sortedCustomers.filter((customer) =>
-			[
+		return sortedCustomers.filter((customer) => {
+			if (!normalizedSearch) return true;
+			return [
 				customer.name,
 				customer.telegram,
 				customer.phoneNo,
@@ -47,8 +46,8 @@ export default function CustomerListSection({
 				String(value ?? "")
 					.toLowerCase()
 					.includes(normalizedSearch),
-			),
-		);
+			);
+		});
 	}, [normalizedSearch, sortedCustomers]);
 	const totalPages = Math.max(
 		1,

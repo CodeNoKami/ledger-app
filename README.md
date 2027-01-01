@@ -8,7 +8,7 @@ Replace scattered notebook and calculator work with customer-linked entries,
 clear totals, portable backups, and thermal receipts—all in one mobile ledger.
 
 [![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#install)
-[![SQLite v5](https://img.shields.io/badge/Storage-SQLite%20v5-0A84FF?style=for-the-badge)](#backup-edit-lock--securitystorage)
+[![SQLite v6](https://img.shields.io/badge/Storage-SQLite%20v6-0A84FF?style=for-the-badge)](#backup-edit-lock--securitystorage)
 [![Google Drive](https://img.shields.io/badge/Backup-Google%20Drive%20appDataFolder-4285F4?style=for-the-badge&logo=googledrive&logoColor=white)](#backup-edit-lock--securitystorage)
 [![ESC/POS](https://img.shields.io/badge/Printing-58mm%20%2F%2080mm%20ESC%2FPOS-5E5CE6?style=for-the-badge)](#thermal--lan-printing)
 [![Biometric / PIN Lock](https://img.shields.io/badge/Security-Biometric%20%2F%20PIN%20Lock-30D158?style=for-the-badge)](#backup-edit-lock--securitystorage)
@@ -64,8 +64,12 @@ backup and sync when you want an additional copy.
 | --- | --- |
 | Platform | Android app; browser fallback uses `localStorage` |
 | Ledger | Customer-linked 2D and 3D entries, drafts, search, date filters, and summaries |
-| Android storage | Native SQLite, schema `DB_VERSION` 5 |
+| Android storage | Native SQLite, schema `DB_VERSION` 6; browser fallback uses `localStorage` |
+| Payments | Settlement history with customer balances calculated from entries minus active payments |
+| Recovery | Recently Deleted keeps soft-deleted records restorable for 30 days |
 | Backups | Local JSON export/import; optional Google Drive `appDataFolder` sync |
+| Dashboard | 2D/3D net, settlement rate, and customer balance filters |
+| Android widget | Today’s summary, unpaid total, manual refresh, and app deep link |
 | Printing | Bluetooth, USB OTG, and LAN ESC/POS printers; 58mm/80mm preview |
 | Security | Biometric or device-PIN App Lock; configurable Entry Edit Lock |
 | Personalization | Dark/light appearance, accent colors, fonts, and haptic feedback |
@@ -114,6 +118,30 @@ set a default start date in Calendar &amp; Schedule settings.
 
 Maintain customer names, Telegram handles, phone numbers, and calculation
 rates. Find a profile with search and browse the directory in pages.
+
+</details>
+
+<details>
+<summary><strong>Payments, Recently Deleted &amp; dashboard</strong></summary>
+
+Record customer payments with a method, date, and optional note. Balances are
+calculated from saved entries minus active payments; historical entries are not
+rewritten. The dashboard summarizes 2D/3D net totals, settlement rate, and top
+balances, with quick filters for customer status and activity.
+
+Deleted customers, entries, and payments appear in Recently Deleted. Restore is
+available for 30 days after deletion. Older records remain visible until the
+user explicitly confirms permanent deletion.
+
+</details>
+
+<details>
+<summary><strong>Android home-screen widget</strong></summary>
+
+The resizable Ledger Summary widget shows today's 2D/3D summary and the unpaid
+total. Its refresh action opens the app to refresh its SQLite-backed summary;
+the widget also links to creating a new entry. Native widget support requires
+an APK release and is not added by a web-only OTA bundle.
 
 </details>
 
@@ -181,7 +209,8 @@ The result is rounded to the nearest `100`.
 
 ### Backup and Restore
 
-- Export and import JSON backups containing customer and 2D/3D entry data.
+- Export and import JSON backups containing customer, 2D/3D entry, and payment
+  data. Older backups without payment fields remain supported.
 - Imports are structurally validated and their SHA-256 checksum is verified
   before the restore can be confirmed.
 - App settings can be exported and imported separately.
@@ -201,7 +230,7 @@ The result is rounded to the nearest `100`.
 
 ### Storage
 
-Android stores ledger data in native SQLite (`DB_VERSION` 5). In a browser,
+Android stores ledger data in native SQLite (`DB_VERSION` 6). In a browser,
 the fallback storage is `localStorage`. OTA checks and bundle resets do not
 change local ledger records or account-scoped Drive sync data.
 
@@ -227,7 +256,7 @@ A built-in bundle reset is available in Settings while an OTA bundle is active.
 
 - React 19 and Vite 8
 - Capacitor 9 for the Android app
-- `@capacitor-community/sqlite` with `DB_VERSION` 5
+- `@capacitor-community/sqlite` with `DB_VERSION` 6
 - Capacitor Biometric Auth, Filesystem, Haptics, and Preferences
 - Google Sign-In and Google Drive `appDataFolder` sync
 - `@capgo/capacitor-updater` for Android web-bundle updates

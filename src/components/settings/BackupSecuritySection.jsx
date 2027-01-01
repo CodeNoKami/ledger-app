@@ -46,6 +46,7 @@ import {
   getCustomers,
   getEntries,
   get3dEntries,
+  getSettlements,
   restoreLedgerData,
 } from "../../db/ledgerDb";
 import ExportOptionsModal from "./ExportOptionsModal";
@@ -568,12 +569,18 @@ export default function BackupSecuritySection({
     if (busyBackup) return;
     setBusyAction(BACKUP_ACTION.exportBackup);
     try {
-      const [latestCustomers, latestEntries, latest3dEntries] =
-        await Promise.all([getCustomers(), getEntries(), get3dEntries()]);
+      const [latestCustomers, latestEntries, latest3dEntries, latestSettlements] =
+        await Promise.all([
+          getCustomers({ includeDeleted: true }),
+          getEntries({ includeDeleted: true }),
+          get3dEntries({ includeDeleted: true }),
+          getSettlements({ includeDeleted: true }),
+        ]);
       const { fileName } = await exportBackupJsonFile({
         customers: latestCustomers,
         entries: latestEntries,
         entries3d: latest3dEntries,
+        settlements: latestSettlements,
         ...exportConfig,
       });
       setExportModalOpen(false);
@@ -639,9 +646,11 @@ export default function BackupSecuritySection({
         customers: parsed.customers,
         entries: parsed.entries,
         entries3d: parsed.entries3d,
+        settlements: parsed.settlements,
         hasCustomers: parsed.hasCustomers,
         hasEntries: parsed.hasEntries,
         hasEntries3d: parsed.hasEntries3d,
+        hasSettlements: parsed.hasSettlements,
         mode: "replace",
       });
       setPendingBackupImport(null);
@@ -794,17 +803,19 @@ export default function BackupSecuritySection({
     try {
       await haptic("light");
       const token = await resolveDriveToken({ interactive: true });
-      const [latestCustomers, latestEntries, latest3dEntries] =
+      const [latestCustomers, latestEntries, latest3dEntries, latestSettlements] =
         await Promise.all([
           getCustomers({ includeDeleted: true }),
           getEntries({ includeDeleted: true }),
           get3dEntries({ includeDeleted: true }),
+          getSettlements({ includeDeleted: true }),
         ]);
 
       const dataPayload = {
         customers: latestCustomers,
         entries: latestEntries,
         entries3d: latest3dEntries,
+        settlements: latestSettlements,
       };
 
       const res = await executeDrivePush(token, dataPayload, false);
@@ -884,11 +895,12 @@ export default function BackupSecuritySection({
     setQuarantineModal(null);
     setBusyAction(BACKUP_ACTION.forcePush);
     try {
-      const [latestCustomers, latestEntries, latest3dEntries] =
+      const [latestCustomers, latestEntries, latest3dEntries, latestSettlements] =
         await Promise.all([
           getCustomers({ includeDeleted: true }),
           getEntries({ includeDeleted: true }),
           get3dEntries({ includeDeleted: true }),
+          getSettlements({ includeDeleted: true }),
         ]);
       const res = await executeDrivePush(
         pending.token,
@@ -896,6 +908,7 @@ export default function BackupSecuritySection({
           customers: latestCustomers,
           entries: latestEntries,
           entries3d: latest3dEntries,
+          settlements: latestSettlements,
         },
         true,
       );

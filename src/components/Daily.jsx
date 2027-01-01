@@ -20,6 +20,7 @@ const PAGE_SIZE = 10;
 
 export default function Daily({
 	entries = [],
+	settlements = [],
 	drafts = [],
 	entryEditLockDuration,
 	thermalPrinterEnabled = false,
@@ -33,6 +34,8 @@ export default function Daily({
 	onCopySuccess,
 	onEditEntry,
 	onDeleteEntry,
+	onRecordPayment,
+	onDeletePayment,
 	onCreateClick,
 	onOpenDraft,
 	onDeleteDraft,
@@ -86,6 +89,18 @@ export default function Daily({
 		);
 	}, [entries, selectedDate, showAllDates, debouncedSearchQuery]);
 
+	const summaryStats = useMemo(() => {
+		const netTotal = visibleEntries.reduce(
+			(total, item) => total + calcEntryResult(item),
+			0,
+		);
+		return {
+			count: visibleEntries.length,
+			netTotal,
+			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
+		};
+	}, [visibleEntries]);
+
 	const totalPages = Math.max(1, Math.ceil(visibleEntries.length / PAGE_SIZE));
 	const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
@@ -97,19 +112,6 @@ export default function Daily({
 		);
 		return visibleEntries.slice(startIndex, endIndex);
 	}, [visibleEntries, safePage]);
-
-	const summaryStats = useMemo(() => {
-		const count = visibleEntries.length;
-		const netTotal = visibleEntries.reduce(
-			(sum, item) => sum + calcEntryResult(item),
-			0,
-		);
-		return {
-			count,
-			netTotal,
-			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
-		};
-	}, [visibleEntries]);
 
 	const goToPage = async (nextPage) => {
 		const clamped = Math.min(Math.max(1, nextPage), totalPages);
@@ -207,30 +209,6 @@ export default function Daily({
 				</div>
 
 				<div className="lg-group-row">
-					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
-						{summaryStats.count}{" "}
-						{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
-						{showAllDates
-							? t("ledger.allDates")
-							: ` · ${formatSlashDate(selectedDate)}`}
-					</div>
-					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
-						{t("ledger.net")}{" "}
-						<strong
-							className={
-								summaryStats.netTotal > 0
-									? "lg-pos"
-									: summaryStats.netTotal < 0
-									? "lg-neg"
-									: ""
-							}
-						>
-							{summaryStats.sign}
-							{formatNumber(Math.abs(summaryStats.netTotal))}
-						</strong>
-					</div>
-				</div>
-				<div className="lg-group-row">
 					<LgSegmentedSlider
 						options={[
 							{ value: "entries", label: t("ledger.entriesTab") },
@@ -255,53 +233,87 @@ export default function Daily({
 					onDelete={onDeleteDraft}
 					onClear={onClearDrafts}
 				/>
-			) : isSearchPending ? (
-				<ListLoadingSkeleton label={t("ledger.filtering2d")} />
-			) : paginatedEntries.length === 0 ? (
-				<div className="lg-group">
-					<div className="lg-empty">
-						{debouncedSearchQuery.trim()
-							? t("ledger.noMatch2d", {
-									query: debouncedSearchQuery.trim(),
-								})
-							: showAllDates
-							? t("ledger.none2d")
-							: t("ledger.noneOnDate2d", {
-									date: formatSlashDate(selectedDate),
-								})}
-						{hasActiveFilters ? (
-							<button
-								type="button"
-								className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
-								onClick={resetFilters}
-							>
-								{t("ledger.resetFilter")}
-							</button>
-						) : null}
-					</div>
-				</div>
 			) : (
 				<>
-					{paginatedEntries.map((item) => (
-						<Card
-							key={item.id}
-							entry={item}
-							editLockDuration={entryEditLockDuration}
-							thermalPrinterEnabled={thermalPrinterEnabled}
-							onCopySuccess={onCopySuccess}
-							onEdit={onEditEntry}
-							onDelete={onDeleteEntry}
-						/>
-					))}
+					<div className="lg-group">
+						<div className="lg-group-row">
+							<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
+								{summaryStats.count}{" "}
+								{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
+								{showAllDates
+									? t("ledger.allDates")
+									: ` · ${formatSlashDate(selectedDate)}`}
+							</div>
+							<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
+								{t("ledger.net")}{" "}
+								<strong
+									className={
+										summaryStats.netTotal > 0
+											? "lg-pos"
+											: summaryStats.netTotal < 0
+											? "lg-neg"
+											: ""
+									}
+								>
+									{summaryStats.sign}
+									{formatNumber(Math.abs(summaryStats.netTotal))}
+								</strong>
+							</div>
+						</div>
+					</div>
 
-					<PaginationBar
-						ariaLabel={t("pagination.calculations")}
-						currentPage={safePage}
-						totalPages={totalPages}
-						totalItems={visibleEntries.length}
-						pageSize={PAGE_SIZE}
-						onPageChange={goToPage}
-					/>
+					{isSearchPending ? (
+						<ListLoadingSkeleton label={t("ledger.filtering2d")} />
+					) : paginatedEntries.length === 0 ? (
+						<div className="lg-group">
+							<div className="lg-empty">
+								{debouncedSearchQuery.trim()
+									? t("ledger.noMatch2d", {
+											query: debouncedSearchQuery.trim(),
+										})
+									: showAllDates
+									? t("ledger.none2d")
+									: t("ledger.noneOnDate2d", {
+											date: formatSlashDate(selectedDate),
+										})}
+								{hasActiveFilters ? (
+									<button
+										type="button"
+										className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
+										onClick={resetFilters}
+									>
+										{t("ledger.resetFilter")}
+									</button>
+								) : null}
+							</div>
+						</div>
+					) : (
+						<>
+							{paginatedEntries.map((item) => (
+								<Card
+									key={item.id}
+									entry={item}
+									settlements={settlements}
+									onRecordPayment={onRecordPayment}
+									onDeletePayment={onDeletePayment}
+									editLockDuration={entryEditLockDuration}
+									thermalPrinterEnabled={thermalPrinterEnabled}
+									onCopySuccess={onCopySuccess}
+									onEdit={onEditEntry}
+									onDelete={onDeleteEntry}
+								/>
+							))}
+
+							<PaginationBar
+								ariaLabel={t("pagination.calculations")}
+								currentPage={safePage}
+								totalPages={totalPages}
+								totalItems={visibleEntries.length}
+								pageSize={PAGE_SIZE}
+								onPageChange={goToPage}
+							/>
+						</>
+					)}
 				</>
 			)}
 

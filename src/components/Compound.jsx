@@ -16,7 +16,6 @@ import { haptic } from "../utils/haptics";
 import { getPageSlice } from "../utils/pagination";
 import sortCustomers from "../utils/sortCustomers";
 import Card from "./Card";
-import CustomSelect from "./CustomSelect";
 import CustomDatePicker from "./CustomDatePicker";
 import PaginationBar from "./PaginationBar";
 import { useI18n } from "../i18n";
@@ -69,6 +68,7 @@ export default function Compound({
   customers = [],
   entries = [],
   entries3d = [],
+  settlements = [],
   entryEditLockDuration,
   thermalPrinterEnabled = false,
   startWeekMarker,
@@ -76,6 +76,8 @@ export default function Compound({
   onCopySuccess,
   onEditEntry,
   onDeleteEntry,
+  onRecordPayment,
+  onDeletePayment,
 }) {
   const { t } = useI18n();
   const effectiveMarker =
@@ -158,15 +160,6 @@ export default function Compound({
         (c) => String(c.id) === String(effectiveCustomerId),
       ) || null,
     [customerOptions, effectiveCustomerId],
-  );
-
-  const customSelectOptions = useMemo(
-    () =>
-      customerOptions.map((c) => ({
-        value: c.id,
-        label: c.name,
-      })),
-    [customerOptions],
   );
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -275,6 +268,25 @@ export default function Compound({
     };
   }, [filteredEntries]);
 
+  const allCustomersWeeklyNetTotal = useMemo(() => {
+    const minDate =
+      startDate && endDate && startDate > endDate ? endDate : startDate;
+    const maxDate =
+      startDate && endDate && startDate > endDate ? startDate : endDate;
+    const rawNetTotal = (Array.isArray(entries) ? entries : []).reduce(
+      (total, item) => {
+        const entryDate = String(item.originalDate || "").slice(0, 10);
+        if (!entryDate || (minDate && entryDate < minDate) || (maxDate && entryDate > maxDate)) {
+          return total;
+        }
+        const calculated = calculateEntry(item);
+        return total + calculated.rawResult + (Number(item.advance) || 0);
+      },
+      0,
+    );
+    return roundNearest100(rawNetTotal);
+  }, [entries, startDate, endDate]);
+
   // Copy / Share အတွက်သာ Advance မပါဘဲ စာသားတည်ဆောက်ခြင်း
   const shareSummaryText = useMemo(() => {
     const rangeText = `${formatShortSlashDate(
@@ -355,8 +367,13 @@ export default function Compound({
     }
   };
 
-  const isPos = weeklySummary.netTotal > 0;
-  const isNeg = weeklySummary.netTotal < 0;
+  const weeklyCompoundTotal = selectedCustomer
+    ? weeklySummary.netTotal
+    : allCustomersWeeklyNetTotal;
+  const isPos = weeklyCompoundTotal > 0;
+  const isNeg = weeklyCompoundTotal < 0;
+  const allCustomersIsPos = allCustomersWeeklyNetTotal > 0;
+  const allCustomersIsNeg = allCustomersWeeklyNetTotal < 0;
 
   return (
     <>
@@ -450,16 +467,6 @@ export default function Compound({
             <div className="lg-calc-sub">{t("compound.noCustomers")}</div>
           ) : (
             <>
-              <CustomSelect
-                id="compoundCustomerSelect"
-                ariaLabel={t("compound.selectCustomer")}
-                value={effectiveCustomerId}
-                options={customSelectOptions}
-                placeholder={t("compound.selectCustomer")}
-                emptyText={t("compound.noCustomers")}
-                onChange={(nextId) => setSelectedCustomerId(nextId)}
-              />
-
               <div
                 style={{
                   width: "100%",
@@ -488,6 +495,24 @@ export default function Compound({
           )}
         </div>
       </div>
+
+      <article className="lg-group" aria-label={t("compound.allCustomersWeeklyTotal")}>
+        <div className="lg-calc-foot">
+          <div>
+            <div className="lg-cell-label">
+              {t("compound.allCustomersWeeklyTotal")}
+            </div>
+            <div
+              className={`lg-result-amount tabular ${
+                allCustomersIsPos ? "lg-pos" : allCustomersIsNeg ? "lg-neg" : ""
+              }`}
+            >
+              {allCustomersIsPos ? "+" : ""}
+              {formatNumber(allCustomersWeeklyNetTotal)}
+            </div>
+          </div>
+        </div>
+      </article>
 
       {/* Weekly Summary Box */}
       <article
@@ -522,7 +547,7 @@ export default function Compound({
                 </span>
 
                 <span>
-                  {selectedCustomer ? selectedCustomer.name : t("compound.weeklySummary")}
+                  {t("compound.weeklySummary")}
                 </span>
               </h2>
               <span className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
@@ -595,7 +620,7 @@ export default function Compound({
               }`}
             >
               {isPos ? "+" : ""}
-              {formatNumber(weeklySummary.netTotal)}
+              {formatNumber(weeklyCompoundTotal)}
             </div>
           </div>
 
@@ -650,6 +675,9 @@ export default function Compound({
             <Card
               key={item.id}
               entry={item}
+              settlements={settlements}
+              onRecordPayment={onRecordPayment}
+              onDeletePayment={onDeletePayment}
               editLockDuration={entryEditLockDuration}
               thermalPrinterEnabled={thermalPrinterEnabled}
               onCopySuccess={onCopySuccess}

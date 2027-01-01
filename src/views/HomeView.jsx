@@ -12,7 +12,6 @@ import Compound from "../components/Compound";
 import Ledger3D from "../components/Ledger3D";
 import { Icon2D } from "../components/icon/Icon2D";
 import { Icon3D } from "../components/icon/Icon3D";
-import YearlySummaryBottomLink from "../components/YearlySummaryBottomLink";
 import { useI18n } from "../i18n";
 
 function lerp(start, end, factor) {
@@ -50,6 +49,9 @@ export default function HomeView({
   customers = [],
   entries = [],
   entries3d = [],
+  settlements = [],
+  onRecordPayment,
+  onDeletePayment,
   thermalPrinterEnabled = false,
   drafts2d = [],
   drafts3d = [],
@@ -432,6 +434,9 @@ export default function HomeView({
       {activeTab === "daily" ? (
         <Daily
           entries={entries}
+          settlements={settlements}
+          onRecordPayment={onRecordPayment}
+          onDeletePayment={onDeletePayment}
           entries3d={entries3d}
           drafts={drafts2d}
           entryEditLockDuration={entryEditLockDuration}
@@ -456,6 +461,9 @@ export default function HomeView({
           customers={customers}
           entries={entries}
           entries3d={entries3d}
+          settlements={settlements}
+          onRecordPayment={onRecordPayment}
+          onDeletePayment={onDeletePayment}
           entryEditLockDuration={entryEditLockDuration}
           thermalPrinterEnabled={thermalPrinterEnabled}
           onCopySuccess={onCopySuccess}
@@ -467,6 +475,9 @@ export default function HomeView({
         <Ledger3D
           entries={entries}
           entries3d={entries3d}
+          settlements={settlements}
+          onRecordPayment={onRecordPayment}
+          onDeletePayment={onDeletePayment}
           drafts={drafts3d}
           entryEditLockDuration={entryEditLockDuration}
           thermalPrinterEnabled={thermalPrinterEnabled}
@@ -532,7 +543,6 @@ export default function HomeView({
             );
           })}
         </div>
-        <YearlySummaryBottomLink />
       </nav>
     </div>
   );

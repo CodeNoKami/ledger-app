@@ -14,7 +14,7 @@ import {
   useLocation,
   useNavigationType,
 } from "react-router-dom";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
@@ -39,6 +39,10 @@ import {
   get3dEntries,
   upsert3dEntry,
   delete3dEntryById,
+  getSettlements,
+  upsertSettlement,
+  deleteSettlementById,
+  getLedgerAnalytics,
   getDrafts,
   upsertDraft,
   deleteDraftById,
@@ -71,7 +75,12 @@ import {
   normalizePrinterSettings,
 } from "./utils/printerSettings";
 import { syncStatusBar } from "./utils/statusBar";
-import { getTodayISO, formatSlashDate } from "./utils/ledgerCalc";
+import {
+  calcEntryResult,
+  getTodayISO,
+  formatSlashDate,
+} from "./utils/ledgerCalc";
+import { calc3dEntryResult } from "./utils/ledger3dCalc";
 import { vibrateWithUserGesture } from "./utils/haptics";
 import { getSafeInternalRoute } from "./utils/navigation";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
@@ -100,10 +109,12 @@ const CustomersView = lazy(() => import("./views/CustomersView"));
 const SettingsView = lazy(() => import("./views/SettingsView"));
 const YearlySummaryView = lazy(() => import("./views/YearlySummaryView"));
 const UserGuideView = lazy(() => import("./views/UserGuideView"));
+const TrashView = lazy(() => import("./views/TrashView"));
 
 const HAPTIC_STORAGE_KEY = "ledger_haptic_enabled";
 const UNDO_TIMEOUT_MS = 5000;
 const MAX_BACKUP_IMPORT_BYTES = 25 * 1024 * 1024;
+const LedgerWidget = registerPlugin("LedgerWidget");
 
 function getAccentForTheme(theme, accent) {
   if (theme === "light" && accent === "white") return "blue";
@@ -118,6 +129,7 @@ const ROUTE_TITLES = {
   "/settings": "nav.settings",
   "/user-guide": "nav.userGuide",
   "/yearly": "nav.yearlySummary",
+  "/trash": "trash.title",
 };
 
 const HOME_TAB_TITLES = {
@@ -209,6 +221,8 @@ function LedgerShell() {
   const [customers, setCustomers] = useState([]);
   const [entries, setEntries] = useState([]);
   const [entries3d, setEntries3d] = useState([]);
+  const [settlements, setSettlements] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [drafts2d, setDrafts2d] = useState([]);
   const [drafts3d, setDrafts3d] = useState([]);
   const [activeDraft2d, setActiveDraft2d] = useState(null);
@@ -626,22 +640,113 @@ function LedgerShell() {
 
   const loadLedgerData = useCallback(async () => {
     await initLedgerDB();
-    const [custList, entryList, entry3dList, draftList, draft3dList] =
+    const [
+      custList,
+      entryList,
+      entry3dList,
+      settlementList,
+      draftList,
+      draft3dList,
+    ] =
       await Promise.all([
         getCustomers(),
         getEntries(),
         typeof get3dEntries === "function" ? get3dEntries() : [],
+        getSettlements(),
         getDrafts({ kind: "2d" }),
         getDrafts({ kind: "3d" }),
       ]);
     setCustomers(custList);
     setEntries(entryList);
     setEntries3d(Array.isArray(entry3dList) ? entry3dList : []);
+    setSettlements(Array.isArray(settlementList) ? settlementList : []);
     setDrafts2d(draftList);
     setDrafts3d(draft3dList);
     setLedgerLoadError(null);
     setActiveErrorLog(null);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    getLedgerAnalytics()
+      .then((result) => {
+        if (active) setAnalytics(result);
+      })
+      .catch((error) => {
+        console.error("Could not load analytics summary:", error);
+      });
+    return () => {
+      active = false;
+    };
+  }, [customers, entries, entries3d, settlements]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !analytics) return;
+    const today = getTodayISO();
+    const todayNet2d = entries
+      .filter((entry) => entry.originalDate === today && !entry.deletedAt)
+      .reduce((sum, entry) => sum + calcEntryResult(entry), 0);
+    const todayNet3d = entries3d
+      .filter((entry) => entry.originalDate === today && !entry.deletedAt)
+      .reduce((sum, entry) => sum + calc3dEntryResult(entry), 0);
+    const summary = JSON.stringify({
+      todayNet2d,
+      todayNet3d,
+      unpaidTotal: analytics.unpaidTotal,
+      theme,
+      accent,
+      updatedAt: new Date().toLocaleTimeString(),
+    });
+    LedgerWidget.updateSummary({ summary }).catch((error) => {
+      console.error("Could not update the Android ledger widget:", error);
+    });
+  }, [accent, analytics, entries, entries3d, settlements, theme]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+    let active = true;
+    let listener;
+    let lastHandledUrl = "";
+    const handleUrl = async (value) => {
+      if (!active || !value || value === lastHandledUrl) return;
+      lastHandledUrl = value;
+      try {
+        const url = new URL(value);
+        if (url.protocol !== "com.nyi.ledger:") return;
+        if (url.hostname === "entry" && url.pathname === "/new") {
+          navigate("/create");
+        } else if (url.hostname === "widget" && url.pathname === "/refresh") {
+          await loadLedgerData();
+          showToast(t("widget.refreshed"));
+        }
+      } catch (error) {
+        console.error("Could not handle Ledger deep link:", error);
+      }
+    };
+
+    CapacitorApp.addListener("appUrlOpen", (event) => {
+      void handleUrl(event.url);
+    })
+      .then((handle) => {
+        if (active) listener = handle;
+        else handle.remove();
+      })
+      .catch((error) => {
+        console.error("Could not register Ledger deep-link listener:", error);
+      });
+    CapacitorApp.getLaunchUrl()
+      .then((launch) => {
+        if (launch?.url) void handleUrl(launch.url);
+      })
+      .catch((error) => {
+        console.error("Could not read the initial Ledger deep link:", error);
+      });
+
+    return () => {
+      active = false;
+      listener?.remove();
+    };
+  }, [loadLedgerData, navigate, showToast, t]);
 
   const forceRetryLedgerLoad = useCallback(async () => {
     setResettingLedger(true);
@@ -1236,6 +1341,21 @@ function LedgerShell() {
     showToast(isEdit ? "Customer updated" : "Customer added");
   };
 
+  const handleRecordPayment = async (payment) => {
+    const saved = await upsertSettlement(payment);
+    setSettlements((current) => [
+      saved,
+      ...current.filter((item) => item.id !== saved.id),
+    ]);
+    showToast(t("settlement.paymentRecorded"));
+  };
+
+  const handleDeletePayment = async (paymentId) => {
+    await deleteSettlementById(paymentId);
+    setSettlements((current) => current.filter((item) => item.id !== paymentId));
+    showToast(t("settlement.paymentRemoved"));
+  };
+
   const handleDeleteCustomer = (id) => {
     const target = customers.find((c) => c.id === id);
     if (!target) return;
@@ -1346,6 +1466,9 @@ function LedgerShell() {
       if (Array.isArray(restored.entries3d)) {
         setEntries3d(restored.entries3d);
       }
+      if (Array.isArray(restored.settlements)) {
+        setSettlements(restored.settlements);
+      }
       setEditingCustomerId(null);
     },
     [
@@ -1354,6 +1477,7 @@ function LedgerShell() {
       setEditingCustomerId,
       setEntries,
       setEntries3d,
+      setSettlements,
       setFont,
       setHolidayDates,
       setStartWeekMarker,
@@ -1375,7 +1499,7 @@ function LedgerShell() {
         const parsed = await parseAndValidateBackupJson(await file.text());
         if (
           !window.confirm(
-            `Verified backup preview (schema v${parsed.schemaVersion}; checksum and record counts verified): ${parsed.counts.customers} customers, ${parsed.counts.entries} 2D entries, ${parsed.counts.entries3d} 3D entries. Replace local ledger data with ${file.name}?`,
+            `Verified backup preview (schema v${parsed.schemaVersion}; checksum and record counts verified): ${parsed.counts.customers} customers, ${parsed.counts.entries} 2D entries, ${parsed.counts.entries3d} 3D entries, ${parsed.counts.settlements || 0} payments. Replace local ledger data with ${file.name}?`,
           )
         ) {
           return;
@@ -1389,9 +1513,11 @@ function LedgerShell() {
           customers: parsed.customers,
           entries: parsed.entries,
           entries3d: parsed.entries3d,
+          settlements: parsed.settlements,
           hasCustomers: parsed.hasCustomers || restoringAfterFailure,
           hasEntries: parsed.hasEntries || restoringAfterFailure,
           hasEntries3d: parsed.hasEntries3d || restoringAfterFailure,
+          hasSettlements: parsed.hasSettlements || restoringAfterFailure,
           mode: "replace",
         });
         handleRestoreComplete(restored);
@@ -1416,6 +1542,9 @@ function LedgerShell() {
       customers={customers}
       entries={entries}
       entries3d={entries3d}
+      settlements={settlements}
+      onRecordPayment={handleRecordPayment}
+      onDeletePayment={handleDeletePayment}
       thermalPrinterEnabled={thermalPrinterEnabled}
       drafts2d={drafts2d}
       drafts3d={drafts3d}
@@ -1493,12 +1622,14 @@ function LedgerShell() {
   return (
     <>
       <Topbar
+        key={location.key}
         path={path}
         titleText={titleText}
         isScrolled={isScrolled}
         onBack={handleBack}
         onNavigate={(target) => {
           if (target === "/") {
+            setHomeTab("daily");
             setEditing3dEntry(null);
             setActiveDraft2d(null);
             setActiveDraft3d(null);
@@ -1528,7 +1659,16 @@ function LedgerShell() {
           >
             <Routes>
             <Route path="/" element={renderHomeView()} />
-
+            <Route
+              path="/trash"
+              element={
+                <TrashView
+                  onDataChanged={loadLedgerData}
+                  onToast={showToast}
+                  isScrolled={isScrolled}
+                />
+              }
+            />
             <Route
               path="/yearly"
               element={

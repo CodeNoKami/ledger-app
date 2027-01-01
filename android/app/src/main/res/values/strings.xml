@@ -4,4 +4,5 @@
     <string name="title_activity_main">Ledger</string>
     <string name="package_name">com.nyi.ledger</string>
     <string name="custom_url_scheme">com.nyi.ledger</string>
+    <string name="widget_ledger_summary_description">Today’s 2D and 3D net with unpaid balance</string>
 </resources>

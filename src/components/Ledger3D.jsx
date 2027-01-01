@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { Plus, ListFilter, Search, X } from "lucide-react";
-import { calculate3dEntry } from "../utils/ledger3dCalc";
 import {
 	formatNumber,
 	formatSlashDate,
 	getTodayISO,
 } from "../utils/ledgerCalc";
+import { calculate3dEntry } from "../utils/ledger3dCalc";
 import { haptic } from "../utils/haptics";
 import { getPageSlice } from "../utils/pagination";
 import useDebouncedValue from "../utils/useDebouncedValue";
@@ -21,6 +21,7 @@ const PAGE_SIZE = 10;
 
 export default function Ledger3D({
 	entries3d = [],
+	settlements = [],
 	drafts = [],
 	entryEditLockDuration,
 	thermalPrinterEnabled = false,
@@ -34,6 +35,8 @@ export default function Ledger3D({
 	onCopySuccess,
 	onEdit3d,
 	onDelete3d,
+	onRecordPayment,
+	onDeletePayment,
 	onCreate3d,
 	onOpenDraft,
 	onDeleteDraft,
@@ -125,6 +128,18 @@ export default function Ledger3D({
 		);
 	}, [entries3d, activeDate, activeShowAll, debouncedSearchQuery]);
 
+	const summaryStats = useMemo(() => {
+		const netTotal = visibleEntries.reduce(
+			(total, item) => total + calculate3dEntry(item).result3d,
+			0,
+		);
+		return {
+			count: visibleEntries.length,
+			netTotal,
+			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
+		};
+	}, [visibleEntries]);
+
 	const totalPages = Math.max(1, Math.ceil(visibleEntries.length / PAGE_SIZE));
 	const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
@@ -136,19 +151,6 @@ export default function Ledger3D({
 		);
 		return visibleEntries.slice(startIndex, endIndex);
 	}, [visibleEntries, safePage]);
-
-	const summaryStats = useMemo(() => {
-		const count = visibleEntries.length;
-		const netTotal = visibleEntries.reduce((sum, item) => {
-			const calc = calculate3dEntry(item);
-			return sum + (Number(calc.result3d) || 0);
-		}, 0);
-		return {
-			count,
-			netTotal,
-			sign: netTotal > 0 ? "+" : netTotal < 0 ? "-" : "",
-		};
-	}, [visibleEntries]);
 
 	const goToPage = async (nextPage) => {
 		const clamped = Math.min(Math.max(1, nextPage), totalPages);
@@ -246,30 +248,6 @@ export default function Ledger3D({
 				</div>
 
 				<div className="lg-group-row">
-					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
-						{summaryStats.count}{" "}
-						{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
-						{activeShowAll
-							? t("ledger.allDates")
-							: ` · ${formatSlashDate(activeDate)}`}
-					</div>
-					<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
-						{t("ledger.net")}{" "}
-						<strong
-							className={
-								summaryStats.netTotal > 0
-									? "lg-pos"
-									: summaryStats.netTotal < 0
-									? "lg-neg"
-									: ""
-							}
-						>
-							{summaryStats.sign}
-							{formatNumber(Math.abs(summaryStats.netTotal))}
-						</strong>
-					</div>
-				</div>
-				<div className="lg-group-row">
 					<LgSegmentedSlider
 						options={[
 							{ value: "entries", label: t("ledger.entriesTab") },
@@ -294,53 +272,87 @@ export default function Ledger3D({
 					onDelete={onDeleteDraft}
 					onClear={onClearDrafts}
 				/>
-			) : isSearchPending ? (
-				<ListLoadingSkeleton label={t("ledger.filtering3d")} />
-			) : paginatedEntries.length === 0 ? (
-				<div className="lg-group">
-					<div className="lg-empty">
-						{debouncedSearchQuery.trim()
-							? t("ledger.noMatch3d", {
-									query: debouncedSearchQuery.trim(),
-								})
-							: activeShowAll
-							? t("ledger.none3d")
-							: t("ledger.noneOnDate3d", {
-									date: formatSlashDate(activeDate),
-								})}
-						{hasActiveFilters ? (
-							<button
-								type="button"
-								className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
-								onClick={resetFilters}
-							>
-								{t("ledger.resetFilter")}
-							</button>
-						) : null}
-					</div>
-				</div>
 			) : (
 				<>
-					{paginatedEntries.map((item) => (
-						<Card3D
-							key={item.id}
-							entry={item}
-							editLockDuration={entryEditLockDuration}
-							thermalPrinterEnabled={thermalPrinterEnabled}
-							onCopySuccess={onCopySuccess}
-							onEdit={onEdit3d}
-							onDelete={onDelete3d}
-						/>
-					))}
+					<div className="lg-group">
+						<div className="lg-group-row">
+							<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
+								{summaryStats.count}{" "}
+								{t(summaryStats.count === 1 ? "ledger.entry" : "ledger.entries")}
+								{activeShowAll
+									? t("ledger.allDates")
+									: ` · ${formatSlashDate(activeDate)}`}
+							</div>
+							<div className="lg-calc-sub tabular" style={{ marginTop: 0 }}>
+								{t("ledger.net")}{" "}
+								<strong
+									className={
+										summaryStats.netTotal > 0
+											? "lg-pos"
+											: summaryStats.netTotal < 0
+											? "lg-neg"
+											: ""
+									}
+								>
+									{summaryStats.sign}
+									{formatNumber(Math.abs(summaryStats.netTotal))}
+								</strong>
+							</div>
+						</div>
+					</div>
 
-					<PaginationBar
-						ariaLabel={t("pagination.calculations3d")}
-						currentPage={safePage}
-						totalPages={totalPages}
-						totalItems={visibleEntries.length}
-						pageSize={PAGE_SIZE}
-						onPageChange={goToPage}
-					/>
+					{isSearchPending ? (
+						<ListLoadingSkeleton label={t("ledger.filtering3d")} />
+					) : paginatedEntries.length === 0 ? (
+						<div className="lg-group">
+							<div className="lg-empty">
+								{debouncedSearchQuery.trim()
+									? t("ledger.noMatch3d", {
+											query: debouncedSearchQuery.trim(),
+										})
+									: activeShowAll
+									? t("ledger.none3d")
+									: t("ledger.noneOnDate3d", {
+											date: formatSlashDate(activeDate),
+										})}
+								{hasActiveFilters ? (
+									<button
+										type="button"
+										className="lg-pill-btn lg-pill-btn--tint lg-filter-reset"
+										onClick={resetFilters}
+									>
+										{t("ledger.resetFilter")}
+									</button>
+								) : null}
+							</div>
+						</div>
+					) : (
+						<>
+							{paginatedEntries.map((item) => (
+								<Card3D
+									key={item.id}
+									entry={item}
+									settlements={settlements}
+									onRecordPayment={onRecordPayment}
+									onDeletePayment={onDeletePayment}
+									editLockDuration={entryEditLockDuration}
+									thermalPrinterEnabled={thermalPrinterEnabled}
+									onCopySuccess={onCopySuccess}
+									onEdit={onEdit3d}
+									onDelete={onDelete3d}
+								/>
+							))}
+
+							<PaginationBar
+								ariaLabel={t("pagination.calculations3d")}
+								currentPage={safePage}
+								totalPages={totalPages}
+								totalItems={visibleEntries.length}
+								pageSize={PAGE_SIZE}
+								onPageChange={goToPage}
+							/>
+						</>
+					)}
 				</>
 			)}
 
